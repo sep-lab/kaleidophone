@@ -35,7 +35,7 @@ platform ([ADR-0006](decisions/0006-the-release-pack.md)).
 | [youtube-short](#youtube-short) | video | 1080x1920 | 9:16 | up to 3 min (1 min) | optional | 262144 MB | -14 LUFS | official | 2026-09-30 |
 | [youtube-thumbnail](#youtube-thumbnail) | image | 3840x2160 | 16:9 | - | none | 50 MB (2 MB) | - | official | 2026-09-30 |
 | [youtube-short-thumbnail](#youtube-short-thumbnail) | image | 2160x3840 | 9:16 | - | none | 50 MB (2 MB) | - | official | 2026-09-30 |
-| [spotify-canvas](#spotify-canvas) | video | 1080x1920 | 9:16 | 3 s to 8 s | none | - | - | official | 2026-09-30 |
+| [spotify-canvas](#spotify-canvas) | video | 576x1024 | 9:16 | 3 s to 8 s (7.96 s) | none | - | - | official | 2026-11-30 |
 | [spotify-cover](#spotify-cover) | image | 3000x3000 | 1:1 | - | none | - | - | official | 2026-09-30 |
 | [distributor-cover](#distributor-cover) | image | 3000x3000 | 1:1 | - | none | 10 MB | - | official | 2026-10-01 |
 | [apple-music-cover](#apple-music-cover) | image | 3000x3000 | 1:1 | - | none | - | - | official | 2026-09-30 |
@@ -281,15 +281,15 @@ Sources:
 
 **Spotify Canvas** (video); also `canvas`
 
-- **size:** 1080x1920 (9:16); also 720x1280; 720 to 1080 px wide; no other shape
-- **length:** 3 s to 8 s
+- **size:** 576x1024 (9:16); 720 to 1080 px tall; no other shape
+- **length:** 3 s to 8 s; warns over 7.96 s: Spotify says an upload can fail if the length is even slightly off; 7.96 s leaves a margin under the 8 s limit
 - **frame rate:** not published
 - **audio:** none
 - **file:** no limit published
 - **formats:** mp4, jpg
-- **codec:** H.264 MP4 with a video track only; third parties report embedded audio commonly causes upload failures. Spotify publishes no fps or file-size limit (the '8 MB' figure is third-party and unverified).
-- **notes:** Spotify's wording 'Between 720px - 1080px tall' does not work literally at 9:16. It is usually read as the short edge, i.e. 720x1280 to 1080x1920. The Canvas loops in Now Playing, phone screens may crop the edges, and UI covers the top and bottom (no pixel margins published). Avoid talking, singing or rapping, rapid cuts and intense flashing. Not allowed: URLs or ticket links, follow/like prompts, social handles, brand or Spotify logos, product promos, contests, or unrelated text. Explicit content must be marked. Upload through Spotify for Artists. The Canvas is silent: the track it loops over plays at Spotify's normalisation, -14 LUFS by default (Loud -11, Quiet -19), from a master at or below -1 dBTP.
-- **confidence:** official, checked 2026-09-30
+- **codec:** H.264 MP4 with a video track only; third parties report embedded audio commonly causes upload failures. Spotify publishes no fps or file-size limit (the '8 MB' figure is third-party and unverified). Square pixels (SAR 1:1) and limited-range BT.709 tags.
+- **notes:** Spotify asks for a vertical 9:16 file 'between 720px - 1080px tall'. kaleidophone reads that literally: 576x1024 is the one exact 9:16 size inside it whose sides are multiples of 16 (608x1080 is 76:135, not 9:16). An earlier reading of the height as the short edge (720x1280 to 1080x1920) is out of the guideline's own words. Inferred from one upload (2026-10): a 608x1080 file was refused as 'the wrong ratio'. The Canvas loops in Now Playing, phone screens may crop the edges, and UI covers the top and bottom (no pixel margins published; keep the subject in the upper two thirds). Avoid talking, singing or rapping, rapid cuts and intense flashing. Not allowed: URLs or ticket links, follow/like prompts, social handles, brand or Spotify logos, product promos, contests, or unrelated text. Explicit content must be marked. Upload through Spotify for Artists. The Canvas is silent: the track it loops over plays at Spotify's normalisation, -14 LUFS by default (Loud -11, Quiet -19), from a master at or below -1 dBTP. `kaleidophone loop-check --platform spotify-canvas` checks a file before upload: size, ratio, length, tags, the loop seam and flashes.
+- **confidence:** official, checked 2026-11-30
 
 Sources:
 
