@@ -20,6 +20,8 @@ kaleidophone's command-line entry point.
     kaleidophone master-check <old.wav> <new.wav>      -> is a new master a drop-in for the picture?
     kaleidophone deliver      <sheet.yaml>             -> every deliverable, cut from one silent render, audio muxed
     kaleidophone platforms    [ID]                     -> what each platform asks for, cited and dated
+    kaleidophone loop-check   <file.mp4>...            -> a loop's seam, its flashes, and the platform's rules
+    kaleidophone lipsync      --mouth take.csv ...     -> where a sung take sits in the song, from its mouth
     kaleidophone doctor                                -> is this machine ready to render (and to benchmark)?
 
 `master-check` answers in its exit code as well as in words: 0 remux, 3
@@ -29,6 +31,8 @@ value). 2 keeps meaning what it means for every command: a failure -- bad
 usage (argparse's own exit code) or an error the command reported. 1 is
 kaleidophone run with no command at all. `doctor --bench-gate` exits 8 when
 the machine can't be benchmarked now: too busy, on battery, or a check failed.
+`loop-check` exits 3 when any file fails a check (a seam, a flash, or a rule
+the platform refuses on).
 
 See docs/CONFIG-SCHEMA.md for the brief format and skills/ for the full
 per-stage methodology.
@@ -78,6 +82,7 @@ from kaleidophone.timeline.schema import ASPECT_RESOLUTIONS, CreativeBrief, Rele
 EXIT_OK = 0
 EXIT_USAGE = 1
 EXIT_ERROR = 2
+EXIT_LOOP_FAILED = 3  # loop-check: a file failed a check
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -397,6 +402,48 @@ def _build_parser() -> argparse.ArgumentParser:
     shape.add_argument("--json", dest="as_json", action="store_true", help="As JSON.")
     shape.add_argument("--markdown", action="store_true", help="As markdown: docs/PLATFORMS.md is this, whole.")
     p.set_defaults(func=_cmd_platforms)
+
+    p = sub.add_parser(
+        "loop-check",
+        help="Is a loop seamless, free of flashes, and what the platform takes? A Spotify Canvas, an endless "
+        "reel: the seam against the file's own steps, the biggest brightness jump, size, ratio, length, tags.",
+    )
+    p.add_argument("files", nargs="+", metavar="FILE", help="The loops to check (MP4).")
+    p.add_argument(
+        "--platform",
+        metavar="ID",
+        help="Hold each file to this platform's entry too (e.g. spotify-canvas; `kaleidophone platforms`).",
+    )
+    p.add_argument(
+        "--hard-cut",
+        action="store_true",
+        help="The loop's seam is a designed cut (a shutter, a flash of lightning): don't hold it to the steps.",
+    )
+    p.add_argument("--json", dest="as_json", action="store_true", help="One JSON object per file, one per line.")
+    p.set_defaults(func=_cmd_loop_check)
+
+    p = sub.add_parser(
+        "lipsync",
+        help="Where a sung take sits in the song, from its mouth when its sound can't say (sung on "
+        "headphones): mouth opening per frame against the voice (vocal master minus instrumental).",
+    )
+    p.add_argument(
+        "--mouth",
+        required=True,
+        metavar="CSV",
+        help="The take's mouth opening per frame: one number a line (inner-lip height over mouth width), "
+        "empty or nan where no face was found. Measured outside kaleidophone (face landmarks).",
+    )
+    p.add_argument("--rate", type=_finite_float, required=True, help="The CSV's frames per second.")
+    p.add_argument("--master", required=True, metavar="AUDIO", help="The vocal master.")
+    p.add_argument(
+        "--instrumental",
+        required=True,
+        metavar="AUDIO",
+        help="The instrumental on the same timeline (same beat, same edit): the difference is the voice.",
+    )
+    p.add_argument("--json", dest="as_json", action="store_true", help="The answer as JSON.")
+    p.set_defaults(func=_cmd_lipsync)
 
     p = sub.add_parser(
         "doctor",
@@ -1018,6 +1065,43 @@ def _cmd_platforms(args: argparse.Namespace) -> int:
         sys.stdout.write(platforms.platforms_markdown() if entry is None else platforms.entry_markdown(entry))
     else:
         print(platforms.describe(entry) if entry is not None else platforms.platform_table())
+    return EXIT_OK
+
+
+def _cmd_loop_check(args: argparse.Namespace) -> int:
+    from kaleidophone.render import loop
+
+    failed = 0
+    for f in args.files:
+        report = loop.check_loop(f, platform=args.platform, hard_cut=args.hard_cut)
+        failed += not report.ok
+        if args.as_json:
+            print(json.dumps({"file": os.path.basename(f), **report.to_dict()}))
+        else:
+            print(loop.format_report(os.path.basename(f), report))
+    return EXIT_LOOP_FAILED if failed else EXIT_OK
+
+
+def _cmd_lipsync(args: argparse.Namespace) -> int:
+    import numpy as np
+
+    from kaleidophone.audio import lipsync
+
+    rows = Path(args.mouth).read_text(encoding="utf-8").split()
+    opening = np.array([float(r) if r.strip().lower() not in ("", "nan", "none") else np.nan for r in rows])
+    voice, vrate = lipsync.voice_activity_files(args.master, args.instrumental)
+    loc = lipsync.locate_take(opening, lipsync.resample(voice, vrate, args.rate), args.rate)
+    out = {
+        "offset": loc.offset, "z_coarse": loc.z_coarse, "z_fine": loc.z_fine, "confident": loc.confident,
+        "coarse": [{"offset": c.offset, "z": c.z} for c in loc.coarse],
+    }
+    if args.as_json:
+        print(json.dumps(out))
+    else:
+        print(f"the take starts at {loc.offset:.3f} s of the song (coarse z {loc.z_coarse}, fine z {loc.z_fine})"
+              f"{'' if loc.confident else ' -- a guess: confirm it another way before cutting on it'}")
+        for c in loc.coarse[1:]:
+            print(f"  also {c.offset:.2f} s (z {c.z})")
     return EXIT_OK
 
 
