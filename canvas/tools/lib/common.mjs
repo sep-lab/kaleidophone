@@ -483,6 +483,18 @@ export function probeVideo(file) {
   return { params: Object.fromEntries(JOIN_PARAMS.map(k => [k, s[k] ?? null])), packets: (j.packets || []).map(p => ({ pts: +p.pts, key: /^K/.test(p.flags || '') })) };
 }
 
+// What is wrong with a probed stream's colour, against RENDER_COLOR ([] when nothing): a render that
+// says limited-range BT.709 must be it, or a player decodes it a step too bright or too dark.
+export function colorProblems(params) {
+  const want = { color_range: RENDER_COLOR.range, color_space: RENDER_COLOR.space, color_primaries: RENDER_COLOR.primaries, color_transfer: RENDER_COLOR.transfer };
+  return Object.entries(want).filter(([k, v]) => (params[k] ?? null) !== v).map(([k, v]) => `${k} is ${params[k] ?? 'unset'}, not ${v}`);
+}
+
+export function hasFfprobe() {
+  const r = spawnSync('ffprobe', ['-hide_banner', '-version'], { encoding: 'utf8' });
+  return !r.error && r.status === 0;
+}
+
 // The packets of `files` joined in order by the concat demuxer, as `-c copy` writes them (nothing is written).
 export function probeConcat(files, listFile) {
   fs.writeFileSync(listFile, concatList(files));
@@ -574,24 +586,59 @@ export function chromiumArgs(extra = []) {
   return [...extra, ...(process.env.KALEIDOPHONE_CHROMIUM_ARGS || '').split(/\s+/).filter(Boolean)];
 }
 
-export async function launch(extraArgs = []) {
+// How a WebGL piece (piece.json "render": {"webgl": true}) gets a GPU. The 2D pieces keep the switches
+// they shipped with (--disable-gpu: Skia's software rasteriser, what the golden frames are recorded on).
+//   gpu  new headless Chromium on the machine's GPU: ANGLE on Metal on a Mac (measured on an M1 Pro,
+//        DIR SHODE, 2026-11-03: ~20x the software rasteriser for a raymarched frame)
+//   cpu  SwiftShader, Chromium's software GL: slow, the same everywhere, and what CI has
+// `auto` is gpu on macOS and cpu elsewhere. --browser on render.mjs and still.mjs overrides it.
+export const BROWSERS = ['auto', 'gpu', 'cpu'];
+export function browserKind(kind = 'auto', webgl = false) {
+  if (!webgl) return 'canvas2d';
+  if (kind === 'auto' || !kind) return process.platform === 'darwin' ? 'gpu' : 'cpu';
+  return kind;
+}
+export function browserSwitches(kind) {
+  const net = ['--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND'];
+  if (kind === 'gpu') return ['--allow-file-access-from-files', '--ignore-gpu-blocklist', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : []), ...net];
+  if (kind === 'cpu') return ['--allow-file-access-from-files', '--disable-gpu', '--enable-unsafe-swiftshader', ...net];
+  return ['--allow-file-access-from-files', '--disable-gpu', ...net];
+}
+
+export async function launch(extraArgs = [], { kind = 'canvas2d' } = {}) {
   const { chromium } = await import('playwright-core');
   const executablePath = chromiumPath();
   try {
     return await chromium.launch({
       executablePath,
+      // gpu: the full Chromium build, new headless (the old headless shell has no GPU path)
+      ...(kind === 'gpu' && !executablePath ? { channel: 'chromium' } : {}),
       // main() handles Ctrl-C / SIGTERM: it closes the browser itself once the run's files are
       // cleaned up (Playwright's own handlers would exit first and leave the work folder behind)
       handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false,
       // no proxy, and no host resolves: a piece is one self-contained file, and a render must never
       // reach the network (openPiece also aborts, and fails the run on, any request that isn't
       // file:/data:/blob:)
-      args: ['--allow-file-access-from-files', '--disable-gpu', '--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND', ...chromiumArgs(extraArgs)],
+      args: [...browserSwitches(kind), ...chromiumArgs(extraArgs)],
     });
   } catch (e) {
     throw new RunError(`could not start Chromium (${firstLine(e.message)}). ` +
-      'Set KALEIDOPHONE_CHROMIUM to a Chromium/Chrome binary, or run `npx playwright-core install chromium` once.');
+      'Set KALEIDOPHONE_CHROMIUM to a Chromium/Chrome binary, or run `npx playwright-core install chromium` once' +
+      (kind === 'gpu' ? ' (--browser gpu needs the full "chromium" build, not the headless shell; --browser cpu runs on SwiftShader)' : '') + '.');
   }
+}
+
+// The WebGL renderer a page of this browser gets (unmasked): what drew a WebGL piece, for its sidecar.
+export async function rendererString(browser) {
+  const page = await browser.newPage();
+  try {
+    return await page.evaluate(() => {
+      const c = document.createElement('canvas'), gl = c.getContext('webgl2');
+      if (!gl) return 'no WebGL2';
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      return String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+    });
+  } finally { await page.close().catch(() => {}); }
 }
 
 // A file name with "?" in it must go through pathToFileURL, or the "?" starts the query string
@@ -656,7 +703,7 @@ export function assertPageOk(page, where = '') {
 // being rendered, into out/build/, and removed when the run ends. Never dist/<piece>.html: the
 // gallery and `build --all` overwrite that with the synthetic twin baked in, and a real render
 // that picked it up would run with the wrong song's events. --html overrides (golden-frame checks).
-export async function buildForRun(piece, song, override) {
+export async function buildForRun(piece, song, override, { photo } = {}) {
   if (override) {
     const f = path.resolve(override);
     if (!fs.existsSync(f) || !fs.statSync(f).isFile()) throw new UsageError(`--html: no such file: ${override}`);
@@ -666,7 +713,7 @@ export async function buildForRun(piece, song, override) {
   fs.mkdirSync(BUILD, { recursive: true });
   const file = path.join(BUILD, `${piece.id}.${process.pid}.${Date.now().toString(36)}.html`);
   onCleanup(() => fs.rmSync(file, { force: true }));
-  buildPiece(piece.id, { song, out: file, quiet: true });
+  buildPiece(piece.id, { song, out: file, quiet: true, photo });
   return { file, built: true };
 }
 
@@ -689,14 +736,38 @@ export function requireFfmpeg() {
   return (/ffmpeg version (\S+)/.exec(r.stdout) || [])[1] || 'unknown';
 }
 
+// The colour every render is encoded in, and says it is in (the sidecar's `color`). Chromium's
+// toDataURL('image/jpeg') frames are full-range BT.601 and carry its sRGB ICC profile. FFmpeg 7.1+
+// kept both: a render came out full-range with Chromium's ICC in the MP4 while the sidecar said
+// plain yuv420p (measured on a Mac, ffmpeg 7.1 and 9.0, AUTUMN LEAF, 2026-10-13). So the frames are
+// converted explicitly, the ICC side data dropped where this ffmpeg can (`sidedata`), and the stream
+// tagged limited-range BT.709 -- the same file from ffmpeg 6.1 on CI and 9.0 on the Mac.
+export const RENDER_COLOR = Object.freeze({ range: 'tv', space: 'bt709', primaries: 'bt709', transfer: 'bt709' });
+const COLOR_CHAIN = 'scale=in_range=full:out_range=limited:in_color_matrix=bt601:out_color_matrix=bt709' +
+  ':flags=accurate_rnd+full_chroma_int,format=yuv420p,setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709';
+let sidedataIcc = null;
+export function hasSidedataIcc(ffmpeg = 'ffmpeg') {
+  // `sidedata=mode=delete:type=ICC_PROFILE` where this ffmpeg has the filter and knows the type (6.1+)
+  if (sidedataIcc === null) {
+    const r = spawnSync(ffmpeg, ['-hide_banner', '-h', 'filter=sidedata'], { encoding: 'utf8' });
+    sidedataIcc = r.status === 0 && /ICC_PROFILE/.test(r.stdout || '');
+  }
+  return sidedataIcc;
+}
+export function colorFilter(icc = hasSidedataIcc()) {
+  return (icc ? 'sidedata=mode=delete:type=ICC_PROFILE,' : '') + COLOR_CHAIN;
+}
+export const COLOR_TAGS = ['-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709'];
+
 export function ffmpegSink(out, { fps, crf = '18', tune = 'animation', preset = 'medium', keyframes = [] }) {
   // JPEG frames in (toDataURL('image/jpeg') captures 1.7-3.8x faster than PNG at 1080x1920, measured),
   // H.264 out. Keyframes can be forced at planned cut points so the cuts are later made with
   // -c:v copy on the device -- lossless and frame-exact (docs/TECHNIQUES.md, "forced keyframes").
   const fk = keyframes.length ? ['-force_key_frames', 'expr:' + keyframes.map(n => `eq(n,${n})`).join('+')] : [];
   const ff = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(fps), '-i', '-',
+    '-vf', colorFilter(),
     '-c:v', 'libx264', '-preset', preset, '-tune', tune, '-crf', String(crf), '-pix_fmt', 'yuv420p', '-r', String(fps), ...fk,
-    '-movflags', '+faststart', out], { stdio: ['pipe', 'ignore', 'pipe'] });
+    ...COLOR_TAGS, '-movflags', '+faststart+write_colr', out], { stdio: ['pipe', 'ignore', 'pipe'] });
   let stderr = '', failure = null;
   ff.stderr.on('data', d => { stderr = (stderr + d).slice(-4000); });
   const closed = new Promise((resolve, reject) => {

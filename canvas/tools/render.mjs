@@ -51,6 +51,7 @@ import { spawnSync } from 'node:child_process';
 import {
   UsageError, RunError, main, onCleanup, parseArgs, helpText, firstLine, loadPiece, loadDriver, loadSong,
   launch, openPiece, assertPageOk, buildForRun, requireFfmpeg, requireFfprobe, ffmpegSink, dataUrlToBuffer,
+  RENDER_COLOR, COLOR_TAGS, colorProblems, hasFfprobe, BROWSERS, browserKind, rendererString,
   keyTimesToFrames, toolVersion, pieceVariants, resolveVariant, withVariant, planRender, concatList,
   probeVideo, probeConcat, streamDifference, timelineProblems, variantsManifest,
 } from './lib/common.mjs';
@@ -86,6 +87,8 @@ const SPEC = {
     'png-frames': { type: 'ints', arg: 'n,n,...', help: 'also save these window frames as lossless PNGs (QA)' },
     'allow-page-errors': { type: 'bool', help: 'keep rendering when the page throws or requests anything but a local file' },
     profile: { type: 'bool', help: 'time every frame (draw, capture, the wait for the encoder, in ms) into the sidecar\'s "profile"' },
+    photo: { type: 'string', arg: 'scan.jpg', help: 'a photo piece: the scan to build it with (default: its synthetic negative)' },
+    browser: { type: 'string', choices: BROWSERS, help: 'a WebGL piece: gpu (new headless, ANGLE/Metal on a Mac), cpu (SwiftShader) or auto (gpu on macOS; default)' },
   },
 };
 
@@ -173,7 +176,7 @@ await main(async () => {
   // ---- then the machinery: ffmpeg first (no point starting Chromium without it), the build, the browser
   const ffmpegVersion = requireFfmpeg();
   if (endings) requireFfprobe();
-  const { file: html, built } = await buildForRun(piece, A.song, A.html);
+  const { file: html, built } = await buildForRun(piece, A.song, A.html, { photo: A.photo });
   fs.mkdirSync(path.dirname(out), { recursive: true });
   // A set rendered again loses its old manifest now, before anything is rendered: a run that fails from
   // here on can't leave it beside new parts. A manifest means a whole set; parts without one are leftovers.
@@ -183,8 +186,15 @@ await main(async () => {
   // Nothing else is deleted: a folder of yours that happens to share its name is never touched.
   const tmp = fs.mkdtempSync(path.join(path.dirname(out), `${path.basename(stem)}.parts-`));
   onCleanup(() => fs.rmSync(tmp, { recursive: true, force: true }));
-  const browser = await launch();
+  const kind = browserKind(A.browser, !!R.webgl);
+  const browser = await launch([], { kind });
   onCleanup(() => browser.close());
+  // a WebGL piece names what drew it: a GPU, or SwiftShader (warned when a GPU was asked for)
+  const webgl = R.webgl ? await rendererString(browser) : null;
+  if (webgl) {
+    console.log(`webgl: ${webgl} (--browser ${kind})`);
+    if (kind === 'gpu' && /swiftshader|llvmpipe|software/i.test(webgl)) console.warn(`warning: --browser gpu but WebGL runs on ${webgl}: expect it to be slow`);
+  }
   const sinks = [];
   onCleanup(() => sinks.forEach(s => s.kill()));
   const allowPageErrors = !!A['allow-page-errors'];
@@ -291,20 +301,26 @@ await main(async () => {
   // this complete one, never half of one
   const reencode = outFps !== fps
     // e.g. a piece drawn on twos at 12 fps delivered at 24: ffmpeg duplicates every frame (re-encode once)
-    ? ['-r', String(outFps), '-c:v', 'libx264', '-preset', 'medium', '-tune', tune, '-crf', String(crf), '-pix_fmt', 'yuv420p']
+    ? ['-r', String(outFps), '-c:v', 'libx264', '-preset', 'medium', '-tune', tune, '-crf', String(crf), '-pix_fmt', 'yuv420p',
+      '-vf', 'setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709', ...COLOR_TAGS]
     : ['-c', 'copy'];
-  const joinedOf = {};
+  const joinedOf = {}, canProbe = hasFfprobe();
   for (const p of plan.parts) {
     const list = path.join(tmp, p.name ? `${p.name}.list.txt` : 'list.txt');
     fs.writeFileSync(list, concatList(p.encodes.map(e => encodeFile(p, e))));
     const joined = path.join(tmp, (p.name ? `${p.name}.joined` : 'joined') + ext);
-    const ff = spawnSync('ffmpeg', ['-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', list, ...reencode, '-movflags', '+faststart', joined], { encoding: 'utf8' });
+    const ff = spawnSync('ffmpeg', ['-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', list, ...reencode, '-movflags', '+faststart+write_colr', joined], { encoding: 'utf8' });
     if (ff.error || ff.status !== 0) throw new RunError(`ffmpeg could not join the parts${p.name ? ` of ${p.name}` : ''}: ${firstLine((ff.stderr || '').trim().split('\n').pop() || (ff.error && ff.error.message))}`);
     joinedOf[p.name] = joined;
+    // the colour it says it is in (RENDER_COLOR), checked on the joined file where ffprobe is here
+    if (canProbe) {
+      const bad = colorProblems(probeVideo(joined).params);
+      if (bad.length) throw new RunError(`${path.basename(fileOf(p))}: ${bad.join(', ')} -- this ffmpeg didn't keep the colour tags (see RENDER_COLOR in tools/lib/common.mjs)`);
+    }
   }
 
-  const encode = { codec: 'libx264', crf, tune, preset: 'medium', pix_fmt: 'yuv420p', capture: `jpeg q${q}` };
-  const tools = { 'kaleidophone-canvas': toolVersion(), chromium, ffmpeg: ffmpegVersion, node: process.version };
+  const encode = { codec: 'libx264', crf, tune, preset: 'medium', pix_fmt: 'yuv420p', color: { ...RENDER_COLOR, icc: 'dropped' }, capture: `jpeg q${q}` };
+  const tools = { 'kaleidophone-canvas': toolVersion(), chromium, ffmpeg: ffmpegVersion, node: process.version, ...(webgl ? { browser: kind, webgl } : {}) };
   const sidecar = p => ({
     kaleidophone: 'canvas-render/1',
     piece: id,

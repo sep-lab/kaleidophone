@@ -21,7 +21,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   CANVAS, UsageError, RunError, main, onCleanup, parseArgs, helpText, firstLine, loadPiece, loadDriver, loadSong,
-  launch, openPiece, assertPageOk, buildForRun, pieceVariants, resolveVariant, variantTag, withVariant,
+  launch, openPiece, assertPageOk, buildForRun, pieceVariants, resolveVariant, variantTag, withVariant, BROWSERS, browserKind,
 } from './lib/common.mjs';
 
 // where stills go without --out: inside canvas/out/, which git ignores (never the folder the command runs in)
@@ -49,6 +49,8 @@ const SPEC = {
     seed: { type: 'number', help: 'the piece\'s seed (default: the driver\'s)' },
     html: { type: 'string', arg: 'file.html', help: 'open this HTML instead of building the piece now' },
     'allow-page-errors': { type: 'bool', help: 'keep going when the page throws or requests anything but a local file' },
+    photo: { type: 'string', arg: 'scan.jpg', help: 'a photo piece: the scan to build it with (default: its synthetic negative)' },
+    browser: { type: 'string', choices: BROWSERS, help: 'a WebGL piece: gpu, cpu (SwiftShader) or auto (gpu on macOS; default)' },
   },
 };
 
@@ -97,9 +99,9 @@ await main(async () => {
   const outDir = A.out ? path.resolve(A.out) : STILLS;
   need(!fs.existsSync(outDir) || fs.statSync(outDir).isDirectory(), `${A.out ? `--out ${A.out}` : outDir} is a file: give a folder`);
 
-  const { file: html } = await buildForRun(piece, A.song, A.html);
+  const { file: html } = await buildForRun(piece, A.song, A.html, { photo: A.photo });
   fs.mkdirSync(outDir, { recursive: true });
-  const browser = await launch();
+  const browser = await launch([], { kind: browserKind(A.browser, !!(piece.spec.render || {}).webgl) });
   onCleanup(() => browser.close());
 
   async function png(page, file) {

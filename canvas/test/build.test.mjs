@@ -115,7 +115,7 @@ test('the lib loads in dependency order, or the build says which comes first', (
   assert.throws(() => build('missing', ['core', 'ink'], 'const a = 1;\n'), fails(/has ink without live -- ink\.js needs core\.js, live\.js/));
   assert.throws(() => build('twice', ['core', 'core'], 'const a = 1;\n'), fails(/lists core twice/));
   assert.throws(() => build('nolib', ['core', 'nope'], 'const a = 1;\n'), fails(/canvas\/lib\/nope\.js does not exist/));
-  assert.deepEqual(LIB_ORDER, ['core', 'live', 'ink', 'rig', 'recursion', 'viewfinder']);
+  assert.deepEqual(LIB_ORDER, ['core', 'live', 'ink', 'rig', 'recursion', 'viewfinder', 'gl', 'photo']);
 });
 
 // ---------------------------------------------------------------- the lib pin
