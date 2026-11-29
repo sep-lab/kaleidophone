@@ -344,6 +344,26 @@ def capture(argv: list[str], *, timeout: float = 20.0) -> tuple[int, str, str] |
     return proc.returncode, proc.stdout, proc.stderr
 
 
+def read_bytes(argv: list[str], what: str) -> bytes:
+    """Run ffmpeg or ffprobe to completion and return what it wrote to stdout, as bytes.
+
+    For the readers that want a tool's raw output -- decoded frames
+    (render/loop.py's small grey frames, frames/layers.py's windows of a clip)
+    or ffprobe's JSON -- whole, in memory. An argument list, never a shell
+    string, never the caller's stdin; a failure raises with the tool's last
+    words and names `what` was being read.
+    """
+    if not isinstance(argv, list) or not all(isinstance(a, str) for a in argv):
+        raise TypeError("read_bytes() takes an argument list, never a shell string")
+    with _profiled("read_bytes", argv[1:]) as record:
+        proc = subprocess.run(argv, stdin=subprocess.DEVNULL, capture_output=True)
+        record["exit"] = proc.returncode
+    if proc.returncode != 0:
+        raise RuntimeError(f"{os.path.basename(argv[0])} could not read {what}: "
+                           f"{proc.stderr.decode('utf-8', errors='replace').strip()[-600:]}")
+    return proc.stdout
+
+
 def decode_f32le(
     path: str,
     *,
