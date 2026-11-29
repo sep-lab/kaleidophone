@@ -1,0 +1,40 @@
+{
+  "title": "TEMPLATE · SHADER",
+  "artist": "kaleidophone",
+  "year": 2026,
+  "medium": "the starting point for a shader piece: canvas lib (core, live, ink, gl) + a raymarched world in two passes",
+  "summary": "Copy this folder to start a WebGL piece. A night street raymarched in GLSL, walked at a steady pace: the windows go dark in batches on every downbeat, every lamp flares on the snare, and every two bars the street curls up around you and lets go on the downbeat. Two programs from one source: the world pass writes colour and hit distance, the effects pass (snow that the houses hide, grain, the tone curve) reads both. Motion blur is sub-frames. Two endings as variants: a droste into the far end of the street, the ray remapped through the levels before it marches (the default), or the lamps dying one per beat.",
+  "template": "template.html",
+  "src": "src",
+  "lib": ["core", "live", "ink", "gl"],
+  "grid": {"bpm": 120, "downbeat": 0.0, "beatsPerBar": 4, "dur": 16.0},
+  "render": {"fps": 24, "w": 1080, "h": 1920, "crf": 18, "tune": "film", "webgl": true},
+  "cuts": [
+    {"name": "loop", "t0": 0, "dur": 16}
+  ],
+  "variants": {
+    "ending": {
+      "at": 14.0,
+      "options": ["droste", "lightsout"],
+      "default": "droste",
+      "note": "bar 7. droste: the view falls into the far end of the street, level after level, each one the street itself (the ray is remapped through the levels before it marches, so every level is sharp); lightsout: the lamps die one per beat, the nearest last, and the last window goes out on the final beat."
+    }
+  },
+  "covers": {
+    "mode": "cover",
+    "size": [3000, 3000],
+    "variants": [
+      {"name": "street"},
+      {"name": "curl"}
+    ]
+  },
+  "gallery": {
+    "order": 6,
+    "t0": 0,
+    "dur": 16.0,
+    "fps": 12,
+    "cover": "street",
+    "role": "template",
+    "alt": "A raymarched night street seen from the pavement, walking forward: dark houses with lit windows on both sides, lamps on poles, snow. The windows go dark in batches on the downbeat and the lamps flare on the snare; every two bars the street curls up into a tube around the viewer and snaps back flat. At the end the view falls into the far end of the street, which turns out to be the same street again."
+  }
+}

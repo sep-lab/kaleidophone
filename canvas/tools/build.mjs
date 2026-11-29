@@ -41,6 +41,8 @@ export const LIB_DEPS = {
   rig: ['core', 'live', 'ink'],
   recursion: ['core', 'live'],
   viewfinder: ['core'],
+  gl: ['core', 'live'],
+  photo: ['core', 'live'],
 };
 export const LIB_ORDER = Object.keys(LIB_DEPS);
 const LIB_DIR = path.join(CANVAS, 'lib');
@@ -248,7 +250,7 @@ function readPiece(id, dir) {
 //   song   a song pack file to bake from (or pack: the pack itself, already loaded)
 //   out    the HTML to write (default dist/<id>.html)
 //   dir    build the piece in this folder instead of pieces/<id> (tests)
-export function buildPiece(id, { song, pack, out, dir, quiet = false } = {}) {
+export function buildPiece(id, { song, pack, out, dir, quiet = false, photo } = {}) {
   const piece = dir ? readPiece(id, dir) : loadPiece(id);
   const s = piece.spec;
   // "variants" (render.mjs --variant / --endings): refused here, where a piece is made, as well as by
@@ -298,6 +300,20 @@ export function buildPiece(id, { song, pack, out, dir, quiet = false } = {}) {
     }
     bakes.push({ name: `(baked ${name})`, lib: false, header: 0, src: `const ${name} = ${JSON.stringify(v)};`, code: `const ${name} = ${JSON.stringify(v)};` });
   }
+  // A photo piece ("photo": true, lib photo.js) gets its scan baked as PHOTO: a data URL from --photo,
+  // or null, and photo.js develops its synthetic negative. The page then holds the photograph: a render,
+  // never committed (canvas/dist and out/ are ignored).
+  if (s.photo) {
+    let url = null;
+    if (photo) {
+      const f = path.resolve(photo), ext = path.extname(f).toLowerCase();
+      const mime = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' }[ext];
+      if (!fs.existsSync(f) || !fs.statSync(f).isFile()) throw new BuildError(`${id}: --photo ${photo}: no such file`);
+      if (!mime) throw new BuildError(`${id}: --photo ${photo}: a JPEG, PNG or WebP scan, please (got ${ext || 'no extension'})`);
+      url = `data:${mime};base64,${fs.readFileSync(f).toString('base64')}`;
+    }
+    bakes.push({ name: '(baked PHOTO)', lib: false, header: 0, src: `const PHOTO = ${JSON.stringify(url)};`, code: `const PHOTO = ${JSON.stringify(url)};` });
+  } else if (photo) throw new BuildError(`${id}: --photo, but piece.json doesn't say "photo": true (a photo piece lists "photo" in "lib")`);
   // = [bakes..., libs..., modules...].join('\n'): byte for byte what the shipped builds were
   const js = compileCheck(id, [...bakes, ...libs, ...mods]);
   overrideCheck(id, libs, mods);
@@ -342,6 +358,7 @@ const SPEC = {
     out: { type: 'string', arg: 'file.html', help: 'where to write it (one piece only; default dist/<piece>.html)' },
     synthetic: { type: 'bool', help: 'with no --song, bake the piece\'s synthetic twin' },
     reserved: { type: 'bool', help: 'print the lib\'s top-level names, per file: a piece that uses the lib must not declare them' },
+    photo: { type: 'string', arg: 'scan.jpg', help: 'a photo piece: inline this scan (the built page holds it: never commit one)' },
   },
 };
 
@@ -360,7 +377,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
         // no song given: bake from the piece's synthetic twin (generated on demand, never committed)
         song = fs.existsSync(songPath(id)) ? songPath(id) : synthFor(id);
       }
-      buildPiece(id, { song, out: A.out });
+      buildPiece(id, { song, out: A.out, photo: A.photo });
     }
   });
 }

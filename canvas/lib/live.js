@@ -19,7 +19,7 @@
    Usage, at the end of the piece's last module:
      boot({ bpm: 100, dur: 24, draw(t, env, flags) {...}, cover(name, arg) {...},
             fonts: ['700 30px "Space Mono"'], hint: 'TITLE · click · or drop the wav' });
-   Optional: downbeat (s; the fallback's first kick is the piece's beat 1), root (Hz;
+   Optional: ready (a promise __ready also waits for: photo.js's PHX.ready), downbeat (s; the fallback's first kick is the piece's beat 1), root (Hz;
    the fallback pad, default 110), idleT (s; the frame shown before a click), variants
    (the piece's variant axes, as in piece.json: flags.variant, below).
 
@@ -160,7 +160,8 @@ function afterDraw(r) {
 }
 
 function boot(o) {
-  const fontsReady = () => Promise.all((o.fonts || []).map(f => document.fonts.load(f))).then(() => document.fonts.ready);
+  // __ready waits for the fonts, and for o.ready when the piece has more to load (photo.js: PHX.ready)
+  const fontsReady = () => Promise.all([...(o.fonts || []).map(f => document.fonts.load(f)), o.ready || null]).then(() => document.fonts.ready);
   const init = pack => { envInit(pack); EV.events = (pack && pack.events) || {}; if (o.init) o.init(pack); };
   // the harness's flags, with the variant checked against the piece's and completed with its defaults
   const flagsOf = p => (o.variants || (p && p.variant != null)) ? { ...p, variant: variantResolve(o.variants, p && p.variant, true) } : p;

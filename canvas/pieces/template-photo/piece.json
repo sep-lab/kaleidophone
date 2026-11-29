@@ -1,0 +1,41 @@
+{
+  "title": "TEMPLATE · PHOTO",
+  "artist": "kaleidophone",
+  "year": 2026,
+  "medium": "the starting point for a piece made of one photograph: canvas lib (core, live, photo) + three engines over the same scan",
+  "summary": "Copy this folder to start a piece made of a photograph. Every picture it draws is a print of one scan: crops of it, in darkroom versions made once at init. Three engines over the same prints, as a variant: the strip (the photograph as frames on a roll of film through a projector gate, the claw pulling one frame down on every beat and running free when the song is hot, cut between the gate and a wide shot on the bar), the melt (pixel sorting as a pure function of time: the light sinks through the picture every four bars), and the window (a photographic droste into the light). Built with --photo scan.jpg it uses your scan; without, a synthetic negative of its own.",
+  "template": "template.html",
+  "src": "src",
+  "lib": ["core", "live", "photo"],
+  "photo": true,
+  "grid": {"bpm": 120, "downbeat": 0.0, "beatsPerBar": 4, "dur": 16.0},
+  "render": {"fps": 24, "w": 1080, "h": 1920, "crf": 18, "tune": "film"},
+  "cuts": [
+    {"name": "loop", "t0": 0, "dur": 16}
+  ],
+  "variants": {
+    "engine": {
+      "at": 0,
+      "options": ["strip", "melt", "window"],
+      "default": "strip",
+      "note": "the whole piece. strip: the scan as frames on a roll of film through a gate, the claw on the beat; melt: the light sinks through the picture (pixel sorting, a pure function of time), a new print every four bars; window: a photographic droste into the light, a level every two bars."
+    }
+  },
+  "covers": {
+    "mode": "cover",
+    "size": [3000, 3000],
+    "variants": [
+      {"name": "strip"},
+      {"name": "print"}
+    ]
+  },
+  "gallery": {
+    "order": 7,
+    "t0": 0,
+    "dur": 16.0,
+    "fps": 12,
+    "cover": "strip",
+    "role": "template",
+    "alt": "A synthetic photograph of a slit of warm light in a dark frame, printed again and again on a roll of 35 mm film that runs vertically through a projector gate: the claw pulls one frame down on every beat, each frame printed in a different darkroom version (positive, darker, the orange-mask negative, cold, hot), and the view cuts between the lit gate and a wide shot of the whole strip with its sprocket holes."
+  }
+}
