@@ -247,11 +247,16 @@ def plan(tmp_path, cuts: str, **kw):
 
 def test_a_render_at_a_size_the_platform_documents_is_stream_copied(tmp_path):
     _, outputs, found = plan(tmp_path, LOOP)
-    assert [(o.out, o.reframe, o.has_audio) for o in outputs] == [
+    assert [(o.out, o.reframe, o.has_audio) for o in outputs[:3]] == [
         ("song.loop.instagram-reel.mp4", None, True), ("song.loop.tiktok.mp4", None, True),
-        ("song.loop.youtube-short.mp4", None, True), ("song.loop.spotify-canvas.mp4", None, False),
+        ("song.loop.youtube-short.mp4", None, True),
     ]
-    assert found == [[], [], [], []]
+    # a Canvas is 720-1080 px tall: the 1080x1920 render is scaled to the exact 9:16 inside that, 576x1024
+    canvas = outputs[3]
+    assert (canvas.out, canvas.has_audio, canvas.reframe.how, canvas.reframe.target) == (
+        "song.loop.spotify-canvas.mp4", False, "scale", (576, 1024))
+    # an 8.000 s Canvas is inside Spotify's limit but over the 7.96 s it is safe to upload
+    assert found[:3] == [[], [], []] and [(f.level, f.rule) for f in found[3]] == [("warn", "length")]
     _, (film,), _ = plan(tmp_path, "  - {name: film, t0: 0, dur: 16, platform: youtube}\n", size="1920x1080")
     assert film.reframe is None  # 1080p is a size YouTube lists
 
@@ -262,6 +267,7 @@ def test_a_render_at_a_size_the_platform_documents_is_stream_copied(tmp_path):
         ("2160x3840", "instagram-reel", (1080, 1920), "[0:v:0]scale=1080:1920:flags=lanczos,setsar=1[v]"),
         ("2160x2160", "youtube-short", (1080, 1080), "[0:v:0]scale=1080:1080:flags=lanczos,setsar=1[v]"),
         ("960x540", "youtube-video", (3840, 2160), "[0:v:0]scale=3840:2160:flags=lanczos,setsar=1[v]"),
+        ("1080x1920", "spotify-canvas", (576, 1024), "[0:v:0]scale=576:1024:flags=lanczos,setsar=1[v]"),
     ],
 )
 def test_a_render_of_the_platforms_shape_is_scaled_to_its_size_in_that_shape(tmp_path, size, platform, target, graph):
@@ -343,6 +349,7 @@ def test_warnings_go_ahead_and_are_said(media, fake):
 # --------------------------------------------------------------------------
 def test_one_cut_to_four_platforms_one_gain_the_canvas_silent(media, fake):
     fake.probe.silent.add("song.loop.spotify-canvas.mp4")
+    fake.probe.sizes["song.loop.spotify-canvas.mp4"] = (576, 1024)
     fake.integrated = "-9.0"
     results = dv.deliver(write_sheet(media, sheet(LOOP)))
     reel, tiktok, short, canvas = results
@@ -355,7 +362,8 @@ def test_one_cut_to_four_platforms_one_gain_the_canvas_silent(media, fake):
     assert len(fake.encodes) == 3 and arg_after(fake.encodes[0], "-c:v") == "copy"
     (silent,) = fake.silent_cuts
     assert silent[-1].endswith("song.loop.spotify-canvas.mp4") and "-an" in silent
-    assert not canvas.has_audio and canvas.audio_stream is False and canvas.findings == []
+    assert not canvas.has_audio and canvas.audio_stream is False and (canvas.width, canvas.height) == (576, 1024)
+    assert [(f.level, f.rule) for f in canvas.findings] == [("warn", "length")]  # 8.000 s, over the safe 7.96 s
     assert (reel.width, reel.height, reel.fps, reel.audio_stream, reel.size_bytes) == (1080, 1920, 24.0, True, 2048)
     assert reel.cut == "loop" and reel.picture == "copy" and reel.findings == [] and tiktok.findings == []
     (loud,) = short.findings
@@ -493,6 +501,7 @@ def test_a_silent_master_measures_no_loudness_and_the_manifest_stays_json(media,
 def test_the_manifest_has_every_artifact_planned_and_measured_and_every_spec(media, fake):
     picture(media / "cover.png", 3000, 3000)
     fake.probe.silent.add("song.loop.spotify-canvas.mp4")
+    fake.probe.sizes["song.loop.spotify-canvas.mp4"] = (576, 1024)
     fake.probe.sizes["song.film.youtube-video.mp4"] = (3840, 2160)
     covers = "{master: cover.png, platforms: [sc-artwork, ig-reel-cover]}"
     dv.deliver(write_sheet(media, sheet(LOOP + FILM, covers=covers)))
@@ -508,7 +517,7 @@ def test_the_manifest_has_every_artifact_planned_and_measured_and_every_spec(med
         "song.cover.instagram-reel-cover.jpg", "song.cover.instagram-grid-thumbnail.jpg",
     ]
     canvas, film = m["artifacts"][3], m["artifacts"][4]
-    assert canvas["planned"] == {"width": 1080, "height": 1920, "fps": 24.0, "frames": 192, "seconds": 8.0,
+    assert canvas["planned"] == {"width": 576, "height": 1024, "fps": 24.0, "frames": 192, "seconds": 8.0,
                                  "audio": False, "t0": 2.0}
     assert canvas["measured"]["audio"] is False and canvas["measured"]["lufs"] is None
     assert film["picture"] == {"how": "pad-blur", "from": [1080, 1920], "to": [3840, 2160], "drawn": [1216, 2160]}
@@ -525,7 +534,7 @@ def test_the_manifest_has_every_artifact_planned_and_measured_and_every_spec(med
         "instagram-reel-cover", "instagram-grid-thumbnail",
     ]
     assert m["platforms"]["tiktok"] == pf.get("tiktok").to_dict()
-    assert m["findings"] == {"refuse": 0, "warn": 1, "info": 3}
+    assert m["findings"] == {"refuse": 0, "warn": 2, "info": 3}  # + the 8 s Canvas over the safe 7.96 s
 
 
 def test_a_plain_sheet_gets_a_manifest_too(media, fake):

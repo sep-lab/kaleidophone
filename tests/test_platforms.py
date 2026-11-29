@@ -75,7 +75,7 @@ def test_every_entry_says_what_it_rests_on(pid):
     p = pf.get(pid)
     assert p.sources and all(url.startswith("https://") for url in p.sources)
     assert p.confidence in ("official", "third-party")
-    assert date(2026, 9, 30) <= date.fromisoformat(p.checked) <= date(2026, 10, 1)
+    assert date(2026, 9, 30) <= date.fromisoformat(p.checked) <= date(2026, 12, 31)
     assert p.notes and p.codec_notes and p.name and p.brand
     assert p.width > 0 and p.height > 0 and p.width % 2 == 0 and p.height % 2 == 0
     assert p.audio == "none" or p.kind == "video"
@@ -128,7 +128,8 @@ def test_a_disputed_number_keeps_the_safe_value_and_the_note_says_why():
     assert (artwork.min_width, artwork.max_file_mb) == (800, 2)
     canvas = pf.get("spotify-canvas")
     assert canvas.audio == "none" and (canvas.min_seconds, canvas.max_seconds) == (3, 8)
-    assert "short edge" in canvas.notes and (canvas.min_width, canvas.max_width) == (720, 1080)
+    assert canvas.size == (576, 1024) and (canvas.min_height, canvas.max_height) == (720, 1080)
+    assert canvas.aspect_exact and canvas.recommended_max_seconds == 7.96 and "608x1080 is 76:135" in canvas.notes
     assert pf.get("youtube-video").loudness_down_only and "third parties" in pf.get("youtube-video").loudness_source
 
 
@@ -209,7 +210,7 @@ def test_pad_blurs_sigma_is_six_percent_of_the_frame_not_a_number_of_pixels(fram
 # --------------------------------------------------------------------------
 def test_a_video_at_the_platforms_own_spec_has_nothing_to_say():
     assert pf.check_video("instagram-reel", 1080, 1920, 30, 30.0, True, 40.0) == []
-    assert pf.check_video("spotify-canvas", 1080, 1920, 24, 8.0, False, 5.0) == []
+    assert pf.check_video("spotify-canvas", 576, 1024, 24, 7.875, False, 5.0) == []
     assert pf.check_video("youtube-video", 1920, 1080, 25, 200.0, True, 300.0) == []  # 1080p is a size it lists
 
 
@@ -221,9 +222,9 @@ def test_nothing_unknown_is_checked():
 @pytest.mark.parametrize(
     ("args", "expected", "text"),
     [
-        (("spotify-canvas", 1080, 1920, 24, 30.0, False, None), [("refuse", "length")],
+        (("spotify-canvas", 576, 1024, 24, 30.0, False, None), [("refuse", "length")],
          "30.000 s is longer than 8 s: Spotify Canvas takes 3 s to 8 s"),
-        (("spotify-canvas", 1080, 1920, 24, 2.0, False, None), [("refuse", "length")],
+        (("spotify-canvas", 576, 1024, 24, 2.0, False, None), [("refuse", "length")],
          "2.000 s is shorter than 3 s"),
         (("instagram-reel", 1080, 1920, 30, 200.0, True, None), [("warn", "length")],
          "200.000 s is over 3 min: Instagram recommends Reels under 3 min"),
@@ -236,7 +237,7 @@ def test_nothing_unknown_is_checked():
         (("apple-music-motion-tall", 2048, 2732, 29.97, 10.0, False, None), [], ""),
         (("youtube-video", 3840, 2160, 23.976, 60.0, True, None), [("info", "frame rate")],
          "23.976 fps isn't one YouTube lists as common (24, 25, 30, 48, 50 or 60); others are accepted"),
-        (("spotify-canvas", 1080, 1920, 24, 8.0, True, None), [("refuse", "audio")],
+        (("spotify-canvas", 576, 1024, 24, 7.5, True, None), [("refuse", "audio")],
          "it has an audio stream, and Spotify Canvas takes the picture alone"),
         (("instagram-story", 1080, 1920, 30, 59.0, True, 120.0), [("refuse", "file size")],
          "120.00 MB is over the 100 MB Instagram Story takes"),
@@ -271,7 +272,9 @@ def test_each_rule_of_a_video_names_itself_and_its_level(args, expected, text):
         ("tiktok", (300, 533), [("refuse", "size")], "300x533 is 300 px wide; TikTok takes at least 360 px"),
         ("tiktok", (200, 356), [("refuse", "size"), ("refuse", "size")], "200x356 is 200 px wide"),
         ("tiktok", (720, 1280), [], ""),  # inside the bounds TikTok publishes
-        ("spotify-canvas", (608, 1080), [("refuse", "size")], "608 px wide; Spotify Canvas takes at least 720 px"),
+        ("spotify-canvas", (608, 1080), [("refuse", "aspect")], "608x1080 isn't 9:16, and Spotify Canvas takes no other shape"),
+        ("spotify-canvas", (1080, 1920), [("refuse", "size")], "1080x1920 is 1920 px tall; Spotify Canvas takes at most 1080 px"),
+        ("spotify-canvas", (720, 1280), [("refuse", "size")], "1280 px tall"),
         ("youtube-short", (1080, 1080), [], ""),
         ("youtube-short", (2160, 2160), [("info", "size")], "2160x2160 is over 1080x1080"),
     ],

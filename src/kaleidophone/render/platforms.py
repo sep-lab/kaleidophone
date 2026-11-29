@@ -98,6 +98,7 @@ class Platform:
     aliases: tuple[str, ...] = ()
     sizes: tuple[tuple[int, int], ...] = ()
     aspect_fixed: bool = False  # True: another shape is refused, not just cropped or padded
+    aspect_exact: bool = False  # True: the ratio must be exact (no ASPECT_TOLERANCE): its uploader measures it
     min_width: int | None = None
     min_height: int | None = None
     max_width: int | None = None
@@ -584,32 +585,42 @@ _ENTRIES: tuple[Platform, ...] = (
         name="Spotify Canvas",
         brand="Spotify",
         kind="video",
-        width=1080,
-        height=1920,
+        width=576,
+        height=1024,
         aspect="9:16",
         aliases=("canvas",),
-        sizes=((720, 1280),),
         aspect_fixed=True,
-        min_width=720,
-        max_width=1080,
+        aspect_exact=True,
+        min_height=720,
+        max_height=1080,
         min_seconds=3,
         max_seconds=8,
+        recommended_max_seconds=7.96,
+        recommended_why=(
+            "Spotify says an upload can fail if the length is even slightly off; 7.96 s leaves a margin "
+            "under the 8 s limit"
+        ),
         audio="none",
         formats=("mp4", "jpg"),
         codec_notes=(
             "H.264 MP4 with a video track only; third parties report embedded audio commonly causes "
             "upload failures. Spotify publishes no fps or file-size limit (the '8 MB' figure is "
-            "third-party and unverified)."
+            "third-party and unverified). Square pixels (SAR 1:1) and limited-range BT.709 tags."
         ),
         notes=(
-            "Spotify's wording 'Between 720px - 1080px tall' does not work literally at 9:16. It is "
-            "usually read as the short edge, i.e. 720x1280 to 1080x1920. The Canvas loops in Now Playing,"
-            " phone screens may crop the edges, and UI covers the top and bottom (no pixel margins "
-            "published). Avoid talking, singing or rapping, rapid cuts and intense flashing. Not allowed:"
-            " URLs or ticket links, follow/like prompts, social handles, brand or Spotify logos, product "
-            "promos, contests, or unrelated text. Explicit content must be marked. Upload through Spotify"
-            " for Artists. The Canvas is silent: the track it loops over plays at Spotify's normalisation, "
-            "-14 LUFS by default (Loud -11, Quiet -19), from a master at or below -1 dBTP."
+            "Spotify asks for a vertical 9:16 file 'between 720px - 1080px tall'. kaleidophone reads that "
+            "literally: 576x1024 is the one exact 9:16 size inside it whose sides are multiples of 16 "
+            "(608x1080 is 76:135, not 9:16). An earlier reading of the height as the short edge (720x1280 "
+            "to 1080x1920) is out of the guideline's own words. Inferred from one upload (2026-10): a "
+            "608x1080 file was refused as 'the wrong ratio'. The Canvas loops in Now Playing, phone "
+            "screens may crop the edges, and UI covers the top and bottom (no pixel margins published; "
+            "keep the subject in the upper two thirds). Avoid talking, singing or rapping, rapid cuts and "
+            "intense flashing. Not allowed: URLs or ticket links, follow/like prompts, social handles, "
+            "brand or Spotify logos, product promos, contests, or unrelated text. Explicit content must be "
+            "marked. Upload through Spotify for Artists. The Canvas is silent: the track it loops over "
+            "plays at Spotify's normalisation, -14 LUFS by default (Loud -11, Quiet -19), from a master at "
+            "or below -1 dBTP. `kaleidophone loop-check --platform spotify-canvas` checks a file before "
+            "upload: size, ratio, length, tags, the loop seam and flashes."
         ),
         sources=(
             "https://support.spotify.com/us/artists/article/canvas-guidelines/",
@@ -619,7 +630,7 @@ _ENTRIES: tuple[Platform, ...] = (
             "https://support.spotify.com/us/artists/article/loudness-normalization/",
         ),
         confidence="official",
-        checked="2026-09-30",
+        checked="2026-11-30",
     ),
     Platform(
         id="spotify-cover",
@@ -1050,7 +1061,8 @@ def _size_findings(p: Platform, width: int | None, height: int | None) -> list[F
                 "refuse", p.id, "size",
                 f"{size} is {value} px {what}; {p.name} takes {'at most' if most else 'at least'} {limit} px",
             ))
-    shapes = [s for s in p.all_sizes if same_aspect((width, height), s)]
+    tolerance = 0.0 if p.aspect_exact else ASPECT_TOLERANCE
+    shapes = [s for s in p.all_sizes if same_aspect((width, height), s, tolerance)]
     if not shapes:
         others = f" (or {', '.join(f'{w}x{h}' for w, h in p.sizes)})" if p.sizes else ""
         if p.aspect_fixed:
