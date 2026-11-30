@@ -1,0 +1,14 @@
+# kaleidophone golden frames: autumn-leaf, from its synthetic twin. Each line is the sha256 of one still's decoded
+# RGBA pixels (canvas/tools/golden.mjs), drawn from the page with the "html" sha256 below: the page as the
+# release zip ships it. Recorded by the golden-update job on the machine named in "env"; never edit by hand.
+# html b111a1e6f9e1ff57d3ebcd218e1c1a18bfc7bab2e3328f6a9b705767807b00b8
+# env linux-x64 | chromium 141.0.7390.37 --disable-skia-runtime-opts | monospace DejaVu Sans Mono | fonts-dejavu-core 2.37-8
+# size 1080x1920
+6f87348e6c1da26318c2912ce3fd2647789e9daaab8a11b5e66185fb4fd53d81  autumn-leaf_47.750.png
+c897e54690d80f9f505b9a3c13c25736c32ce113452a9b39a72a7268a08dd72c  autumn-leaf_95.458.png
+3edd29198e6a92e8391d8eac6c169934c1c8c002e738f50084e32dbfa6e678d9  autumn-leaf_134.792.png
+dc364ed5b900f1e4a6be6098d18d60f9300088557a5039b99999e320d1c7b167  autumn-leaf_143.208.png
+30a5b35afcbbc9fd101af473c295fd6bcd7a7bad6d28b5a4ccbb7f512d373669  autumn-leaf_190.958.png
+114f57746ee6c70fc70911ba257f2a16fcc8be918f2af8021ad2d54329168f54  autumn-leaf_238.667.png
+507f88f601f6faae040665507fce708beec39ad0e1498f575372a31d2955f554  autumn-leaf_cover_lock_1200.png
+7961429f6a6494e572778048afa6b3b9e1af76741d91b18b5cb3cc0f3a49ccbc  autumn-leaf_cover_halo_1200.png
