@@ -34,6 +34,8 @@
 //                              line ("every": "bar", the default; "beat"; or a number of bars), cycling
 //                              through "progression" from the first downbeat. Made up, like the drums:
 //                              never the song's own harmony (see chordEvents)
+//   schedule {group: {key: [[t, ...]]}}   a piece's choreography, copied as written into events.<group>.<key>:
+//                              timing windows (when he looks, when the parts lock), never the song's notes
 //   stems true                 also write stems.drums / .bass / .vocals / .other, from what made each frame
 //                              of each band, normalised like a real pack's stems (see stemsOf)
 //
@@ -357,6 +359,8 @@ export function synthesize(spec) {
   if (spec.events && spec.events.midi) throw new Error('a spec\'s "events" can\'t have a group named "midi": events.midi is the drums the twin plays');
   if (spec.events && spec.events.chords) throw new Error('a spec\'s "events" can\'t have a group named "chords": events.chords is the chord progression (the spec\'s "chords")');
   pack.events = { ...(spec.events ? synthEvents(spec) : {}), midi: drumMidi(ev), ...(spec.chords != null ? { chords: chordEvents(spec) } : {}) };
+  // "schedule": a piece's choreography, written by hand, copied as it is (no randomness): events.<group>.<key>
+  if (spec.schedule != null) for (const [group, keys] of Object.entries(checkSchedule(spec.schedule))) pack.events[group] = { ...(pack.events[group] || {}), ...keys };
   if (spec.stems) {
     // the same parts the raw bands were summed from, kept apart
     const P = Object.fromEntries(STEMS.map(s => [s, {}]));
@@ -459,6 +463,29 @@ function loudest(rmsdb, downbeat, bar, dur, fps) {
   return { start: +clamp(start, 0, latest).toFixed(3), len: 60 };
 }
 
+// schedule: { group: { key: [[t, ...numbers], ...] } } -- a piece's choreography, copied into
+// events.<group>.<key> as written: when he looks, when the parts lock, the final note. Timing windows,
+// the kind a twin may carry (AGENTS.md: SHOULD I ?'s vocal windows); never the song's notes -- those are
+// generated ("events") or invented. Entries are arrays of finite numbers in time order.
+export function checkSchedule(sch) {
+  const bad = m => new Error(`synthetic.json "schedule": ${m}`);
+  if (!sch || typeof sch !== 'object' || Array.isArray(sch)) throw bad('must be an object of groups, e.g. {"al": {"look": [[12.2, 1, 14.6]]}}');
+  for (const [g, keys] of Object.entries(sch)) {
+    if (g === 'midi' || g === 'chords') throw bad(`can't have a group named "${g}" (the twin writes events.${g} itself)`);
+    if (!keys || typeof keys !== 'object' || Array.isArray(keys)) throw bad(`"${g}" must be an object of keys`);
+    for (const [k, list] of Object.entries(keys)) {
+      if (!Array.isArray(list)) throw bad(`${g}.${k} must be a list of entries`);
+      let prev = -Infinity;
+      for (const e of list) {
+        if (!Array.isArray(e) || !e.length || !e.every(v => typeof v === 'number' && Number.isFinite(v))) throw bad(`${g}.${k}: every entry is a list of numbers, time first (got ${JSON.stringify(e)})`);
+        if (e[0] < prev) throw bad(`${g}.${k}: entries must be in time order (${e[0]} after ${prev})`);
+        prev = e[0];
+      }
+    }
+  }
+  return sch;
+}
+
 // events: { name: { key: [[from, to, rate_hz, strength]] } } -> { name: { key: [[t, s], ...] } }
 // Onsets sit on the song's 16th grid, humanised by at most 20 ms (triangular). A window whose rate is
 // above the grid's adds a 32nd to some steps and one below it rests on some, so it averages `rate`;
@@ -544,7 +571,7 @@ export function twin(P, { sections, bpm, downbeat, base } = {}) {
   });
   const measured = { seed: 7, fps: 100, dur: +dur.toFixed(3), bpm: +(P.bpm || 120).toFixed(3), downbeat: +(P.downbeat ?? P.beat0 ?? P.t0 ?? P.beat_phase_s ?? 0) };
   const spec = {};
-  for (const k of ['_comment', 'seed', 'fps', 'dur', 'bpm', 'downbeat', 'beatGrid', 'keys', 'quantize', 'voc', 'events', 'chords', 'stems']) {
+  for (const k of ['_comment', 'seed', 'fps', 'dur', 'bpm', 'downbeat', 'beatGrid', 'keys', 'quantize', 'voc', 'events', 'schedule', 'chords', 'stems']) {
     const v = k in B ? B[k] : measured[k];
     if (v !== undefined) spec[k] = v;
   }
