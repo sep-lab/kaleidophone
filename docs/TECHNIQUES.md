@@ -998,7 +998,7 @@ cache of 96 frames thrashed under echoes and slits (two decoder starts a frame).
 ## Covers that go to a distributor
 
 ### 96. A cover that doesn't wrap
-*From:* MIKONAMET (a bounce, 2026-10-24) and THE THEORY. *Where:* *documented only*.
+*From:* MIKONAMET (a bounce, 2026-10-24) and THE THEORY. *Where:* `src/kaleidophone/cover/matrix.py` (`edge_problems`: every cover drawn from a master that wraps, or has a strip along an edge, carries a warning); the flat-colour pad is *documented only*.
 A riso cover whose ink layers were shifted with wrap-around ran 5–9 px of the
 opposite edge along every side, and the distributor refused "uneven borders".
 Shift with clamped or padded edges, and check before upload that opposite edges

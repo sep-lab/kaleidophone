@@ -435,3 +435,49 @@ def test_a_portrait_nothing_is_drawn_from_isnt_opened(tmp_path):
     plans = matrix.plan_covers(["soundcloud-artwork"], name_for, portrait=False)
     (cover,) = matrix.make_covers(plans, master, str(tmp_path / "missing.png"), lambda name: str(tmp_path / name))
     assert cover.width == 800
+
+
+# --------------------------------------------------------------------------
+# the master's edges (TECHNIQUES #96)
+# --------------------------------------------------------------------------
+def _textured(n=600, seed=1):
+    import numpy as np
+
+    rng = np.random.default_rng(seed)
+    y, x = np.mgrid[0:n, 0:n]
+    grey = 128 + 60 * np.sin(x / 37.0) + 30 * np.cos(y / 23.0) + rng.normal(0, 4, (n, n))
+    return np.stack([grey] * 3, -1).clip(0, 255).astype("uint8")
+
+
+def test_a_clean_master_has_no_edge_problem():
+    from PIL import Image
+
+    from kaleidophone.cover.matrix import edge_problems
+
+    assert edge_problems(Image.fromarray(_textured())) == []
+
+
+def test_a_master_shifted_with_wrap_around_is_caught():
+    import numpy as np
+    from PIL import Image
+
+    from kaleidophone.cover.matrix import edge_problems
+
+    found = edge_problems(Image.fromarray(np.roll(_textured(), 40, axis=0)))
+    assert len(found) == 1 and "top and bottom" in found[0] and "wraps around" in found[0]
+    found = edge_problems(Image.fromarray(np.roll(_textured(), 25, axis=1)))
+    assert any("left and right" in f for f in found)
+
+
+def test_a_strip_along_an_edge_is_caught_and_a_flat_master_is_not_judged():
+    import numpy as np
+    from PIL import Image
+
+    from kaleidophone.cover.matrix import edge_problems
+
+    img = _textured()
+    img[-5:] = 250  # an unfilled strip along the bottom
+    (found,) = edge_problems(Image.fromarray(img))
+    assert found.startswith("the bottom edge: a 5 px strip")
+    flat = np.full((300, 300, 3), 20, "uint8")  # a flat navy-ish ground: too flat to show a wrap
+    assert edge_problems(Image.fromarray(flat)) == []
