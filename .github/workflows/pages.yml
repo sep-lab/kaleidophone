@@ -34,7 +34,10 @@ concurrency:
 jobs:
   build:
     name: Render the gallery
-    runs-on: ubuntu-latest
+    # Pinned like CI's canvas jobs: playwright-core 1.56.1 has no Chromium for ubuntu-latest once
+    # that became 26.04 ("Playwright does not support chromium on ubuntu26.04-x64"), and the gallery
+    # should render on the image the golden frames are checked on.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
       run:

@@ -5,6 +5,12 @@ follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The gallery renders again: `pages.yml`'s render job ran on `ubuntu-latest`, which is now
+  Ubuntu 26.04, where playwright-core 1.56.1 has no Chromium. It is pinned to `ubuntu-24.04`, like
+  CI's canvas jobs.
+
 ## [0.5.0] — 2026-11-30
 
 **The studio, every engine.** Everything the releases of October and November
