@@ -33,6 +33,12 @@ Each cover is:
 An Instagram Reel cover also gets a preview of what the profile grid shows
 of it, the centre 3:4 (`instagram-grid-thumbnail`): a display crop, not an
 upload.
+
+The master's edges are checked before anything is drawn from it
+(`edge_problems`, TECHNIQUES #96): a picture that wraps around -- an ink layer
+shifted with wrap, a tile -- or a uniform strip along an edge is what a
+distributor refused as "uneven borders, cut off text, or cut off images". Each
+is a warning on every cover drawn from that master.
 """
 
 from __future__ import annotations
@@ -42,6 +48,7 @@ import os
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+import numpy as np
 from PIL import Image, ImageColor, ImageEnhance, ImageFilter, ImageOps, UnidentifiedImageError
 
 from kaleidophone.render import platforms as pf
@@ -354,6 +361,70 @@ def _findings(plan: CoverPlan, cover: Cover, made: dict[str, str]) -> list[pf.Fi
     return found
 
 
+# The edge check (MIKONAMET's bounce, 2026-10-24; the tool DIR SHODE's covers were exported with).
+EDGE_BAND = 24  # px: the border band the strip check looks at
+STRIP_ABS, STRIP_REL = 12.0, 8.0  # a line's mean colour jump > max(12 levels, 8 x the image's typical jump)
+TILE_REL, TILE_FAR = 2.0, 0.5  # opposite edges <= 2 x the neighbour difference and < half the difference to mid-image
+TILE_DETAIL = 3.0  # edges flatter than this (std along the edge, levels) can't show a wrap: not judged
+
+
+def edge_problems(img: Image.Image) -> list[str]:
+    """What is wrong with a cover's edges, one line each ([] when nothing): a uniform strip along an edge
+    (a line in the outer 24 px whose mean colour jumps from its neighbour by more than max(12 levels, 8x
+    the picture's typical jump)), or a picture that wraps around (its opposite edges, on a ~512 px copy so
+    grain doesn't count, as alike as neighbouring lines and much less alike than the middle). A plain
+    background that reaches both edges can look like a wrap: the message says so."""
+    a = np.asarray(img.convert("RGB"), dtype=np.float32)
+    H, W, _ = a.shape
+    problems = []
+    for axis, (lo, hi) in ((0, ("top", "bottom")), (1, ("left", "right"))):
+        means = a.mean(axis=1 - axis)
+        jumps = np.abs(np.diff(means, axis=0)).max(axis=1)
+        n = len(jumps)
+        if n == 0:
+            continue
+        typical = float(np.median(jumps))
+        thr = max(STRIP_ABS, STRIP_REL * typical)
+        for side, idx in ((lo, range(0, min(EDGE_BAND, n))), (hi, range(max(0, n - EDGE_BAND), n))):
+            hits = [i for i in idx if jumps[i] > thr]
+            if hits:
+                depth = max(hits) + 1 if side == lo else n - min(hits)
+                problems.append(
+                    f"the {side} edge: a {depth} px strip differs strongly from the picture next to it "
+                    f"(a colour jump of {max(float(jumps[i]) for i in hits):.0f} levels, typically {typical:.2f})"
+                )
+    scale = 512 / max(H, W)
+    small = img.convert("RGB").resize((max(8, round(W * scale)), max(8, round(H * scale))), Image.Resampling.BOX) if scale < 1 else img.convert("RGB")
+    s = np.asarray(small, dtype=np.float32)
+    for axis, name in ((0, "top and bottom"), (1, "left and right")):
+        L = s if axis == 0 else s.transpose(1, 0, 2)
+        n = len(L)
+        if n < 8:
+            continue
+        dev = np.abs(L - L.mean(axis=1, keepdims=True)).mean(axis=(1, 2))
+        nb_mad = np.abs(np.diff(L, axis=0)).mean(axis=(1, 2))
+        nb_rel = float(np.median(nb_mad / np.maximum(1e-6, 0.5 * (dev[:-1] + dev[1:]))))
+
+        def rel(i: int, j: int, L=L, dev=dev) -> float:
+            return float(np.abs(L[i] - L[j]).mean()) / max(1e-6, 0.5 * (dev[i] + dev[j]))
+
+        opp_rel = rel(0, n - 1)
+        mid = range(n // 4, 3 * n // 4, max(1, n // 32))
+        to_mid = [rel(e, j) for e in (0, n - 1) for j in mid]
+        far_rel, near_rel = float(np.median(to_mid)), float(min(to_mid))
+        detail = float(min(L[0].std(axis=0).mean(), L[-1].std(axis=0).mean()))
+        if detail < TILE_DETAIL:
+            continue
+        if opp_rel <= TILE_REL * nb_rel and opp_rel < TILE_FAR * far_rel:
+            plain = near_rel <= 1.5 * opp_rel + 0.05
+            problems.append(
+                f"the {name} edges match as closely as neighbouring lines (relative difference {opp_rel:.2f} against "
+                f"{nb_rel:.2f}; {far_rel:.2f} to the middle): the picture wraps around -- shifted with wrap, or a tile"
+                + (" -- or a plain background reaches both edges (by design?)" if plain else "")
+            )
+    return problems
+
+
 def make_covers(
     plans: list[CoverPlan],
     master: str,
@@ -368,6 +439,9 @@ def make_covers(
     master_img, notes = load_image(master, background)
     for note in notes:
         say(f"covers.master: {note}")
+    edges = edge_problems(master_img)
+    for problem in edges:
+        say(f"covers.master: {problem}")
     portrait_img = None
     if portrait is not None and any(plan.source == "portrait" for plan in plans):
         portrait_img, notes = load_image(portrait, background)
@@ -389,5 +463,7 @@ def make_covers(
         files[p.id] = path
         cover = Cover(path, p.id, plan.source, plan.method, plan.preview, img.width, img.height, len(data), quality)
         cover.findings = _findings(plan, cover, files)
+        if plan.source == "master" and not plan.preview:
+            cover.findings += [pf.Finding("warn", p.id, "edges", f"the master's {e}") for e in edges]
         covers.append(cover)
     return covers

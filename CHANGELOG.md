@@ -90,6 +90,10 @@ render tagged with the colour it is in. Techniques
   on AUTUMN LEAF's Mac renders); FFmpeg 6.1 had converted silently.
 - `_ffmpeg_util.read_bytes()`: the new readers go through the one module allowed
   to start a process.
+- **The cover matrix checks the master's edges** (`cover/matrix.py`, `edge_problems`):
+  a picture that wraps around (an ink layer shifted with wrap, a tile) or a uniform
+  strip along an edge warns on every cover drawn from it — what a distributor
+  refused as "uneven borders" on one release.
 
 ### Docs
 
