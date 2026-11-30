@@ -141,7 +141,7 @@ test('"libVersion": the lib comes from lib/versions/<release>/, under the header
 test('"libVersion": refused, in one line, when the build can\'t honour it', () => {
   assert.throws(() => pinned('pin1', ['core'], '9.9.9'), fails(/^pin1: piece\.json "libVersion" is 9\.9\.9, but canvas\/lib\/versions\/9\.9\.9\/ does not exist \(pinned: [\d., ]+\)$/));
   assert.throws(() => pinned('pin2', ['core'], '0.4'), fails(/^pin2: piece\.json "libVersion" must be a release such as "0\.4\.0" \(got "0\.4"\)$/));
-  assert.throws(() => pinned('pin3', ['core', 'live', 'ink'], '0.4.0'), fails(/^pin3: piece\.json asks for lib "ink" at libVersion 0\.4\.0, but canvas\/lib\/versions\/0\.4\.0\/ has no ink\.js \(pinned there: core, live\)$/));
+  assert.throws(() => pinned('pin3', ['core', 'live', 'recursion'], '0.4.0'), fails(/^pin3: piece\.json asks for lib "recursion" at libVersion 0\.4\.0, but canvas\/lib\/versions\/0\.4\.0\/ has no recursion\.js \(pinned there: core, live, ink, rig\)$/));
   assert.throws(() => pinned('pin4', [], '0.4.0'), fails(/^pin4: piece\.json has "libVersion" "0\.4\.0" but no "lib": there is nothing to pin$/));
 });
 

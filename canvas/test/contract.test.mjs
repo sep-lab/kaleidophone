@@ -39,6 +39,8 @@ const FROZEN = {
   // and, in the same PR: its twin in TWINS below, "libVersion": "0.4.0" in its piece.json (the lib it was
   // built with), and its golden frames (the golden-update job: canvas/README.md, "Frozen pieces").
   setareh: { release: '0.5.0', bytes: 186304, sha256: '293c0bf5f1ea171414ee914d5d8fb24fc996c94fe1f2a0ffdae029afa434a498' },
+  // AUTUMN LEAF: the page as shipped but for two comments that named a real city (scrubbed), built from its twin
+  'autumn-leaf': { release: '0.5.0', bytes: 222563, sha256: 'b111a1e6f9e1ff57d3ebcd218e1c1a18bfc7bab2e3328f6a9b705767807b00b8' },
   // ---- end of the W1 additions
 };
 
@@ -51,6 +53,7 @@ const TWINS = {
   'same-as-you': { spec: '9a58e241d90893b346a383097a265822c3ab57e10ea9dd69b68578a81a5d9d2c', pack: '24029df7e0b21ef6ebc8919738545442cdf5a8b65d170796a1bed333e562d843' },
   'should-i': { spec: '6f131dca27b81f13d90e988ba59835b15d9c337aca966de72933f3a0203edb07', pack: 'c573da10cc4ed0f16cc4dd2c2da3b687a2f2eb0efc54bd285733b97b95b4a7bd' },
   setareh: { spec: '53072f50e10bdf61264325dfa2c0fcec1144416f318fbb5faae21fcabbed5b9f', pack: '93ab66bc277e7eed7393d1d7ff3832b397c4ce44ea98374739c1d8614d59fe72' },
+  'autumn-leaf': { spec: 'fad1d86ba7f08a9ad4fb658c1e96fcf36f4aef9411e89b5dd08b9bc224016379', pack: '25548dda02bb6265103c5b996805ae28a8f90714da7331d7bfd98d79da6fa257' },
   // ---- W1: Setareh's (L3) and STORM's (L4) twins go here, in the same form
 };
 
@@ -60,6 +63,10 @@ const PINNED = {
   '0.4.0': {
     'core.js': 'c24b06d7f537cdd8d5a1a0d4c7c45f917ea2e5db113bc9138ad43a0ea48cd145',
     'live.js': '8a688afcd811b4848f76f3f713b1c6b6ee8971998c75258365976e1ca874a3bc',
+    // added with AUTUMN LEAF (v0.5.0): v0.4.0's own ink.js and rig.js, byte for byte (git show v0.4.0:canvas/lib/...),
+    // which that piece shipped built on -- the folder gained files; none it had changed
+    'ink.js': '3e0cf567df2588b49eefebd234c8d02a77307972b820bb1873b506979e02fd03',
+    'rig.js': '93d1642a265a7d4a01109a736a76258468d5c49c1b504f6edafb50e677de96fe',
   },
 };
 

@@ -1,0 +1,66 @@
+{
+  "title": "AUTUMN LEAF",
+  "artist": "Project 5",
+  "year": 2026,
+  "medium": "a building at dusk seen from across the street: a man talking into a microphone upstairs, a man at a piano downstairs, an autumn street outside -- and the rule that the world dances only when nobody is looking",
+  "rule": "The world dances only when nobody is looking: every time he looks out of the window it snaps back to ordinary, and when their two parts lock, both look at once and, for once, it doesn't stop.",
+  "summary": "Two windows of one city building, two men who never meet, and a street that dances whenever neither of them is watching: leaves in formation, people in step, gulls in loops. When he looks out, it snaps back to ordinary -- each time a little somewhere it could not have got to. When their parts lock, both look at once and, for once, it doesn't stop. A cigarette left on the ashtray is the clock: lit in the first frame, its ash falls on the last note. At the last look the street freezes mid-dance and one red leaf flies on, past the piano and up to the ashtray.",
+  "template": "template.html",
+  "src": "src",
+  "lib": [
+    "core",
+    "live",
+    "ink",
+    "rig"
+  ],
+  "libVersion": "0.4.0",
+  "bake": {
+    "AL": "events.al"
+  },
+  "grid": {
+    "bpm": 95,
+    "downbeat": 0.005,
+    "beatsPerBar": 4,
+    "dur": 286.42
+  },
+  "render": {
+    "fps": 24,
+    "w": 1080,
+    "h": 1920,
+    "crf": 18,
+    "tune": "animation"
+  },
+  "cuts": [
+    {"name": "reel", "t0": 106.125, "dur": 59.75, "note": "from bar 42's downbeat, in a gap of the voice; a 3 s title card, a fade that ends before the next chord"},
+    {"name": "story", "t0": 227.375, "dur": 59.0, "note": "from bar 90 to the end: the bloom, the last look, the freeze, the leaf, the ash"}
+  ],
+  "covers": {
+    "mode": "cover",
+    "size": [
+      3000,
+      3000
+    ],
+    "variants": [
+      {
+        "name": "lock"
+      },
+      {
+        "name": "halo"
+      },
+      {
+        "name": "window"
+      },
+      {
+        "name": "street"
+      }
+    ]
+  },
+  "gallery": {
+    "order": 6,
+    "t0": 131.2,
+    "dur": 6.0,
+    "fps": 12,
+    "cover": "lock",
+    "alt": "An ochre city building at dusk, seen from across the street: upstairs a man talks into a microphone beside an ashtray with a burning cigarette, downstairs a man plays the piano with his eyes closed. Their parts lock and both look out at once, and the autumn leaves outside keep dancing in a star round the two windows while the people on the crossing move in step."
+  }
+}
