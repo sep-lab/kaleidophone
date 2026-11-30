@@ -35,9 +35,11 @@
   </tr>
   <tr>
     <td align="center"><a href="https://sep-lab.github.io/kaleidophone/pieces/setareh.html"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://sep-lab.github.io/kaleidophone/gallery/setareh.jpg"><img src="https://sep-lab.github.io/kaleidophone/gallery/setareh.webp" width="176" height="313" alt="One long-exposure night photograph, developing. The stars have drawn dashed rings round a bright, still pole star, and shooting stars radiate from it like the spokes of a wheel. Two silhouettes sit in armchairs, seen from behind, one leaning toward the other, in front of a city's lights, a snow-capped peak and thin trails of light along its roads. As the rings close the frame dims for an instant, then holds."></picture></a></td>
+    <td align="center"><a href="https://sep-lab.github.io/kaleidophone/pieces/autumn-leaf.html"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://sep-lab.github.io/kaleidophone/gallery/autumn-leaf.jpg"><img src="https://sep-lab.github.io/kaleidophone/gallery/autumn-leaf.webp" width="176" height="313" alt="An ochre city building at dusk, seen from across the street: upstairs a man talks into a microphone beside an ashtray with a burning cigarette, downstairs a man plays the piano with his eyes closed. Their parts lock and both look out at once, and the autumn leaves outside keep dancing in a star round the two windows while the people on the crossing move in step."></picture></a></td>
   </tr>
   <tr>
     <td align="center"><sub><b>SETAREH</b><br>one exposure, 32 snares to a turn</sub></td>
+    <td align="center"><sub><b>AUTUMN LEAF</b><br>the world dances when nobody's looking</sub></td>
   </tr>
 </table>
 
@@ -309,6 +311,10 @@ are the evidence:
 | [→](docs/case-studies/same-as-you.md) | SAME AS YOU | canvas | rig v2, the torn page, vector droste, frame-exact cuts |
 | [→](docs/case-studies/should-i.md) | SHOULD I ? | canvas | the viewfinder; grid arithmetic; the master drop-in check |
 | [→](docs/case-studies/setareh.md) | SETAREH | canvas | one long exposure: light as an integral; the count closes the circle |
+| [→](docs/case-studies/autumn-leaf.md) | AUTUMN LEAF | canvas | the freeze game: the world dances only when nobody's looking; colour-tagged renders |
+| [→](docs/case-studies/wake-me-up.md) | WAKE ME UP BEFORE I CHANGE AGAIN | canvas (photo) | one photograph as the material: the strip, the melt, the window |
+| [→](docs/case-studies/covers-and-canvases.md) | NEMIKHAM KE NABASHI, NATHANIEL, BEMON, SEKANS-E BA'D | covers + Canvases | covers from a photograph; every Canvas checked before upload |
+| [→](docs/case-studies/dir-shode.md) | DIR SHODE | canvas (WebGL) | a raymarched world on the Mac's GPU; one source, two passes |
 
 The music: **[Sep The Concept on SoundCloud](https://soundcloud.com/septheconcept)**.
 The videos: **[The Analog Guys in Digital Worlds on YouTube](https://www.youtube.com/@theanalogguysindigitalworlds)**.

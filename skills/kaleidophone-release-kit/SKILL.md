@@ -22,7 +22,7 @@ keyframes go.
 | Full film | a cut from 0 to the end | it ends on the song's real ending |
 | Reel | a cut; the loudest minute is in the song pack (`loudest`) | its first frame is its cover, so it opens on a signature card, not text over a face (#16). Decide whether it loops (below) |
 | Stories | shorter cuts, whole phrases | SAME AS YOU: three 8-bar stories, 16 s each at 120 BPM |
-| Spotify Canvas (optional) | a short cut with `platform: spotify-canvas` (3–8 s, 9:16, delivered with no audio stream) — or its own render | SAME AS YOU's: an 8 s crossfaded loop of a separate state, 608×1080 — under the 720 px short edge Spotify is usually read to ask for, so `deliver` would now scale it to 1080×1920, with a warning that it's enlarged (`kaleidophone platforms canvas`) |
+| Spotify Canvas (optional) | a short cut with `platform: spotify-canvas` (3–8 s, delivered with no audio stream) — or its own loop render. **576×1024**, exactly 9:16 (608×1080 is 76:135 and was refused as "the wrong ratio"; 1080×1920 is over the 1080 px height Spotify asks for), **at most 7.96 s**, square pixels, no text, no singing mouth, no flash. Check it before upload: `kaleidophone loop-check file.mp4 --platform canvas` | every release since 2026-10-31 ([covers-and-canvases.md](../../docs/case-studies/covers-and-canvases.md)): a rule per Canvas, a seam under the file's own steps, no brightness jump of 25/255 |
 | Covers | the piece's own draw code (`still.mjs --cover all`), a frame-program still (a mean face, a slit-scan with the face held), or `kaleidophone cover` for a brief | square and portrait masters, an avatar, variants (#31, #51, #54); the sheet's `covers` sizes the square master for every platform |
 | Carousel | stills from the same draw code | the frame's own aspect, or a crop band in the cover code (#31) |
 | Captions | the copy pack, `kaleidophone kit`, then `/kaleidophone:caption` | the facts derived, the voice the artist's (ADR-0006) |
@@ -280,3 +280,21 @@ Every file with its line from the report; what's still the artist's (the
 captions' voice, a second-language mirror, tags); what changed since the last
 delivery. kaleidophone makes the files and stops there — posting them is the
 artist's (ADR-0006).
+
+## Before anything goes to a distributor or a platform
+
+What came back from real uploads (TECHNIQUES #96–#98):
+
+- **One script on the cover art**, and the credit spelled exactly as the release's
+  main artist (a featured producer on the cover is an artist in the metadata). A
+  Persian title above an English one was refused as "side-by-side translations".
+  The bilingual title lives in the captions.
+- **No wrap-around** in a cover's misregistration or shake: shift with clamped
+  edges. Opposite edges as alike as neighbouring pixels means it tiles, and a thin
+  line of the far edge along every side was refused as "uneven borders".
+- **The master, never a preview**: point at the master's path; a 1500 px chat
+  preview was uploaded once and refused on size.
+- **No provenance manifest in delivered media**: copy media onto the artist's
+  machine only by a route that doesn't write C2PA into it (an archive in parts),
+  and check the delivered files for `c2pa.` labels — a platform that reads one can
+  label a hand-made film "AI info".
