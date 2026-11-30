@@ -5,6 +5,103 @@ follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-11-30
+
+**The studio, every engine.** Everything the releases of October and November
+taught, in the repository: two more pieces frozen as they shipped (SETAREH,
+AUTUMN LEAF), the shader engine and the photograph engine as canvas lib modules
+with a template each, a layer compositor and lip-sync for clips, a loop check
+for every Canvas, the Canvas spec Spotify's uploader actually takes, and every
+render tagged with the colour it is in. Techniques
+[#63–#98](docs/TECHNIQUES.md#63-colour-tagged-render) and four case studies.
+
+### Added — the shader engine (DIR SHODE)
+
+- **`canvas/lib/gl.js`**: WebGL2 pieces under the same contract. The GL canvas is
+  offscreen and blitted onto live.js's stage, so live, render and cover mode, the
+  safe frame and the capture are every piece's. Programs compiled with `#define`s
+  (one source, two passes), MRT targets, sub-frame motion blur (`glAccumulate`),
+  the droste remapped before the march (`GLSL_DROSTE`), a camera basis that
+  survives looking straight up or down (`glLookAt`), a C1 spline in time
+  (`glSpline`), integer hashes that agree across GPUs.
+- **`"render": {"webgl": true}`** in `piece.json`, and `--browser gpu|cpu|auto` on
+  `render.mjs` and `still.mjs`: new headless Chromium on ANGLE/Metal on a Mac (the
+  default there; ~20× SwiftShader for a raymarched frame, measured on DIR SHODE),
+  SwiftShader elsewhere and in CI. The WebGL renderer goes in the sidecar; a GPU
+  run that lands on a software renderer warns. 2D pieces keep the switches they
+  shipped with.
+- **`canvas/pieces/template-shader`**: a raymarched night street in two passes —
+  windows dark on the downbeat, lamps on the snare, the street curling up every
+  two bars — with two endings, `droste` and `lightsout`.
+
+### Added — the photograph engine (WAKE ME UP BEFORE I CHANGE AGAIN)
+
+- **`canvas/lib/photo.js`**: one scan as the material. Crops about its light
+  (measured once), darkroom versions as per-channel LUTs made once at init,
+  `photoVersion` (the song's heat deals them), song-relative heat.
+- **`--photo scan.jpg`** on `build.mjs`, `render.mjs` and `still.mjs` bakes the scan
+  into a photo piece (`"photo": true`); without it, a synthetic negative. The built
+  page holds the photograph: a render, never committed.
+- **`canvas/pieces/template-photo`**: the three engines of the release as the
+  variant `engine`: `strip` (the claw on the beat), `melt` (pixel sorting as a pure
+  function of time), `window` (a photographic droste).
+- `boot({ ready })` in `live.js`: `__ready` also waits for the piece's own loading.
+
+### Added — AUTUMN LEAF, the seventh canvas piece
+
+- **`canvas/pieces/autumn-leaf/`**: the release of 2026-10-13, frozen as it
+  shipped but for two comments that named a real city. Pinned to
+  `"libVersion": "0.4.0"`, which gained v0.4.0's own `ink.js` and `rig.js` (from
+  the tag, byte for byte): the piece shipped built on them.
+- **`schedule` in a synthetic twin** (`tools/synth.mjs`): a piece's choreography
+  as hand-written timing windows, copied into `events.<group>.<key>` as written.
+  AUTUMN LEAF's twin carries its looks, locks, peek and final note, with the piano
+  generated.
+- A gallery entry, the six seconds of the second lock, and
+  [docs/case-studies/autumn-leaf.md](docs/case-studies/autumn-leaf.md).
+
+### Added — clips, loops and lip-sync
+
+- **`kaleidophone loop-check FILE... [--platform ID] [--hard-cut] [--json]`**: a
+  loop's seam against its own steps, the biggest brightness jump, and the
+  platform's rules, the colour tags and square pixels (exit 3 on a failure). From
+  the kit every Canvas of 2026-10-31 was checked with. `render/loop.py` also has
+  `crossfade_loop()` and `rebound()`.
+- **`kaleidophone lipsync --mouth take.csv --rate R --master M --instrumental I`**
+  and `audio/lipsync.py`: where a sung take sits in the song from its mouth, when
+  its sound can't say (sung on headphones). The voice is the vocal master minus the
+  instrumental; coarse activity, then a fine search, robust z-scores.
+- **`frames/layers.py`**: a per-frame layer compositor for clips (placement about a
+  focus point, grades, slit-scan of a clip's own past, a temporal RGB split,
+  echoes, blends; a kaleidoscope, a breathing warp, an RGB shift over the frame),
+  an LRU windowed frame cache, and a BT.709 encode. numpy and scipy, no OpenCV.
+
+### Changed
+
+- **The Spotify Canvas is 576x1024**, exactly 9:16, at most 7.96 s
+  (`render/platforms.py`, `docs/PLATFORMS.md`). The registry read Spotify's
+  "between 720px - 1080px tall" as the short edge and delivered 1080x1920; read as
+  written, 576x1024 is the one exact 9:16 inside it whose sides are multiples of
+  16. A new field, `aspect_exact`, refuses a ratio that is close but not exact
+  (608x1080 is 76:135: refused as "the wrong ratio", inferred from one upload).
+- **Every canvas render is limited-range BT.709, tagged**, the ICC profile dropped,
+  and checked after the join; the sidecar's `encode.color` says so. FFmpeg 7.1+ had
+  kept Chromium's full-range BT.601 frames and its ICC profile in the MP4 (measured
+  on AUTUMN LEAF's Mac renders); FFmpeg 6.1 had converted silently.
+- `_ffmpeg_util.read_bytes()`: the new readers go through the one module allowed
+  to start a process.
+
+### Docs
+
+- Techniques [#63–#98](docs/TECHNIQUES.md#63-colour-tagged-render), by kind. The
+  numbers once held for a release that isn't out yet moved on: techniques are
+  numbered in the order they land, with no gaps.
+- Case studies: [autumn-leaf.md](docs/case-studies/autumn-leaf.md),
+  [wake-me-up.md](docs/case-studies/wake-me-up.md),
+  [covers-and-canvases.md](docs/case-studies/covers-and-canvases.md) (NEMIKHAM KE
+  NABASHI, NATHANIEL, BEMON, SEKANS-E BA'D and the Canvases),
+  [dir-shode.md](docs/case-studies/dir-shode.md).
+
 ### Added — the Mac is the studio, part one: measure first
 
 - **`kaleidophone doctor`** says what each tool on this machine is and what it

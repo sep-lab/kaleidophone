@@ -13,8 +13,8 @@ edit-and-render framework with three engines** (ADR-0007):
 | Engine | Where | For |
 |---|---|---|
 | filter graphs | `src/kaleidophone/render/` | footage, cut and graded by ffmpeg (the default) |
-| frame programs | `src/kaleidophone/frames/` | footage needing per-pixel, stateful effects (numpy, resumable) |
-| canvas pieces | `canvas/` (Node) | no footage: one self-contained HTML file per piece |
+| frame programs | `src/kaleidophone/frames/` | footage needing per-pixel, stateful effects (numpy, resumable); several clips in one frame (`frames/layers.py`) |
+| canvas pieces | `canvas/` (Node) | no footage: one self-contained HTML file per piece — 2D, WebGL (`lib/gl.js`), or made of one photograph (`lib/photo.js`) |
 
 It is not a generative-video product and not a hosting/publishing platform.
 If a task seems to require either of those, stop and ask.
@@ -108,6 +108,21 @@ For `canvas/` specifically:
 - Run `cd canvas && npm ci && npm test && node tools/build.mjs --all && node
   tools/golden.mjs --check` before pushing a canvas change; CI also renders one
   second of every piece and compares the frozen pieces' golden frames.
+- **A WebGL piece** (`"render": {"webgl": true}`) renders on the GPU with
+  `--browser gpu` on a Mac and on SwiftShader in CI; never `isnan()`/`isinf()` in
+  its shaders. **A photo piece** (`"photo": true`) is built with `--photo`: that
+  page holds a real photograph and is a render — never commit `dist/` or `out/`.
+- **Every render is limited-range BT.709, tagged** (`RENDER_COLOR`); a render
+  that comes out otherwise fails. Don't post-process the colour of a render.
+
+## Delivery facts the releases paid for
+
+- A **Spotify Canvas** is 576×1024 (exactly 9:16, 720–1080 px tall), at most
+  7.96 s, no audio: `kaleidophone loop-check FILE --platform canvas` before upload.
+- A **distributor cover** has one script, the credit spelled as the main artist,
+  no wrap-around at its edges, and is the master file, not a preview.
+- **Delivered media carries no C2PA manifest**: copy media by a route that doesn't
+  write one, and check for `c2pa.` labels.
 
 ## Rules for claims and numbers
 

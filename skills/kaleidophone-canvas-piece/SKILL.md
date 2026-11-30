@@ -311,3 +311,32 @@ that loops on its own first frame) · `pieces/should-i` (the viewfinder, grid
 arithmetic, the cover family, the card as its own segment) ·
 `pieces/hamechi-manzor-dare` (the stateful one — read its driver before
 writing another). Their case studies are in `docs/case-studies/`.
+
+## Three starting points (0.5)
+
+Pick the template by what the picture is made of — and ask the artist before
+committing a week to one (WAKE ME UP v1's line-art was rejected outright; the
+photograph he loved was the film):
+
+| The picture is… | Start from | Lib |
+|---|---|---|
+| drawn: ink, figures, rooms, a world on paper | `pieces/template` | `core`, `live`, `ink`, `rig`, `recursion` |
+| a 3D world: raymarched, lit, a camera that flies | `pieces/template-shader` | `core`, `live`, `gl` (+ `ink` for type) |
+| one photograph of his, printed a billion ways | `pieces/template-photo` | `core`, `live`, `photo` |
+
+**WebGL** (`"render": {"webgl": true}`): render on the Mac's GPU (`--browser gpu`,
+the default there; SwiftShader in the cloud and CI is ~20× slower). Never
+`isnan()`/`isinf()` in a shader (7× slower on ANGLE/Metal). Keep effects out of
+the march: one source, two programs (`#define FXPASS`), the world writing colour
+and hit distance. A one-take camera: `glSpline` through keys, `glLookAt` with up
+hints, and probe where the subject lands on screen before the long render.
+Budget ~45 min of GPU per minute of 1080×1920 at 12–32 sub-frames; the MacOS
+shell's call times out at 60 s, so start renders in the background and poll.
+
+**A photograph**: build with `--photo scan.jpg` (render.mjs and still.mjs take it
+too). The built page holds the photograph — it is a render; it never enters the
+repository. Without `--photo` the piece develops a synthetic negative, which is
+what CI and the gallery use.
+
+**Loops** (a Canvas, an endless reel): make every clock periodic in the loop
+(TECHNIQUES #69) and check the file with `kaleidophone loop-check` (#70).

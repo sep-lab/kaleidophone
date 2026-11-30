@@ -32,6 +32,13 @@ Numbers are measured on the release named unless marked otherwise, per
 | Covers | [31](#31-square-cover-crop) · [51](#51-contact-sheet-cover) · [54](#54-cover-variant-family) |
 | Footage (frame programs) | [6](#6-red-thread-grade) · [7](#7-slit-scan-smear) · [8](#8-kaleido-bloom) · [9](#9-tracked-overlay-inpaint) · [12](#12-memory-canvas) · [13](#13-generation-loss) · [14](#14-mean-face) · [17](#17-lip-sync-test) |
 | Framing and text | [1](#1-window-reveal) · [2](#2-audio-timed-subtitles) · [4](#4-crop-drift) · [15](#15-rtl-title-erosion) |
+| The street that dances | [63](#63-colour-tagged-render) · [64](#64-the-freeze-game) · [65](#65-the-music-a-drawing-ahead) · [66](#66-two-bone-ik-in-3d-drawn-in-perspective) · [67](#67-formations-blended-like-particles) · [68](#68-gate-an-instruments-onsets-against-the-dry-take) |
+| Loops | [40](#40-loop-continuity-clocks) · [69](#69-the-exact-droste-loop) · [70](#70-loop-qa) · [71](#71-closing-a-loop-the-footage-doesnt-close) |
+| A photograph as the material | [72](#72-the-photograph-printed) · [73](#73-song-relative-heat) · [74](#74-the-claw) · [75](#75-pixel-sorting-as-a-pure-function-of-time) · [76](#76-a-photographic-droste) · [77](#77-an-edit-timeline) |
+| Covers and Canvases from a photograph | [78](#78-text-out-of-a-photo-without-generative-fill) · [79](#79-the-living-cover) · [80](#80-light-painting-as-a-pure-function) · [81](#81-a-radial-harris-shutter-and-a-chromatic-dissolve) · [82](#82-a-light-leak-as-scene-light) · [83](#83-a-lost-photo-rebuilt-from-two-copies) · [84](#84-the-changeover) · [85](#85-letter-dots-as-graphics-and-white-that-isnt-lemon) |
+| Shaders | [86](#86-a-raymarcher-on-the-macs-gpu) · [87](#87-two-passes-from-one-source) · [88](#88-sub-frame-motion-blur) · [89](#89-the-droste-before-the-march) · [90](#90-a-one-take-camera) · [91](#91-a-title-pulled-like-taffy) · [92](#92-a-looped-overlay-keeps-its-last-frame) · [93](#93-capped-crf-for-grain) |
+| Clips and lip-sync | [94](#94-lip-sync-on-headphones) · [95](#95-a-layer-compositor-for-clips) |
+| Covers that go to a distributor | [96](#96-a-cover-that-doesnt-wrap) · [97](#97-one-script-on-the-artwork) · [98](#98-no-provenance-manifest-in-delivered-media) |
 
 Three more came from the reference project before this numbering started —
 `scope_overlay`, `feedback_echo` and `punch_zoom` ([love.md](case-studies/love.md),
@@ -673,3 +680,346 @@ Does a performance take sync at all? Mouth openness (face mesh, 1–8 Hz band)
 against vocal-stem RMS, judged by consistency across 10 s windows — one global
 correlation peak (z ≈ 4) is noise. It said no, so the film became a 2× slow-motion
 piece instead of a lip-synced one.
+
+---
+
+## Since 0.5: the releases of October and November 2026
+
+What the releases after SETAREH taught, by kind. Where a piece isn't in the
+repository (its engine was its own, or its song isn't out), the entry is
+*documented only* and says what the code did, so the next release can rebuild
+it here. "The next release" is a song that isn't out yet.
+
+## The street that dances (AUTUMN LEAF)
+
+### 63. Colour-tagged render
+*From:* AUTUMN LEAF. *Where:* `canvas/tools/lib/common.mjs` (`ffmpegSink`, `RENDER_COLOR`, `colorProblems`).
+Chromium's `toDataURL('image/jpeg')` frames are full-range BT.601 and carry its
+sRGB ICC profile. FFmpeg 6.1 converted them to limited range on the way to
+yuv420p; FFmpeg 7.1 and 9.0 on a Mac kept the full range and wrote the ICC into
+the MP4, while the sidecar said plain `yuv420p` — a picture a player decodes a
+step too contrasty. Every render now converts explicitly
+(`scale=in_range=full:out_range=limited:in_color_matrix=bt601:out_color_matrix=bt709`),
+drops the ICC side data where the ffmpeg has `sidedata`, ends the chain with
+`setparams` (FFmpeg 9 ignored the command-line tags on a raw pipe; NATHANIEL)
+and is checked after the join: `tv`/`bt709` or the run fails.
+
+### 64. The freeze game
+*From:* AUTUMN LEAF. *Where:* `canvas/pieces/autumn-leaf/src/00_rule.js` (`buildWatch`, `worldSeg`, `FREEZE`, `worldT`).
+The world dances only when nobody is looking. The schedule of looks comes from
+the vocal take (pauses, line ends) as windows; the locks — where both men look
+at once — are cut out of them, because then it doesn't stop. While watched, the
+world runs its ordinary clock from wherever the dance left it, so each time
+things are somewhere they couldn't have got to; looking away, it rushes back
+over 0.9 s. At the last look the world's clock is held (`worldT = min(t,
+FREEZE)`) while he, the smoke, the camera and one leaf go on. All of it a pure
+function of time ([30](#30-pure-function-of-time)): the windows are data.
+
+### 65. The music a drawing ahead
+*From:* AUTUMN LEAF. *Where:* `canvas/pieces/autumn-leaf/src/00_rule.js` (`MUSIC_LEAD`).
+Drawn on twos ([29](#29-on-twos-and-boil)), a reaction read at the drawing's
+own time lands 0–83 ms after the sound it answers. Read the music at the end of
+the drawing's hold (t + 1/12 s) and it lands 0–83 ms before — where a hit
+drawing belongs. The musician seat measured the first version late.
+
+### 66. Two-bone IK in 3D, drawn in perspective
+*From:* AUTUMN LEAF. *Where:* `canvas/pieces/autumn-leaf/src/40_rooms.js`.
+Characters drawn as billboards whose arms reach for things on a desk at another
+depth: solved in 2D, an arm stretched like rubber when its target moved toward
+the lens. Solve the two-bone chain in 3D (shoulder, elbow, wrist, a pole vector
+for the elbow), then project each joint through the piece's camera: the arm
+foreshortens instead of stretching.
+
+### 67. Formations blended like particles
+*From:* AUTUMN LEAF. *Where:* `canvas/pieces/autumn-leaf/src/60_leaves.js`, `65_people.js`.
+150 leaves and a troupe of walkers dance in figures (halo, ring, wave, spiral, a
+figure of eight, a star; a line, a ring, a conga). A change of figure blends
+each dancer's target over 1.5 s, the way particles blend between attractors, so
+nobody teleports; walkers keep lanes and test each other (and the dog) for
+overlap — the UI/UX seat found them passing through each other.
+
+### 68. Gate an instrument's onsets against the dry take
+*From:* AUTUMN LEAF. *Where:* *documented only*.
+The piano's attacks were estimated from the mix minus the voice; half of the
+"keys" under the voice were his consonants bleeding into the estimate (157 of
+357, found by the musician seat). An onset within a few ms of a consonant in the
+dry vocal take is the voice, not the piano: drop it.
+
+## Loops
+
+### 69. The exact droste loop
+*From:* SAME AS YOU's Canvas v2. *Where:* *documented only* (a private loop variant of the frozen piece).
+A loop that falls forever into a portal: zoom by K per loop about the fixed
+point of the frame → portal map, and make every clock periodic in the loop (rain
+speeds quantised to whole spans, ages mod the loop, the boil's seed the drawing
+index mod the drawing count). A portal wider than 9:16 shows the world past the
+page, so draw it there; draw down to a sub-pixel portal so no level pops in at
+the vanishing point; a fixed shade where the player's UI sits keeps the loop exact.
+
+### 70. Loop QA
+*From:* the Spotify Canvases (twenty, 2026-10-31). *Where:* `src/kaleidophone/render/loop.py`, `kaleidophone loop-check`.
+The seam — the mean step from the last frame to the first on small grey frames —
+must be no bigger than the file's own 90th-percentile step (or 1.5× its median):
+a loop seamless by construction measures under it, a crossfade that missed by a
+frame over it. No brightness jump of 25/255 or more, the seam included (an old
+Canvas's film burn jumped 87). Then the platform's rules: Spotify's is 576×1024
+(the one exact 9:16 under its 1080 px height with sides a multiple of 16;
+608×1080 is 76:135), at most 7.96 s, no audio, square pixels, limited-range
+BT.709 tags. A designed hard cut says so (`--hard-cut`). A seam can also flag
+grain against the I-frame on an exactly periodic picture: check the picture
+before re-rendering it.
+
+### 71. Closing a loop the footage doesn't close
+*From:* the Spotify Canvases. *Where:* `src/kaleidophone/render/loop.py` (`crossfade_loop`, `rebound`).
+Footage rarely loops. Either blend the tail into the head over a few frames on
+a smoothstep (`crossfade_loop`), or play forward and back without the turn's
+frames twice (`rebound`; a flow-interpolated rebound where the motion is
+directional). Neither is needed when the picture is a pure function of time with
+every clock periodic in the loop ([69](#69-the-exact-droste-loop)).
+
+## A photograph as the material (WAKE ME UP BEFORE I CHANGE AGAIN)
+
+### 72. The photograph, printed
+*From:* WAKE ME UP BEFORE I CHANGE AGAIN v2. *Where:* `canvas/lib/photo.js`, `canvas/pieces/template-photo`.
+v1 drew the song's idea as line-art (a droste of photo prints, a figure falling)
+and was rejected outright; v2 built the film out of the photograph he loved, and
+shipped. Every picture is a print: a crop of the scan at a size, in a darkroom
+version (a per-channel LUT over a soft print curve: positive, dark, bright, the
+orange-mask negative, Sabattier, cold, hot, cross-processed, fogged, the light
+alone), made once at init and cached. The light in the scan is measured once
+(the centroid of its brightest 0.5 %, the radius where it falls to half), so a
+piece can crop to it, zoom about it and burn from it. `--photo` bakes the scan
+into the built page — which is then a render, never committed.
+
+### 73. Song-relative heat
+*From:* WAKE ME UP BEFORE I CHANGE AGAIN. *Where:* `canvas/lib/photo.js` (`photoHeatInit`, `photoHeat`).
+A dense, mastered track reads loud all through: its rms is flat. Heat =
+(mid + high + air)/3 + rms/3, smoothed over ±1.5 s, mapped between the song's
+own 8th and 97th percentiles, computed once at `__init`. The darkroom deals its
+versions by heat; the strip's claw lets go when it is hot.
+
+### 74. The claw
+*From:* WAKE ME UP BEFORE I CHANGE AGAIN v2 (THE STRIP). *Where:* `canvas/pieces/template-photo/src/main.js` (`stripPos`).
+A roll of film through a projector gate, one frame per beat: the frame number is
+the whole beats gone by plus this beat's pull-down, all its motion in the first
+fifth of the beat and a hold after. When the song is hot the claw lets go and the
+film runs at a steady rate; both curves go 0 → 1 over the beat, so the blend is
+continuous on every beat line. The shipped strip also integrated heat into a
+strip clock with its inverse (when frame n reaches the gate), settled onto a
+whole frame over the ending's ramp, and burned through to the bulb at the end
+(a burn as noisy blobs: char, a glowing rim, the bulb through the hole — the
+picture's lamp and the bulb kept apart, or the last burn can't be seen).
+
+### 75. Pixel sorting as a pure function of time
+*From:* WAKE ME UP BEFORE I CHANGE AGAIN (THE MELT). *Where:* `canvas/pieces/template-photo/src/main.js` (`meltFrame`).
+The light sinks through the picture: every frame copies the print and
+counting-sorts, per column, each span brighter than this frame's threshold, dark
+to bright, downward. The threshold falls over a four-bar fall; each column starts
+at its own hashed moment, the ones near the light first. Nothing is carried
+between frames, so workers split the song.
+
+### 76. A photographic droste
+*From:* WAKE ME UP BEFORE I CHANGE AGAIN (THE WINDOW). *Where:* `canvas/pieces/template-photo/src/main.js` (`drawWindow`).
+Nested prints, each scaled by K^−(i − z) about the light and feathered into the
+one outside it with a `destination-in` radial mask. Measure the mask's radius:
+the shipped version found its ellipse 1.55× too big by reading alpha at the
+print's corners, and a mask that big feathers nothing.
+
+### 77. An edit timeline
+*From:* WAKE ME UP BEFORE I CHANGE AGAIN v1. *Where:* *documented only*.
+A "hook reel" is one render of the piece under a 30-line JSON, not a cut of the
+film: segments `{frames, t?, speed0, speed1}` integrate song time at a ramping
+speed, and per-frame flags (captions with fade curves, a fractional count for an
+odometer roll, mirror, split, strobe with the previous t so a seam is detected)
+go to `__frame(p, flags)`. Draw overlays before text, or the ending's black
+covers the captions.
+
+## Covers and Canvases from a photograph
+
+### 78. Text out of a photo, without generative fill
+*From:* NEMIKHAM KE NABASHI. *Where:* *documented only*.
+A shop's neon lettering removed from his phone photo: colour masks dilated over
+the glow; each column interpolated between clean rows above and below the band,
+fine texture borrowed from neighbouring rows and grain matched; thin structures
+that cross the band (a string, a chain, a trunk) continued from their own pixels.
+A 613 px photo became a 3000 px cover by grain made at the output size and a
+two-ink riso look, crisp by construction.
+
+### 79. The living cover
+*From:* NEMIKHAM KE NABASHI. *Where:* *documented only*.
+A Canvas that is the cover, alive: a cosine push toward the subject, highlights
+that breathe periodically in the loop, a light band that is off-frame at both
+ends, grain seeded per frame index. And for 16:9 footage in 9:16, the picture
+full width on a static base with grain only on the picture, so the bitrate goes
+where the picture is.
+
+### 80. Light painting as a pure function
+*From:* NATHANIEL. *Where:* *documented only*.
+A name written in light with the camera's own tremor: monoline strokes sampled
+uniformly in time (slowing at corners), every sample displaced by one shake
+signal, equal-weight splats so exposure is dwell time and the beads come free,
+then `1 − e^(−E/E0)` with E0 set so a full-speed stroke peaks at a chosen
+density. Tremor partials at 1.8–4 per unit of writing time read as a wavy rope,
+6–10 as a string of bulbs.
+
+### 81. A radial Harris shutter, and a chromatic dissolve
+*From:* NATHANIEL. *Where:* *documented only*.
+On a still: the light layer scaled about a burst's origin by a factor per
+channel, mixed through a dye matrix whose rows sum to 1, screened over the rest —
+fireworks split into three colours while a tower stays grey. Across frames
+registered on one object: per-channel crossfades offset in time (red takes the
+next exposure first, blue lets go last); what is the same in both stays grey.
+Dissolve only the light, or the tower tints (the review seat caught it).
+
+### 82. A light leak as scene light
+*From:* BEMON, ZOGH-E KHOB-E KOODAKI. *Where:* *documented only*.
+Pink light getting into the picture from a gap, modelled as light, not as film
+exposure: `out = x·(1 + g·L·(1, .17, .56))` with a gel factor that turns the sky
+pink rather than white, a scatter term from the picture's own blurred
+brightness, and a film burn only at the gap — blacks and silhouettes survive,
+where an exposure model washed everything milky. The beam lives in master
+coordinates (a cone with tongues of periodic noise), so every crop and size sees
+one leak; a 0.5 s eased attack is a scream, 2.4 s is a breath.
+
+### 83. A lost photo rebuilt from two copies
+*From:* BEMON, ZOGH-E KHOB-E KOODAKI. *Where:* *documented only*.
+The scan was gone; a lossless square crop and a tiny full frame were not.
+Template-match the crop into the thumbnail (correlation 0.9995), quantile-map the
+thumbnail's colours onto the crop in the overlap, feather the seams over 70 px.
+SoundCloud keeps an upload's original artwork: the track page's
+`…-t500x500.<ext>` image with `-original.<ext>` returned the file uploaded a
+year before (`-t3000x3000` is only an upscale).
+
+### 84. The changeover
+*From:* SEKANS-E BA'D. *Where:* *documented only*.
+Spotify's 8 s Canvas is exactly the end of a film reel: the motor cue about 8 s
+before the end, the changeover cue about 1 s before (4 frames each, top right,
+each frame its own scrape), the run-out, the cut to the next reel — the same 8 s
+again. Cue marks must be big enough to read under the player's UI (~6 % of the
+width).
+
+### 85. Letter-dots as graphics, and white that isn't lemon
+*From:* SEKANS-E BA'D. *Where:* *documented only*.
+Shape a title with raqm, take the small connected components of its mask
+(assert the count: here exactly two dots), erase them and redraw them as
+graphic elements at their centroids — the title's two dots became the two cue
+marks. Overexposure that goes white, not lemon: a yellow core has B ≈ 0, so
+bleed whatever exceeds 1.0 into all three channels. A grain bank blurred with
+wrap-around padding rolls without a seam.
+
+## Shaders (DIR SHODE)
+
+### 86. A raymarcher on the Mac's GPU
+*From:* DIR SHODE. *Where:* `canvas/lib/gl.js`; `render.mjs` / `still.mjs` `--browser gpu`; `"render": {"webgl": true}`.
+New headless Chromium (`channel: 'chromium'`) with `--use-angle=metal` renders
+WebGL on the Apple GPU; the old headless shell falls back to SwiftShader, about
+20× slower for a raymarched frame (measured on an M1 Pro). Never `isnan()` /
+`isinf()` in a shader there: ANGLE on Metal drops fast-math for the whole
+program (7× slower, measured). A minute at 1080×1920 with 12–32 sub-frames
+took 33–45 min with two workers. CI renders the same pages on SwiftShader.
+
+### 87. Two passes from one source
+*From:* DIR SHODE (v3). *Where:* `canvas/lib/gl.js` (`glProgram` defines, `glTarget` MRT); `canvas/pieces/template-shader`.
+Code merely reachable from the march costs on every pixel, even where nothing of
+it is on screen: the hands and snow made the shader 5× slower everywhere
+(bisected). The world pass writes colour and hit distance at once (two
+targets); the effects pass, the same source compiled with `#define FXPASS`,
+reads both — snow the houses hide, breath, grain — without the march paying.
+A heavy per-pixel struct (a pose) goes into uniforms computed once per frame.
+
+### 88. Sub-frame motion blur
+*From:* DIR SHODE. *Where:* `canvas/lib/gl.js` (`glShutter`, `glAccumulate`).
+n moments inside the shutter (180° at 24 fps: 1/48 s), drawn additively into a
+float target and divided once in the resolve pass. Still a pure function of
+time: each sub-frame is the frame's own t plus its offset.
+
+### 89. The droste before the march
+*From:* DIR SHODE's Canvas v2. *Where:* `canvas/lib/gl.js` (`GLSL_DROSTE`).
+Into her window forever: remap each pixel's screen point through the levels of
+a log-polar zoom (k per level, a turn per level) before its ray is marched, so
+every level is drawn by the scene itself, sharp — not a texture zoomed. One
+level and half a turn per loop closes a Canvas exactly.
+
+### 90. A one-take camera
+*From:* DIR SHODE (the story: 23 keys, no cut). *Where:* `canvas/lib/gl.js` (`glSpline`, `glLookAt`).
+A C1 spline through the keys in time, tangents from the neighbours' times so
+uneven spacing doesn't overshoot. Somewhere along a crane or a dive the camera
+looks straight up or down and a basis from a fixed up vector collapses: give
+each key an up hint, fall back when forward runs along it, and probe the path
+for degeneracy (and the subject's place on screen, per frame) before the long
+render.
+
+### 91. A title pulled like taffy
+*From:* DIR SHODE (v3). *Where:* *documented only*.
+Cut each letter at the row of least ink in a band of its cap height (so a
+crossbar never stretches; override per letter where that lands on a barb),
+drop the part below by L and draw the cut row's ink runs down through the gap
+as strands that neck, sway and snap. One stretch state per beat needs one crop
+box, one credit and a fixed number of random draws per strand, or the states
+jitter by a pixel.
+
+### 92. A looped overlay keeps its last frame
+*From:* DIR SHODE. *Where:* *documented only* (a `deliver` check is open).
+A looped PNG input cut with `-t window_end` drops the window's last frame when
+it lies within half a frame of the end: four beat states blinked off for a frame.
+Run the input two frames past its window and let `enable` cut. Check a delivered
+title frame by frame (the titled delivery minus the textless one): the delivery's
+own checks can't see it.
+
+### 93. Capped CRF for grain
+*From:* DIR SHODE. *Where:* *documented only*.
+A grain-heavy picture at CRF 18 alone made a 566 MB minute; `-maxrate 20M`
+(stories `12M`) kept it at 151 MB and under the Stories cap, and x264's five
+reference frames put it at H.264 level 5.0 — `ref=4` brings it to 4.1.
+
+## Clips and lip-sync (the next release)
+
+### 94. Lip-sync on headphones
+*From:* the next release (a music video cut from his phone clips). *Where:* `src/kaleidophone/audio/lipsync.py`, `kaleidophone lipsync`.
+He sang along on headphones, so the takes' sound held almost none of the song:
+sound against sound located 0 of 8 takes. The voice, without a speech model, is
+the vocal master minus the instrumental on one timeline, in 200–4000 Hz. The
+mouth is its opening per frame from face landmarks (measured outside
+kaleidophone). Coarse activity against vocal activity (both over 0.6 s) finds
+the take; a fine search within ±0.8 s lands within a frame or two; a second
+measurement (the take's own voice, the headphone bleed's phase) confirms it —
+three agreed on two takes. Fine mouth correlation alone put a take known three
+ways outside its own top five. Compare [17](#17-lip-sync-test), which said no.
+
+### 95. A layer compositor for clips
+*From:* the next release. *Where:* `src/kaleidophone/frames/layers.py`.
+Every frame a list of layers (a clip and a frame index, a rect, rotation and a
+focus point kept in frame, a grade, a slit of earlier moments, a temporal RGB
+split, echoes, a blend) and a finishing pass (kaleidoscope, breathing warp, RGB
+shift): plain data a person can read, a pure function of the frame number. The
+frame reader keeps decoded windows least-recently-used: a first-in-first-out
+cache of 96 frames thrashed under echoes and slits (two decoder starts a frame).
+
+## Covers that go to a distributor
+
+### 96. A cover that doesn't wrap
+*From:* MIKONAMET (a bounce, 2026-10-24) and THE THEORY. *Where:* *documented only*.
+A riso cover whose ink layers were shifted with wrap-around ran 5–9 px of the
+opposite edge along every side, and the distributor refused "uneven borders".
+Shift with clamped or padded edges, and check before upload that opposite edges
+aren't as close as neighbouring pixels. Padding a cover into another shape:
+when the master's outer band is flat, pad with that colour instead of a dimmed
+blur — the blur's darkening showed a box round a navy cover.
+
+### 97. One script on the artwork
+*From:* GOLE SANG (a bounce, 2026-10-25). *Where:* *documented only*.
+The distributor refused "side-by-side translations in your artwork, track or
+release titles": a Persian title above the English one. One script on a
+distributor cover; the bilingual title lives in the captions. The credit is
+spelled exactly as the release's main artist, and a featured producer named on
+the cover must be an artist in the metadata. Never upload a preview: send the
+master's path, not a smaller copy.
+
+### 98. No provenance manifest in delivered media
+*From:* NEMIKHAM KE NABASHI. *Where:* *documented only*.
+A file copied onto the artist's machine by a tool that writes a content
+provenance (C2PA) manifest into media can be labelled "AI info" by the platforms
+that read it — on a film no model drew. Move media as non-media parts (an
+archive split with a few junk bytes in front of each part) and rebuild it there;
+check the delivered file for manifest labels (`c2pa.`), not the bare bytes
+`c2pa`, which turn up by chance in a large grainy video.

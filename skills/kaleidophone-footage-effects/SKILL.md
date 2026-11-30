@@ -147,3 +147,21 @@ face, or found footage of people who never agreed to be in a music video. No
 frame, proxy, check board or mean face enters the repository, and a case
 study about found footage carries technique only — no frames, no account
 names, no description of the people (`docs/case-studies/ahange-aroosi.md`).
+
+## Many clips in one frame, and lips on the beat (0.5)
+
+- **`kaleidophone.frames.layers`** composites several of the artist's own clips
+  per frame — placed about a focus point, graded, a slit of a clip's own past, a
+  temporal RGB split, echoes, blends — then a finishing pass (kaleidoscope,
+  breathing warp, RGB shift). A director is a function `frame(n) -> (layers,
+  post)`: plain data, a pure function of n. Render chunks of n in parallel and
+  `layers.encode()` them; make all-intra working copies (`-g 1`) of the clips
+  first so the frame cache's windows are cheap. Blur other people's faces when
+  their consent isn't on record.
+- **`kaleidophone lipsync`** finds where a sung take sits in the song when he sang
+  on headphones (the take's audio holds no song): mouth opening per frame (from
+  face landmarks, measured on the Mac) against the voice (vocal master minus
+  instrumental). Treat its answer as a lead until a second measurement agrees
+  (`lipsync.agree`), then `film_offset()` puts the take on the film's frames.
+  Takes that cover no line get no singing mouth on screen — say so to the artist
+  rather than faking it.
