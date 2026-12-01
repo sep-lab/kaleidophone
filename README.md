@@ -470,7 +470,8 @@ for what's built, including the real bugs found and fixed rather than documented
 as known issues. Before each release since 0.3, the work has been reviewed from
 three seats — a musician's, an art director's and a staff engineer's — and it
 ships with their findings fixed and measured. What's next, engine by engine:
-[ROADMAP.md](docs/ROADMAP.md), "The next engines and features".
+[ROADMAP.md](docs/ROADMAP.md), "The next engines and features"; every open
+finding, ranked, is in [BACKLOG.md](docs/BACKLOG.md).
 
 What's genuinely still open, in the order it hurts:
 

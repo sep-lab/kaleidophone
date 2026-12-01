@@ -181,7 +181,8 @@ songs wait for the release lane to reopen at v0.6.0
 A gap audit in December 2026 re-scoped the arc. It added milestones M10–M13
 (safe defaults, lyrics, the agent front door, the song map) and folded its
 main findings into M1–M9. The tracking issues are older than that, so what
-was added is written here. The work runs in waves. Lanes inside one wave are
+was added is written here; every finding, scheduled or not, is listed in
+[BACKLOG.md](BACKLOG.md). The work runs in waves. Lanes inside one wave are
 meant to touch mostly different files; they merge in lane order and rebase
 first. Two overlaps are known: M10's flash check needs one call in
 `render/deliver.py` (otherwise M3's file), and M1 and M12 both work under
