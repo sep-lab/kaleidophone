@@ -135,3 +135,33 @@ is worthless:
 - **No GUI, ever** — a documented boundary
   ([ROADMAP.md](ROADMAP.md), "Explicitly not planned"), and a real ceiling
   on who this can serve.
+
+---
+
+## Looked at and not adopted (December 2026)
+
+Recorded so the same proposals don't come back without new evidence. Each is
+**inferred** (a judgement) unless a source is named.
+
+- **Live-first VJ and node tools** (TouchDesigner, Notch, Resolume, VDMX, vvvv,
+  Max/Jitter). Built for performance, not for a deterministic file render. The
+  idea worth borrowing is routing audio to parameters.
+- **Hydra's code.** Licensed AGPL-3.0 (**cited**:
+  [LICENSE](https://github.com/hydra-synth/hydra/blob/main/LICENSE)), so only
+  the chaining idea is borrowed, written fresh.
+- **ffmpeg's audio visualisers** (`showcqt`, `showwaves`) as layers. They read
+  the audio stream, and pictures here react to the song pack, never the audio
+  ([ADR-0007](decisions/0007-three-engines-one-contract.md)).
+- **Speech recognition for lyrics.** Transcription failed on fast Persian
+  ([TECHNIQUES #48](TECHNIQUES.md#48-lyric-map-from-stem)); the plan is to
+  align text the artist already has.
+- **Montreal Forced Aligner** for Persian lyrics: its model list has no Persian
+  (**cited**: [MFA acoustic models](https://mfa-models.readthedocs.io/en/latest/acoustic/index.html)).
+  **aeneas**: AGPL-3.0 and no release since 2017
+  (**cited**: [PyPI](https://pypi.org/project/aeneas/)). **stable-ts**:
+  development is paused indefinitely (**cited**:
+  [README](https://github.com/jianfch/stable-ts)).
+- **Screencast or WebCodecs capture** in the canvas harness. Moving frames out
+  of the browser is unlikely to be the bottleneck next to encoding them, so a
+  capture redesign waits for a profile that shows it is.
+- **Local video generation** on an M1. Too slow to be part of a release night.

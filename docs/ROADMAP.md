@@ -155,7 +155,8 @@ idea, why, and the first pieces.
 - [ ] **Rotoscope rig** — a phone video of you moving drives the ink figure
       ([#64](https://github.com/sep-lab/kaleidophone/issues/64)).
 - [ ] **Nastaliq draw-on** — Persian titles written stroke by stroke
-      ([#65](https://github.com/sep-lab/kaleidophone/issues/65)).
+      ([#65](https://github.com/sep-lab/kaleidophone/issues/65); now part of
+      M11c).
 - [ ] **Overnight concepts** — three rules and three animatics by morning
       ([#66](https://github.com/sep-lab/kaleidophone/issues/66)).
 - [ ] **Fan editions** — numbered, seeded covers as two-ink prints
@@ -177,32 +178,142 @@ to watch or click; its tracking issue says what. Engineering comes first; new
 songs wait for the release lane to reopen at v0.6.0
 ([milestones](https://github.com/sep-lab/kaleidophone/milestones)).
 
+A gap audit in December 2026 re-scoped the arc. It added milestones M10–M13
+(safe defaults, lyrics, the agent front door, the song map) and folded its
+main findings into M1–M9. The tracking issues are older than that, so what
+was added is written here. The work runs in waves. Lanes inside one wave are
+meant to touch mostly different files; they merge in lane order and rebase
+first. Two overlaps are known: M10's flash check needs one call in
+`render/deliver.py` (otherwise M3's file), and M1 and M12 both work under
+`skills/` and `commands/`.
+
+| Wave | Milestones, in merge order |
+|---|---|
+| 1 | M1, M10, M12 |
+| 2 | M11a, M13, M2 |
+| 3 | M11b, M3, M6 |
+| 4 | M11c, M8, M5, M7 |
+| 5 | M9, M4 |
+
 - [x] **M0 · Truth-up and privacy first** — the deny-list and session-URL
       checks, doc counts that can't drift, the milestones re-homed, the night
       clock's baseline ([NIGHT-CLOCK.md](NIGHT-CLOCK.md)).
 - [ ] **M1 · The Mac is the studio** — benchmarks, `doctor`, the frozen-piece
       contract and golden frames ([#74](https://github.com/sep-lab/kaleidophone/issues/74)).
+      Added: `doctor` reports a translated x86_64 toolchain on an arm64 Mac;
+      the canvas encoder uses a native ffmpeg; canvas workers are pinned per
+      piece, never derived from load (lossy output depends on the count);
+      benchmarks cover the shader and photo templates, with the raster cost in
+      the profile; a token meter.
+      *Exit:* result files for the translated and native toolchains, and the
+      worker knee.
 - [ ] **M2 · Six pieces** — Setareh and AUTUMN LEAF have landed (frozen, each
       with its twin, gallery entry and case study; v0.5.0). v0.5.0 also brought
       the engines two releases built for themselves: `lib/gl.js` (shaders, on the
       GPU) and `lib/photo.js` (a photograph as the material), with a template each.
       ⛈️ STORM waits for its release; the Lib Lab is next
-      ([#75](https://github.com/sep-lab/kaleidophone/issues/75)).
+      ([#75](https://github.com/sep-lab/kaleidophone/issues/75)). Lib Lab now
+      starts with what `lib/gl.js` cannot do yet: image and 3D-LUT input,
+      instancing and motion-adaptive sub-frames; plus a draft preset in
+      `canvas/tools/render.mjs` and a repeat check for golden frames on the GPU.
+      *Exit:* one `.cube` look shared by a cover, a reel and a Canvas loop.
 - [ ] **M3 · STORM, the whole night** — deliver v2, the full film, no
       hand-written mux (v0.6.0, [#76](https://github.com/sep-lab/kaleidophone/issues/76)).
+      Added: audio encoded and measured once per cut, parallel reframes, a hook
+      for a lyric layer after the reframe, bar-based cuts, gain detection for
+      float masters, Apple's AAC encoder measured against ffmpeg's, a contact
+      sheet that needs no `drawtext`, forced keyframes and parallel cuts in the
+      filter graph, a faster layer compositor, and reuse of unchanged renders.
+      *Exit:* a two-round delivery with less audio work, shown by the benchmark,
+      and unchanged loudness.
 - [ ] **M4 · The Atlas and the Deck** — the catalogue as computed; cards dealt
       from its empty regions ([#77](https://github.com/sep-lab/kaleidophone/issues/77)).
+      Added: the house-look ban list includes the droste ending, and one
+      template does without it. *Exit:* cards dealt away from the droste.
 - [ ] **M5 · Loops and editions** — Canvas loops, boards, seeded editions
       (v0.7.0, [#78](https://github.com/sep-lab/kaleidophone/issues/78)). The
-      check came first: `kaleidophone loop-check` (v0.5.0).
+      check came first: `kaleidophone loop-check` (v0.5.0). Added: a Canvas loop
+      render mode using loop windows from the song map (M13), Apple motion art
+      from a cover draw with a first-frame check, and
+      [#63](https://github.com/sep-lab/kaleidophone/issues/63). *Exit:* an
+      8-second Canvas loop and a motion-art file that both pass `loop-check`.
 - [ ] **M6 · Never the same twice** — the style genome, the signature card,
       new template families, the B-side (v0.7.0, [#79](https://github.com/sep-lab/kaleidophone/issues/79)).
+      Added: energy clocks and a declarative audio-to-parameter route table in
+      `canvas/lib/`, a finite-memory feedback chain, and a `modulate:` block in
+      the brief. *Exit:* two template renders that differ only by their routes.
 - [ ] **M7 · One tag plays every piece** — `<kp-piece>`, `envelope.js`,
       manifest v2 (v0.8.0, [#80](https://github.com/sep-lab/kaleidophone/issues/80)).
+      Added: a compact spectrum and waveform lane in the song pack, scope layers
+      drawn from it (never from the audio stream, ADR-0007), and a page to scrub
+      and preview a piece. *Exit:* a spectrum layer that survives a new master
+      with a remux only.
 - [ ] **M8 · Song in, kit out by morning** — markers, `kaleidophone night`,
       kit v2 (v0.9.0, [#81](https://github.com/sep-lab/kaleidophone/issues/81)).
+      Added: a dated release sheet, a metadata sheet, a pitch draft, thumbnail
+      candidates, the typographic cover templates
+      ([#21](https://github.com/sep-lab/kaleidophone/issues/21)) with an English
+      or Persian title lockup
+      ([one script on a distributor cover](TECHNIQUES.md#97-one-script-on-the-artwork)),
+      lyric deliverables, a press one-sheet, the older promo pack folded into
+      `kit`, the cover and promo skills rewritten, and
+      [#71](https://github.com/sep-lab/kaleidophone/issues/71). *Exit:* one `kit`
+      run writes schedule, metadata, pitch, thumbnails and subtitles, with
+      nothing private in the repository.
 - [ ] **M9 · New worlds, the artist's hand** — analog and opt-in generated
       inputs, the world template (v0.10.0, [#82](https://github.com/sep-lab/kaleidophone/issues/82)).
+      Added: an amendment to ADR-0007 first, then depth parallax from a photo,
+      an ISF shader host ([#61](https://github.com/sep-lab/kaleidophone/issues/61));
+      Butterchurn, three.js, WebGPU and simulations only as spikes.
+      *Exit:* a cover that moves through one of the artist's photographs.
+- [ ] **M10 · Safe by default** — the automatic brief's strobe stays at or
+      below three flashes a second (WCAG 2.3.1; today's default in
+      `render/effects.py` is 8 Hz), with a flash check on every delivery that
+      refuses a Spotify Canvas or Apple motion file; lyric
+      files refused by `.gitignore`, CI and the pre-push hook; overlay warnings
+      stop printing the line; a Persian font fallback, a direction per line and
+      a platform safe box in Python; the cover edge fix with a PNG master,
+      caption-length limits,
+      the flat-colour pad ([TECHNIQUES #96](TECHNIQUES.md#96-a-cover-that-doesnt-wrap)),
+      and checks for [one script on the artwork](TECHNIQUES.md#97-one-script-on-the-artwork)
+      and [no provenance manifest](TECHNIQUES.md#98-no-provenance-manifest-in-delivered-media).
+      *Exit:* a loud-section render that passes the flash check, and CI failing
+      on a planted lyric file.
+- [ ] **M11a · Lyrics, lines** — a private `lyrics/1` file on the song's clock;
+      tap each line once, then snap to vocal-stem onsets; line fades; invented
+      Persian for fixtures. Lyrics never enter the repository. By default tools
+      and agents see a path, line and word numbers and counts, never the words.
+      A release may opt in to let the main agent on the artist's own machine
+      read them; subagents, cloud sessions, logs and commits never get them, in
+      either mode. *Exit:* a 9:16 reel of a synthetic Persian song with timed
+      line fades.
+- [ ] **M11b · Lyrics, words** — forced alignment of the artist's own text on
+      the vocal stem, in place of the transcription that failed on fast Persian
+      ([TECHNIQUES #48](TECHNIQUES.md#48-lyric-map-from-stem)); word-level
+      highlight; LRC, TTML and SRT export; an accuracy bench on synthetic and
+      private songs. Private songs are reported as aggregates only: no titles,
+      no per-song or per-line rows, no text. Only Apache, MIT or CC-BY model
+      weights may decide anything in a delivered file. *Exit:* the same reel
+      highlighted word by word, with the bench table.
+- [ ] **M11c · Lyrics, kinetic Persian** — `canvas/lib/lyric.js`: kashida
+      stretch on held notes, word pop, a right-to-left sweep, dots-first
+      erosion ([TECHNIQUES #15](TECHNIQUES.md#15-rtl-title-erosion); never
+      render prefixes of Persian text). Merges
+      [#65](https://github.com/sep-lab/kaleidophone/issues/65): Persian titles
+      written stroke by stroke, by masking the fully shaped line.
+      *Exit:* a kinetic Persian reel in the gallery.
+- [ ] **M12 · The agent front door** — stage skills loaded on demand, a short
+      router skill generated from facts in the code, `--json` summaries
+      (`status`, `pack-info`) with logs in files, a technique index, contact
+      sheets from `still.mjs`, the configuration schema behind an index, a
+      one-command local preflight, and workflow budgets in `AGENTS.md`.
+      *Exit:* token use measured before and after.
+- [ ] **M13 · The song map** — fix the `song.bpm` override (today it changes
+      the number, not the beats), measure beat accuracy
+      ([#49](https://github.com/sep-lab/kaleidophone/issues/49)), then
+      sections, chorus and loop windows, an analysis cache that records its
+      inputs, and optional vocal separation.
+      *Exit:* a chorus-anchored reel cut with no hand edits.
 
 ## Phase 3 — Cover art and captions get an AI option
 
