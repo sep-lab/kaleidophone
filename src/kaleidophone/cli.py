@@ -24,6 +24,15 @@ kaleidophone's command-line entry point.
     kaleidophone lipsync      --mouth take.csv ...     -> where a sung take sits in the song, from its mouth
     kaleidophone doctor                                -> is this machine ready to render (and to benchmark)?
 
+    kaleidophone status       <release dir>            -> what a release folder holds, what is stale, what is next
+    kaleidophone pack-info    <songpack.json>          -> what a song pack says, without reading it
+    kaleidophone techniques   [N ...] [--kind K]       -> docs/TECHNIQUES.md, by number or by kind
+
+For an agent: `--json` on analyze, compose, preview, silent, remux, render,
+cover, promo, kit, run, auto, envelope, master-check and deliver prints one
+JSON line of at most 1000 characters and sends everything else to a log file
+(kaleidophone/agent.py).
+
 `master-check` answers in its exit code as well as in words: 0 remux, 3
 re-render the listed bars, 4 new grid, 5 offset (the same material starting
 earlier or later: set the delivery sheet's silent_start to the printed
@@ -50,7 +59,7 @@ from pathlib import Path
 import yaml
 from pydantic import ValidationError
 
-from kaleidophone import __version__
+from kaleidophone import __version__, agent, techniques
 from kaleidophone.assets.curation import scan_media, suggest_stations
 from kaleidophone.audio.analysis import analyze
 from kaleidophone.audio.envelope import DEFAULT_BPM_RANGE, envelope, write_songpack
@@ -74,6 +83,7 @@ from kaleidophone.render.ffmpeg_pipeline import mux_audio, render_silent
 from kaleidophone.render.ffmpeg_pipeline import render as render_edl
 from kaleidophone.render.preview import generate_contact_sheet, generate_overlay_proof
 from kaleidophone.render.variants import extract_teaser, extract_thumbnail
+from kaleidophone.status import format_pack_info, format_status, pack_info, status
 from kaleidophone.timeline.autobrief import build_default_brief
 from kaleidophone.timeline.compose import compose
 from kaleidophone.timeline.model import EDL
@@ -92,6 +102,15 @@ def main(argv: list[str] | None = None) -> int:
         parser.print_help()
         return EXIT_USAGE
 
+    # `--json` on a run verb: the output goes to a log and one short line comes
+    # back. `master-check --json FILE` keeps its older meaning, the full check.
+    if getattr(args, "agent", False) or getattr(args, "json_out", None) == "":
+        args.json_out = None
+        return agent.run_quietly(args.command, lambda: _dispatch(args))
+    return _dispatch(args)
+
+
+def _dispatch(args: argparse.Namespace) -> int:
     # Every failure below is one a user can act on -- a missing ffmpeg, a
     # brief that doesn't validate, a station with no media, a file that isn't
     # there. The code already raises those with carefully written, actionable
@@ -371,7 +390,15 @@ def _build_parser() -> argparse.ArgumentParser:
         default=NEW_VOICE_THRESHOLD,
         help=f"Flag a bar where more than this share is new sound (0..1, default {NEW_VOICE_THRESHOLD}).",
     )
-    p.add_argument("--json", dest="json_out", help="Also write the full check (every window and bar) here.")
+    p.add_argument(
+        "--json",
+        dest="json_out",
+        nargs="?",
+        const="",
+        metavar="FILE",
+        help="With FILE, also write the full check (every window and bar) there. Without one: one JSON line, "
+        "the rest to a log file.",
+    )
     p.set_defaults(func=_cmd_master_check)
 
     p = sub.add_parser(
@@ -476,6 +503,27 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     p.set_defaults(func=_cmd_doctor)
 
+    p = sub.add_parser("status", help="What a release folder holds, what is out of date, and the next step.")
+    p.add_argument("release_dir", nargs="?", default=".")
+    p.add_argument("--json", dest="as_json", action="store_true", help="As one JSON line.")
+    p.set_defaults(func=_cmd_status)
+
+    p = sub.add_parser("pack-info", help="What a song pack says: tempo, bar 1, the loudest minute, its warnings.")
+    p.add_argument("songpack_path")
+    p.add_argument("--json", dest="as_json", action="store_true", help="As one JSON line.")
+    p.set_defaults(func=_cmd_pack_info)
+
+    p = sub.add_parser("techniques", help="The techniques the releases taught, by number or by kind.")
+    p.add_argument("numbers", nargs="*", type=int, metavar="N", help="Print these entries in full.")
+    p.add_argument("--kind", help="The titles of one kind (a part of its name will do).")
+    p.add_argument("--json", dest="as_json", action="store_true", help="The index records as JSON.")
+    p.set_defaults(func=_cmd_techniques)
+
+    agent_help = "One JSON line (1000 characters at most); the rest goes to a log file."
+    for name in ("analyze", "compose", "preview", "silent", "remux", "render", "cover", "promo", "kit", "run",
+                 "auto", "envelope", "deliver"):
+        sub.choices[name].add_argument("--json", dest="agent", action="store_true", help=agent_help)
+
     return parser
 
 
@@ -491,6 +539,8 @@ def _cmd_analyze(args: argparse.Namespace) -> int:
         f"energy_jumps={len(analysis.energy_jumps)}"
     )
     print(f"wrote {out / 'analysis.json'} and {out / 'wavemap.png'}")
+    agent.note(bpm=round(float(analysis.bpm), 1), duration=round(float(analysis.duration), 1))
+    agent.wrote(out / "analysis.json", out / "wavemap.png")
     return 0
 
 
@@ -513,6 +563,8 @@ def _cmd_compose(args: argparse.Namespace) -> int:
     edl = compose(brief, analysis, station_assets)
     Path(args.out).write_text(json.dumps(edl.to_dict(), indent=2))
     print(f"composed {len(edl.cuts)} cuts -> {args.out}")
+    agent.note(cuts=len(edl.cuts))
+    agent.wrote(args.out)
     return 0
 
 
@@ -520,6 +572,8 @@ def _cmd_preview(args: argparse.Namespace) -> int:
     edl = EDL.from_dict(json.loads(Path(args.edl_path).read_text()))
     path = generate_contact_sheet(edl, args.out)
     print(f"wrote {path} ({len(edl.cuts)} cuts) -- sanity-check the edit before rendering")
+    agent.note(cuts=len(edl.cuts))
+    agent.wrote(path)
     if args.brief:
         brief = CreativeBrief.from_yaml(args.brief)
         _proof_overlays(brief, edl, Path(args.out).parent)
@@ -536,6 +590,7 @@ def _proof_overlays(brief: CreativeBrief, edl: EDL, out_dir) -> None:
         return
     path = Path(out_dir) / "preview_overlays.jpg"
     generate_overlay_proof(brief.overlays, edl, str(path), brief.output.resolution)
+    agent.wrote(path)
     print(
         f"wrote {path} ({len(brief.overlays)} card(s)) -- check size, placement and overflow. "
         f"Frames are ungraded, so contrast against the final look still needs a render."
@@ -547,12 +602,14 @@ def _cmd_silent(args: argparse.Namespace) -> int:
     brief = CreativeBrief.from_yaml(args.brief_path)
     path = render_silent(edl, brief, args.out)
     print(f"wrote {path} -- re-sync audio anytime with `kaleidophone remux {path} <audio> -o <out>`, no re-render")
+    agent.wrote(path)
     return 0
 
 
 def _cmd_remux(args: argparse.Namespace) -> int:
     path = mux_audio(args.silent_path, args.audio_path, args.out)
     print(f"wrote {path}")
+    agent.wrote(path)
     return 0
 
 
@@ -565,6 +622,7 @@ def _cmd_render(args: argparse.Namespace) -> int:
     master_path = str(out / "master.mp4")
     render_edl(edl, brief, master_path)
     print(f"wrote {master_path}")
+    agent.wrote(master_path)
 
     for teaser in brief.output.teasers:
         start = (
@@ -574,11 +632,13 @@ def _cmd_render(args: argparse.Namespace) -> int:
         )
         path = extract_teaser(master_path, teaser, start, str(out / "teasers"), edl.resolution)
         print(f"wrote {path}")
+        agent.wrote(path)
 
     for i in range(brief.output.thumbnail_count):
         t = edl.duration * (i + 1) / (brief.output.thumbnail_count + 1)
         path = extract_thumbnail(master_path, t, str(out / f"thumb_{i + 1}.jpg"))
         print(f"wrote {path}")
+        agent.wrote(path)
 
     return 0
 
@@ -589,6 +649,7 @@ def _cmd_cover(args: argparse.Namespace) -> int:
     station = pick_cover_station(brief, analysis)
     path = generate_cover(analysis, station, args.out, size=brief.output.cover_size)
     print(f"wrote {path} (station={station.name})")
+    agent.wrote(path)
     return 0
 
 
@@ -598,6 +659,7 @@ def _cmd_promo(args: argparse.Namespace) -> int:
     pack = generate_promo_pack(brief, analysis)
     Path(args.out).write_text(pack)
     print(f"wrote {args.out}")
+    agent.wrote(args.out)
     return 0
 
 
@@ -671,10 +733,12 @@ def _cmd_kit(args: argparse.Namespace) -> int:
 
     Path(args.out).write_text(generate_release_pack(brief, analysis, drafts), encoding="utf-8")
     print(f"wrote {args.out} -- facts are derived, the voice is yours. Read the notes at the end.")
+    agent.wrote(args.out)
     if drafts:
         print(f"  with caption drafts from {spec.label} -- drafts to rewrite, not copy to post.")
     if failed:
         print(f"kit: the pack is written, without drafts: {failed}", file=sys.stderr)
+        agent.warn(f"written without drafts: {failed}")
         return 1
     return 0
 
@@ -703,6 +767,8 @@ def _cmd_run(args: argparse.Namespace) -> int:
         print(
             "--preview-only: stopping here. Re-run without it (or `kaleidophone silent`) once the edit looks right."
         )
+        agent.note(cuts=len(edl.cuts), preview_only=True)
+        agent.wrote(out / "preview_contact_sheet.jpg")
         return 0
 
     master_path = str(out / "master.mp4")
@@ -725,6 +791,8 @@ def _cmd_run(args: argparse.Namespace) -> int:
     print(
         f"done -> {out}/  (master.mp4, cover.jpg, wavemap.png, edl.json, promo_pack.md, teasers/, thumb_*.jpg)"
     )
+    agent.note(cuts=len(edl.cuts), out=str(out))
+    agent.wrote(master_path, out / "cover.jpg", out / "release_pack.md")
     return 0
 
 
@@ -758,6 +826,8 @@ def _cmd_auto(args: argparse.Namespace) -> int:
     _proof_overlays(brief, edl, out)
     if args.preview_only:
         print("--preview-only: stopping here. Re-run without it once the edit looks right.")
+        agent.note(cuts=len(edl.cuts), preview_only=True)
+        agent.wrote(brief_path, out / "preview_contact_sheet.jpg")
         return 0
 
     master_path = str(out / "master.mp4")
@@ -771,6 +841,8 @@ def _cmd_auto(args: argparse.Namespace) -> int:
     (out / "release_pack.md").write_text(generate_release_pack(brief, analysis))
 
     print(f"done -> {out}/")
+    agent.note(cuts=len(edl.cuts), out=str(out))
+    agent.wrote(brief_path, master_path, out / "cover.jpg", out / "release_pack.md")
     return 0
 
 
@@ -818,6 +890,14 @@ def _cmd_envelope(args: argparse.Namespace) -> int:
     )
     for line in _session_lines(pack) + _grid_check_lines(pack):
         print(line)
+    agent.note(
+        bpm=round(pack["bpm"], 2),
+        downbeat=pack["downbeat"],
+        dur=pack["dur"],
+        loudest=loudest,
+        warnings=list((pack.get("grid_check") or {}).get("warnings", [])),
+    )
+    agent.wrote(path)
     hint = (
         "The grid is the MIDI's."
         if "midi" in pack
@@ -978,11 +1058,18 @@ def _cmd_master_check(args: argparse.Namespace) -> int:
         envelopes=args.envelopes,
     )
     print(format_report(check))
+    # The report's first lines carry the verdict; the exit code names it.
+    verdicts = {0: "remux", 3: "rerender", 4: "new grid", 5: "offset"}
+    agent.note(
+        verdict=verdicts.get(check.exit_code),
+        report=[line.strip() for line in format_report(check).splitlines() if line.strip()],
+    )
     if args.json_out:
         out = Path(args.json_out)
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(check.to_dict(), indent=2))
         print(f"wrote {out}")
+        agent.wrote(out)
     # The verdict is the exit code (0 remux, 3 rerender, 4 new grid, 5 offset),
     # so a delivery script can stop itself before remuxing onto a grid that moved.
     return check.exit_code
@@ -992,6 +1079,7 @@ def _cmd_deliver(args: argparse.Namespace) -> int:
     if args.dry_run:
         # Only the script goes to stdout, so `> deliver.sh` captures exactly it.
         sys.stdout.write(delivery_script(args.sheet_path, out_dir=args.out))
+        agent.note(dry_run=True, script="in the log; its header lists the keyframes")
         if os.path.isabs(args.sheet_path) or (args.out and os.path.isabs(args.out)):
             print(
                 "note: an absolute sheet or --out path makes the script's paths absolute, so it "
@@ -1015,11 +1103,13 @@ def _cmd_deliver(args: argparse.Namespace) -> int:
         if r.picture != "copy":
             how += f", picture {r.picture}"
         print(f"wrote {r.out} ({r.frames_expected} frames, {how})")
+        agent.wrote(r.out)
     # deliver() returns a Delivery: the files, a list as it always was, with
     # the covers and the manifest alongside.
     covers, manifest = getattr(results, "covers", []), getattr(results, "manifest", None)
     for cover in covers:
         print(f"wrote {cover.describe()}")
+        agent.wrote(cover.out)
     if sheet.check and results:
         print(format_table(results))
     for cover in covers:
@@ -1027,6 +1117,9 @@ def _cmd_deliver(args: argparse.Namespace) -> int:
             print(finding_line(cover.out, finding))
     if manifest:
         print(f"manifest {manifest}")
+        agent.note(manifest=manifest)
+    agent.warn(*(finding_line(r.out, f) for r in results for f in r.findings))
+    agent.warn(*(finding_line(c.out, f) for c in covers for f in c.findings))
     failed = [r for r in results if r.guard_failed]
     if failed:
         # One master, one gain, one ceiling: every failed cut shares them.
@@ -1115,6 +1208,35 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
     )
     print(json.dumps(report.to_dict(), indent=2) if args.as_json else doctor.format_report(report))
     return report.exit_code
+
+
+def _cmd_status(args: argparse.Namespace) -> int:
+    report = status(args.release_dir)
+    print(agent.fit(report) if args.as_json else format_status(report))
+    return EXIT_OK
+
+
+def _cmd_pack_info(args: argparse.Namespace) -> int:
+    info = pack_info(args.songpack_path)
+    print(agent.fit(info) if args.as_json else format_pack_info(info))
+    return EXIT_OK
+
+
+def _cmd_techniques(args: argparse.Namespace) -> int:
+    root = techniques.find_root()
+    index = techniques.load(root)
+    if not args.numbers and args.kind is None:
+        numbers = {k: v["numbers"] for k, v in index["kinds"].items()}
+        print(agent.fit(numbers) if args.as_json else techniques.kinds_table(index))
+        return EXIT_OK
+    entries = techniques.select(index, args.numbers, args.kind)
+    if args.as_json:
+        print(agent.fit({"source": index["source"], "n_title_lines": [[e["n"], e["title"], e["lines"]] for e in entries]}))
+    elif args.numbers:
+        print("\n\n".join(techniques.entry_text(root, e) for e in entries))
+    else:
+        print(techniques.titles(index, entries))
+    return EXIT_OK
 
 
 def _write_yaml_brief(brief: CreativeBrief, path) -> None:

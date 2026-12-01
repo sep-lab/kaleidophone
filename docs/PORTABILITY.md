@@ -126,5 +126,5 @@ the way the frontier models do — keep those for when the tokens are back.
 
 See [README.md, "Which model"](../README.md#which-model). In short: the long creative
 commands (`/kaleidophone:direct`, `/kaleidophone:piece`, `/kaleidophone:release`) ask Claude Code for
-`best`, which is Fable where your plan has it and Opus otherwise; everything else runs
+`best`, which resolves to the same model as `opus`; everything else runs
 on the model you chose, and re-runs are fine on Sonnet.

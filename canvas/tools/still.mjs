@@ -7,6 +7,9 @@
 //   node tools/still.mjs <piece> --song pack.json --cover main,drift [--size 3000] [--out dir]
 //   node tools/still.mjs <piece> --song pack.json --cover all
 //
+// --sheet also draws them all onto one labelled PNG (<prefix>_sheet.png, --cols across) and
+// prints only that: one picture to look at instead of one per time.
+//
 // --qa draws every declared body<->furniture contact on the frame and prints the worst one
 // (pieces built on the rig v2 contact log; see docs/TECHNIQUES.md, "contact QA").
 // PNG, not JPEG: stills are for judging, and covers are deliverables. They go in --out, by default
@@ -23,6 +26,7 @@ import {
   CANVAS, UsageError, RunError, main, onCleanup, parseArgs, helpText, firstLine, loadPiece, loadDriver, loadSong,
   launch, openPiece, assertPageOk, buildForRun, pieceVariants, resolveVariant, variantTag, withVariant, BROWSERS, browserKind,
 } from './lib/common.mjs';
+import { drawSheet } from './lib/sheet.mjs';
 
 // where stills go without --out: inside canvas/out/, which git ignores (never the folder the command runs in)
 const STILLS = path.join(CANVAS, 'out', 'stills');
@@ -39,6 +43,8 @@ const SPEC = {
     h: { type: 'int', arg: 'px', help: 'still height (default: 16:9 portrait of --w)' },
     out: { type: 'string', arg: 'dir', help: 'where the PNGs go (default canvas/out/stills, which git ignores)' },
     prefix: { type: 'string', help: 'file name prefix for --t stills (default: the piece id, and the --variant asked for)' },
+    sheet: { type: 'bool', help: 'also every still on one labelled PNG, <prefix>_sheet.png; only it is listed' },
+    cols: { type: 'int', arg: 'n', help: 'stills across the --sheet (default: up to 4)' },
     qa: { type: 'bool', help: 'draw the rig\'s contact log on the frame and print the worst contact' },
     flags: { type: 'json', arg: '{...}', help: 'extra per-frame flags, as JSON' },
     variant: { type: 'list', repeat: true, arg: 'axis=option', help: 'a piece with "variants": the option to draw on that axis (default: piece.json\'s)' },
@@ -73,6 +79,8 @@ await main(async () => {
   need(!(A.cover && A.t), 'give --t or --cover, not both');
   need(!(A.cover && (A.variant || []).length), '--variant is for --t stills: a cover is drawn by its name (--cover)');
   const allowPageErrors = !!A['allow-page-errors'];
+  need(A.cols === undefined || (A.sheet && A.cols > 0), '--cols is how many stills go across a --sheet: a positive number');
+  const sheet = [];                                               // {label, png, w, h} per still, for --sheet
 
   let covers, cw, ch, times, w, h, opts;
   if (A.cover) {
@@ -104,9 +112,11 @@ await main(async () => {
   const browser = await launch([], { kind: browserKind(A.browser, !!(piece.spec.render || {}).webgl) });
   onCleanup(() => browser.close());
 
-  async function png(page, file) {
+  async function png(page, file, label) {
     const d = await page.evaluate(sel => document.querySelector(sel).toDataURL('image/png'), drv.canvasSelector);
-    fs.writeFileSync(file, Buffer.from(d.slice(d.indexOf(',') + 1), 'base64'));
+    const bytes = Buffer.from(d.slice(d.indexOf(',') + 1), 'base64');
+    fs.writeFileSync(file, bytes);
+    if (A.sheet) sheet.push({ label, png: bytes });
     return file;
   }
   const guard = async (what, fn) => {
@@ -127,8 +137,8 @@ await main(async () => {
         const T = Date.now();
         await drv.cover(page, name, variant, pack, variant);
         assertPageOk(page, `${id}: cover "${name}"`);
-        const f = await png(page, path.join(outDir, `${id}_cover_${name}_${cw}.png`));
-        console.log(`${path.relative(process.cwd(), f)}  ${Date.now() - T} ms`);
+        const f = await png(page, path.join(outDir, `${id}_cover_${name}_${cw}.png`), name);
+        if (!A.sheet) console.log(`${path.relative(process.cwd(), f)}  ${Date.now() - T} ms`);
       });
       await page.close();
     }
@@ -156,12 +166,18 @@ await main(async () => {
         res = await guard(`t ${t}`, () => drv.draw(page, withVariant(drv.frame(t, pack, opts), choice)));
       }
       assertPageOk(page, `${id}: t ${t}`);
-      const f = await png(page, path.join(outDir, `${A.prefix || prefix}_${t.toFixed(3)}.png`));
+      const f = await png(page, path.join(outDir, `${A.prefix || prefix}_${t.toFixed(3)}.png`), `t ${t.toFixed(3)}`);
       const qa = res && res.contacts ? res.contacts : null;
-      console.log(`${path.relative(process.cwd(), f)}${qa ? '  contacts ' + JSON.stringify(qa) : ''}`);
+      if (!A.sheet || (A.qa && qa)) console.log(`${path.relative(process.cwd(), f)}${qa ? '  contacts ' + JSON.stringify(qa) : ''}`);
       if (drv.stateful) { await page.close(); page = null; }
     }
     if (page) await page.close();
+  }
+  if (A.sheet) {
+    const [sw, sh] = covers ? [cw, ch] : [w, h];
+    const file = path.join(outDir, `${A.prefix || prefix}_${covers ? 'covers_' : ''}sheet.png`);
+    fs.writeFileSync(file, await guard('the sheet', () => drawSheet(browser, sheet, sw, sh, A.cols)));
+    console.log(`${path.relative(process.cwd(), file)}  ${sheet.length} stills`);
   }
   await browser.close();
 });
