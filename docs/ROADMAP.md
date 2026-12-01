@@ -310,6 +310,9 @@ first. Two overlaps are known: M10's flash check needs one call in
       (`status`, `pack-info`) with logs in files, a technique index, contact
       sheets from `still.mjs`, the configuration schema behind an index, a
       one-command local preflight, and workflow budgets in `AGENTS.md`.
+      Most of it landed in
+      [pull request 95](https://github.com/sep-lab/kaleidophone/pull/95); the
+      schema split and the measurement are open.
       *Exit:* token use measured before and after.
 - [ ] **M13 · The song map** — fix the `song.bpm` override (today it changes
       the number, not the beats), measure beat accuracy

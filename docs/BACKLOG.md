@@ -15,7 +15,7 @@ is where a number gets measured. Tick an item when it ships.
 |---|---|
 | Find the gaps | this page |
 | Speed, and a faster release night | M1, M3, the draft preset in M2 |
-| Use fewer tokens | M12, and M1's token meter |
+| Use fewer tokens | M12 (mostly landed), and M1's token meter |
 | New engines and visualizers for music videos | M2, M6, M7, M9 |
 | Cover art | M10 (bugs), M5 (motion art), M8, footage covers below |
 | Release notes and the release kit | M8, M10 |
@@ -31,11 +31,10 @@ is where a number gets measured. Tick an item when it ships.
 4. Native toolchain, native canvas encoder, pinned workers, a recorded baseline (M1).
 5. Line-timed Persian lyrics: tap, snap, proof (M11a).
 6. Word highlight by aligning the artist's own text (M11b).
-7. Compact agent output and budgets (M12).
-8. A song map with sections and chorus windows (M13).
-9. Images and colour tables into shaders (M2).
-10. A dated release sheet and a metadata sheet (M8).
-11. Not yet scheduled: a GPU path for footage, and the browser update with new golden frames.
+7. A song map with sections and chorus windows (M13).
+8. Images and colour tables into shaders (M2).
+9. A dated release sheet and a metadata sheet (M8).
+10. Not yet scheduled: a GPU path for footage, and the browser update with new golden frames.
 
 ## Not in any milestone yet
 
@@ -118,18 +117,19 @@ ADR-0008 comes first: model-made timings are analysis. Only Apache, MIT or CC-BY
 
 ### M12 · The agent front door
 
-Judgement (**inferred**): command output and large agent fan-outs matter more than the size of the docs, so compact output and budgets come first.
+Ticked items landed in [pull request 95](https://github.com/sep-lab/kaleidophone/pull/95). Judgement (**inferred**): command output and large agent fan-outs matter more than the size of the docs.
 
-- [ ] **P1** Short `--json` results, logs in files, `pack-info`, and `status <release folder>` saying which stage a release reached and what is next.
-- [ ] **P1** Budgets in `AGENTS.md`: few agents, lean review seats, model and effort per seat without switching mid-session, waited-on commands under about four minutes.
-- [ ] **P1** Claude Code cannot see the stage skills from a clone (only `.agents/skills` is linked): add a tracked `.claude/skills` link.
-- [ ] **P1** A short router skill checked against the code, and the doc-versus-code tests extended to `skills/` and `commands/`, so facts are not retyped and cannot drift.
-- [ ] **P1** A one-command local preflight that mirrors CI.
-- [ ] **P2** A technique index; the technique file is close to what one read can hold.
+- [ ] **P1** Measure token use for a release run before and after (needs M1's token meter).
+- [x] **P1** Short `--json` results, logs in files, `pack-info`, and `status <release folder>` saying which stage a release reached and what is next.
+- [x] **P1** Budgets in `AGENTS.md`: few agents, lean review seats, model and effort per seat without switching mid-session, waited-on commands under about four minutes.
+- [x] **P1** Claude Code cannot see the stage skills from a clone (only `.agents/skills` is linked): add a tracked `.claude/skills` link.
+- [x] **P1** A short router skill checked against the code, and the doc-versus-code tests extended to `skills/` and `commands/`, so facts are not retyped and cannot drift.
+- [x] **P1** A one-command local preflight that mirrors CI.
+- [x] **P2** A technique index; the technique file is close to what one read can hold.
 - [ ] **P2** The configuration schema split behind an index; a contents block in `canvas/README.md`.
-- [ ] **P2** README says `best` can be Fable; the audit read the current model docs as making it the same as `opus`. Re-check and correct.
+- [x] **P2** README says `best` can be Fable; the audit read the current model docs as making it the same as `opus`. Re-check and correct.
 - [ ] **P2** Link this backlog from `AGENTS.md`.
-- [ ] **P2** Contact sheets from `still.mjs`, for clearer review more than saving tokens.
+- [x] **P2** Contact sheets from `still.mjs`, for clearer review more than saving tokens.
 - [ ] **P3** Do not spend effort on doc size or local caption drafting to save tokens: neither is a large cost, and tool output caps bound the worst case. When estimating, count fewer than four characters per token.
 
 ### M13 · The song map
