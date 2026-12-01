@@ -135,3 +135,65 @@ is worthless:
 - **No GUI, ever** — a documented boundary
   ([ROADMAP.md](ROADMAP.md), "Explicitly not planned"), and a real ceiling
   on who this can serve.
+
+---
+
+## Visualizers and creative-coding tools (December 2026)
+
+What a December 2026 audit found kaleidophone has no answer to, and where each
+gap is planned. Licences are as each project states them (**cited**: the links
+below). What to borrow, and how it fits a deterministic render to a file, are
+judgements (**inferred**).
+
+| Tool or family | What it does that kaleidophone does not | What to take | Where |
+|---|---|---|---|
+| MilkDrop presets: [Butterchurn](https://github.com/jberg/butterchurn) (MIT), [projectM](https://github.com/projectM-visualizer/projectm) (LGPL-2.1) | per-frame warp and feedback; a very large preset library | a spike as a stateful canvas piece; preset licences are unknown | M9 |
+| [ISF](https://isf.video) and Shadertoy conventions | a shared shader library with image and audio inputs | an ISF loader; refuse NonCommercial shaders | M9 |
+| [Hydra](https://github.com/hydra-synth/hydra) (AGPL-3.0) | a chainable video-synth grammar with feedback | our own chain, written fresh | M6 |
+| [Synesthesia](https://synesthesia.live) (commercial) | energy-driven clocks, beat oscillators, intensity and presence | the same ideas as `canvas/lib` primitives | M6 |
+| TouchDesigner, Notch, Resolume, VDMX, vvvv, Max/Jitter | live node graphs with modulation routing | the routing idea only | M6 |
+| [three.js](https://github.com/mrdoob/three.js) (MIT), Blender, Houdini | meshes, instancing, GPU particles, lighting | instancing first, then three.js; Blender would be a new engine | M2, M9 |
+| Depth models, such as [Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2) (small: Apache-2.0; larger: NonCommercial) | parallax through a single photo | the small model, run offline, as an input file | M9 |
+| ffmpeg's `showcqt`, `showwaves`, `avectorscope` | spectrum and scope layers | the idea, drawn from a lane in the song pack | M7 |
+| Baked-audio systems (Unreal's offline analysis, Blender's sound baking) | analysis done before the render | already here as the song pack; only a spectrum lane is missing | M7 |
+| [Remotion](https://www.remotion.dev) (its own licence), Motion Canvas | word-timed caption data and paging, audio helpers | the caption data shape and paging rules, not the engine | M11a |
+| Specterr, Renderforest, CapCut auto lyrics, Neural Frames | lyric and spectrum templates; stems driving parameters | the lyric styles and a `modulate:` block | M11, M6 |
+| `.cube` colour tables | one look across cover, video and loop | tables generated in code | M2 |
+| GPU reaction-diffusion and fluids | simulated growth | only after a determinism spike | M9 |
+| Datamosh and optical flow | motion-vector smears | not scheduled | [BACKLOG](BACKLOG.md) |
+| Generated video (Veo, Kling, LTX) | footage that never existed | opt-in input assets, disclosed, never the default | M9 |
+
+**The missing categories, by how much they would change the next releases**
+(**inferred**): word-timed lyrics; images and colour tables in shaders; one
+audio-to-parameter layer; spectrum and scope data; particles and 3D; a shared
+shader library; depth parallax; feedback engines.
+
+---
+
+## Looked at and not adopted (December 2026)
+
+Recorded so the same proposals don't come back without new evidence. Each is
+**inferred** (a judgement) unless a source is named.
+
+- **Live-first VJ and node tools** (TouchDesigner, Notch, Resolume, VDMX, vvvv,
+  Max/Jitter). Built for performance, not for a deterministic file render. The
+  idea worth borrowing is routing audio to parameters.
+- **Hydra's code.** Licensed AGPL-3.0 (**cited**:
+  [LICENSE](https://github.com/hydra-synth/hydra/blob/main/LICENSE)), so only
+  the chaining idea is borrowed, written fresh.
+- **ffmpeg's audio visualisers** (`showcqt`, `showwaves`) as layers. They read
+  the audio stream, and pictures here react to the song pack, never the audio
+  ([ADR-0007](decisions/0007-three-engines-one-contract.md)).
+- **Speech recognition for lyrics.** Transcription failed on fast Persian
+  ([TECHNIQUES #48](TECHNIQUES.md#48-lyric-map-from-stem)); the plan is to
+  align text the artist already has.
+- **Montreal Forced Aligner** for Persian lyrics: its model list has no Persian
+  (**cited**: [MFA acoustic models](https://mfa-models.readthedocs.io/en/latest/acoustic/index.html)).
+  **aeneas**: AGPL-3.0 and no release since 2017
+  (**cited**: [PyPI](https://pypi.org/project/aeneas/)). **stable-ts**:
+  development is paused indefinitely (**cited**:
+  [README](https://github.com/jianfch/stable-ts)).
+- **Screencast or WebCodecs capture** in the canvas harness. Moving frames out
+  of the browser is unlikely to be the bottleneck next to encoding them, so a
+  capture redesign waits for a profile that shows it is.
+- **Local video generation** on an M1. Too slow to be part of a release night.
