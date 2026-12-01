@@ -246,7 +246,7 @@ first. Two overlaps are known: M10's flash check needs one call in
       manifest v2 (v0.8.0, [#80](https://github.com/sep-lab/kaleidophone/issues/80)).
       Added: a compact spectrum and waveform lane in the song pack, scope layers
       drawn from it (never from the audio stream, ADR-0007), and a page to scrub
-      and preview a piece. *Exit:* a spectrum layer that survives a new master
+      and preview a piece (a preview tool, not a GUI). *Exit:* a spectrum layer that survives a new master
       with a remux only.
 - [ ] **M8 · Song in, kit out by morning** — markers, `kaleidophone night`,
       kit v2 (v0.9.0, [#81](https://github.com/sep-lab/kaleidophone/issues/81)).
@@ -287,8 +287,10 @@ first. Two overlaps are known: M10's flash check needs one call in
       read them; subagents, cloud sessions, logs and commits never get them, in
       either mode. *Exit:* a 9:16 reel of a synthetic Persian song with timed
       line fades.
-- [ ] **M11b · Lyrics, words** — forced alignment of the artist's own text on
-      the vocal stem, in place of the transcription that failed on fast Persian
+- [ ] **M11b · Lyrics, words** — ADR-0008 first: timings and stems made by a
+      model are analysis, like the song pack, and no pixel is model-generated.
+      Then forced alignment of the artist's own text on the vocal stem, in place
+      of the transcription that failed on fast Persian
       ([TECHNIQUES #48](TECHNIQUES.md#48-lyric-map-from-stem)); word-level
       highlight; LRC, TTML and SRT export; an accuracy bench on synthetic and
       private songs. Private songs are reported as aggregates only: no titles,
