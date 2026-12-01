@@ -184,6 +184,12 @@ number in `docs/` or an ADR:
   `file:line` and a hash — [CONTRIBUTING.md](CONTRIBUTING.md#the-deny-list).
   In anything public (issues, PRs, docs), an unreleased song is "the next
   release" and a private folder is described, never named.
+- **Lyric files are read by tools, not by agents.** For `*lyrics*` files you
+  work from the path and the line and word numbers the commands print; don't open,
+  print, grep or paste one, or look at an animatic, a tap page or a render that
+  shows the words. The exception is a file whose `agent_access` is `local-main`,
+  and only for the main agent on the artist's own machine — never a subagent or a
+  cloud session ([docs/LYRICS.md](docs/LYRICS.md#privacy)).
 - **No `Claude-Session:` trailer** (or any `claude.ai/code/session_` URL) in a
   commit message; CI refuses one in the commits being pushed.
 

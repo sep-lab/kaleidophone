@@ -5,6 +5,16 @@ follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — lyric lines, no model (M11a)
+
+- **`kaleidophone lyrics check | tap | snap | propose | cards | proof`** ([docs/LYRICS.md](docs/LYRICS.md)):
+  a private `lyrics/1` file on the song's clock; a local tapping page; taps snapped to vocal-stem
+  onsets; a balanced two-line breaker; fading overlay cards; timing lanes and a 360x640 animatic.
+  No command prints a word of a lyric.
+- **Overlays:** `fade`, in seconds.
+- **One Persian normaliser** (`kaleidophone/text/persian.py`), used by the deny-list check too.
+- **The lyric guard also refuses** `*lyrics*.{txt,html,yaml,yml}`, the names these commands write.
+
 ### Changed — safe by default
 
 - **The strobe flashes once at a beat-aligned cut, never more than three times a second**

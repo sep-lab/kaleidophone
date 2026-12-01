@@ -82,7 +82,7 @@ def _rtl(line: OverlayLine) -> bool | None:
 _SAFE_WIDTH = 0.92  # of the frame, for every shape but 9:16
 
 
-def _room(x: float, anchor_x: str, w: int, h: int) -> float:
+def safe_width(x: float, anchor_x: str, w: int, h: int) -> float:
     """How wide a line anchored at `x` may be. On a 9:16 frame it is the part no
     player's buttons or captions cover (platforms.vertical_safe_frame)."""
     if not pf.same_aspect((w, h), (9, 16)):
@@ -110,7 +110,7 @@ def _warn_if_wider_than_frame(
 ) -> None:
     width = draw.textlength(line.text, font=load_font(role, size_px), **shaping(line.text, _rtl(line)))
     width += line.tracking * h * max(0, len(line.text) - 1)
-    room = _room(x, anchor_x, w, h)
+    room = safe_width(x, anchor_x, w, h)
     if anchor_x == "r" and pf.same_aspect((w, h), (9, 16)) and x > pf.vertical_safe_frame()[2] * w / 1080:
         # a position, not a width: no size fixes it
         print(

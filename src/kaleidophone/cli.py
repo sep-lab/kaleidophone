@@ -24,12 +24,15 @@ kaleidophone's command-line entry point.
     kaleidophone lipsync      --mouth take.csv ...     -> where a sung take sits in the song, from its mouth
     kaleidophone doctor                                -> is this machine ready to render (and to benchmark)?
 
+    kaleidophone lyrics       check|tap|snap|propose|cards|proof
+                                                       -> time lyric lines to the song and put them on screen
+
     kaleidophone status       <release dir>            -> what a release folder holds, what is stale, what is next
     kaleidophone pack-info    <songpack.json>          -> what a song pack says, without reading it
     kaleidophone techniques   [N ...] [--kind K]       -> docs/TECHNIQUES.md, by number or by kind
 
 For an agent: `--json` on analyze, compose, preview, silent, remux, render,
-cover, promo, kit, run, auto, envelope, master-check and deliver prints one
+cover, promo, kit, run, auto, envelope, master-check, deliver and lyrics prints one
 JSON line of at most 1000 characters and sends everything else to a log file
 (kaleidophone/agent.py).
 
@@ -41,7 +44,8 @@ usage (argparse's own exit code) or an error the command reported. 1 is
 kaleidophone run with no command at all. `doctor --bench-gate` exits 8 when
 the machine can't be benchmarked now: too busy, on battery, or a check failed.
 `loop-check` exits 3 when any file fails a check (a seam, a flash, or a rule
-the platform refuses on).
+the platform refuses on). `lyrics check` exits 3 when a line has a problem
+that would show in the video.
 
 See docs/CONFIG-SCHEMA.md for the brief format and skills/ for the full
 per-stage methodology.
@@ -502,6 +506,10 @@ def _build_parser() -> argparse.ArgumentParser:
         "battery, no failing check.",
     )
     p.set_defaults(func=_cmd_doctor)
+
+    from kaleidophone.lyrics import cli as lyrics_cli
+
+    lyrics_cli.add_parser(sub)
 
     p = sub.add_parser("status", help="What a release folder holds, what is out of date, and the next step.")
     p.add_argument("release_dir", nargs="?", default=".")

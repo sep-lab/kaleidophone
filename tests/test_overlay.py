@@ -231,7 +231,7 @@ def test_a_backwards_time_range_is_refused():
 # compositing
 # --------------------------------------------------------------------------
 def test_the_overlay_graph_chains_one_filter_per_card():
-    graph, last = fp._overlay_graph([card(id="a", at=(0.25, 1.55)), card(id="b", at=(3.0, 4.0))])
+    graph, last = fp.overlay_graph([card(id="a", at=(0.25, 1.55)), card(id="b", at=(3.0, 4.0))])
     assert graph == (
         "[0:v][1:v]overlay=0:0:enable='between(t,0.250,1.550)'[v1];"
         "[v1][2:v]overlay=0:0:enable='between(t,3.000,4.000)'[v2]"
@@ -240,7 +240,7 @@ def test_the_overlay_graph_chains_one_filter_per_card():
 
 
 def test_a_later_overlay_draws_on_top_of_an_earlier_one():
-    graph, _ = fp._overlay_graph([card(id="under"), card(id="over")])
+    graph, _ = fp.overlay_graph([card(id="under"), card(id="over")])
     assert graph.index("[0:v][1:v]") < graph.index("[v1][2:v]")
 
 
