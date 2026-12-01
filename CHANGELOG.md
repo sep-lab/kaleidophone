@@ -5,6 +5,19 @@ follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — the agent's front door (M12)
+
+- **`--json`** on the run verbs (and a bare `--json` on `master-check`): one line of at most 1000
+  characters, everything else in a log file outside the release folder.
+- **`kaleidophone status <release dir>`**, **`pack-info`** and **`techniques [--kind K] [N ...]`**,
+  the last over a generated `docs/techniques.json`.
+- **`still.mjs --sheet`**: the stills on one labelled picture.
+- **`scripts/preflight.sh`**: what CI runs, one line a check.
+- **`router/SKILL.md`**: the small claude.ai-synced skill, generated from the code's own facts.
+- Tests that hold the flags and paths in `skills/` and `commands/` to the code, and every ffmpeg
+  launch to `-loglevel error`.
+- AGENTS.md, "Spending tokens". `best` is described as what it resolves to now.
+
 ### Fixed
 
 - The gallery renders again: `pages.yml`'s render job ran on `ubuntu-latest`, which is now

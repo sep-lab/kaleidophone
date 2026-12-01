@@ -125,7 +125,7 @@ def test_there_are_commands_at_all():
     assert COMMANDS, "commands/ is empty -- the plugin would install and do nothing"
 
 
-# Claude Code's model aliases (code.claude.com/docs/en/model-config, checked 2026-10-01). A command
+# Claude Code's model aliases (code.claude.com/docs/en/model-config, checked 2026-12-01). A command
 # that pins one of these runs on it when the account has it; when it doesn't, Claude Code ignores
 # the pin and the command runs on the session's model -- so a pin is a recommendation, not a lock.
 MODEL_ALIASES = {"default", "best", "fable", "opus", "sonnet", "haiku", "opus[1m]", "sonnet[1m]", "opusplan"}

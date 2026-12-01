@@ -160,6 +160,9 @@ They must be reproducible:
 
 ## Pull requests
 
+`scripts/preflight.sh` runs what CI runs on this machine (`lint`, `tests`, `guard`, `canvas` or
+`demo` to run one group).
+
 1. Open an issue first for anything non-trivial.
 2. Update the relevant doc in the same PR — undocumented behavior is a bug
    here, same as Wit.

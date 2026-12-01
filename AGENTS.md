@@ -37,6 +37,32 @@ creative jobs (a new canvas piece, directing an edit, a whole release, the
 review before one) want the strongest model available; README.md, "Which
 model", says which.
 
+## Spending tokens
+
+Measured on 13 real sessions (December 2026): workflow fan-out was most of the
+cost-weighted tokens and command output the next largest part; reading docs and
+skills was under 1%. So:
+
+- **A workflow budget of 6–8 agents per session**, unless the person raises it.
+  A handful of tool calls is not an agent.
+- **Lean review seats.** One reviewer per seat that the change touches (sync and
+  sound, art direction, engineering), each given the diff and the question, not
+  the history. No second round without a finding to check.
+- **A model and effort per seat**: the strongest model for design, direction and
+  the review before a release; a mid model at medium effort for mechanical
+  edits, deliveries and reading reports; the small one for lookups. Say which
+  when you start the seat.
+- **Commands an agent runs finish within 4 minutes**, or go to the background:
+  a wait of more than 5 minutes loses the prompt cache. Split long renders with
+  `--t0`/`--dur`.
+- **Ask for the short form**: `--json` on the run verbs (one line, the rest in a
+  log), `kaleidophone status <release dir>`, `kaleidophone pack-info <pack>`
+  rather than opening a pack, `still.mjs --sheet` rather than a dozen stills.
+- **Read big docs by section**: `kaleidophone techniques --kind K` then
+  `kaleidophone techniques N`; for CONFIG-SCHEMA and PLATFORMS, find the heading
+  first and read from there.
+- Before a push, `scripts/preflight.sh` runs what CI runs.
+
 ## The one thing you must not get wrong
 
 **kaleidophone versions the brief, not the render.** The `CreativeBrief` (a YAML
@@ -201,7 +227,8 @@ leave them alone.
 `tests/` holds unit tests for the pure-logic pieces (schema validation, EDL
 composition, auto-sectioning, curation scoring) using synthetic in-code
 fixtures (`tests/factories/`) — never real media, per the rule above.
-Run with `python3 -m pytest tests/ -q`.
+Run with `python3 -m pytest tests/ -q`; everything CI runs, with
+`scripts/preflight.sh`.
 
 `canvas/` has its own suite: `cd canvas && npm test` (the lib's math, the rig,
 the glyphs, the synthetic twins, and that every piece builds into one

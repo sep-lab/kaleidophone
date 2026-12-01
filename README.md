@@ -113,12 +113,12 @@ not generating — every frame is your material or code you can read.
 
 | The work | Model | Why |
 |---|---|---|
-| `/kaleidophone:direct`, `/kaleidophone:piece`, `/kaleidophone:release`, and the review before a release | `best` — these three commands ask for it | hours-long jobs across many tools, where taste and code meet. `best` is Fable where your plan has it and Opus otherwise; without either, the command runs on your session's model |
-| `/kaleidophone:caption`, `/kaleidophone:cover`, `/kaleidophone:brief`, `/kaleidophone:master` | the model you chose (Opus is the default on most plans) | short, judgement-heavy |
+| `/kaleidophone:direct`, `/kaleidophone:piece`, `/kaleidophone:release`, and the review before a release | `best` — these three commands ask for it | hours-long jobs across many tools, where taste and code meet. `best` resolves to the same model as `opus` (Opus 5.5 on the Anthropic API); where your account can't use it, the command runs on your session's model |
+| `/kaleidophone:caption`, `/kaleidophone:cover`, `/kaleidophone:brief`, `/kaleidophone:master` | the model you chose (Opus 5.5 is the default on Pro, Max, Team, Enterprise and the API) | short, judgement-heavy |
 | `/kaleidophone:deliver`, re-renders, platform files | Sonnet is plenty (`/model sonnet`) | the tools do the work; the agent reads their reports |
 | no tokens left | none | the engines are code — see [No tokens, no network, another agent](docs/PORTABILITY.md) |
 
-Model aliases as Claude Code resolves them ([model config](https://code.claude.com/docs/en/model-config), checked 2026-10-01).
+Model aliases as Claude Code resolves them ([model config](https://code.claude.com/docs/en/model-config), checked 2026-12-01). `fable` is there to pick yourself; no plan defaults to it.
 
 #### No tokens, or another agent
 
