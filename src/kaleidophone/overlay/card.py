@@ -15,7 +15,8 @@ import sys
 
 from PIL import Image, ImageDraw
 
-from kaleidophone.overlay.typography import draw_text, load_font, with_shadow
+from kaleidophone.overlay.typography import draw_text, drawable_role, load_font, shaping, with_shadow
+from kaleidophone.render import platforms as pf
 from kaleidophone.timeline.schema import OverlayConfig, OverlayLine
 
 
@@ -41,9 +42,10 @@ def render_card(overlay: OverlayConfig, w: int, h: int, out_path: str) -> str:
     # grows it symmetrically instead of pushing everything downwards.
     cursor = overlay.y * h - block_height / 2
 
-    for line, size in zip(overlay.lines, sizes):
-        _draw_line(draw, line, x, cursor + size / 2, size, anchor_x, h)
-        _warn_if_wider_than_frame(draw, line, size, w, h, overlay.id)
+    for number, (line, size) in enumerate(zip(overlay.lines, sizes), 1):
+        role = _font_role(line, overlay.id, number)
+        _draw_line(draw, line, role, x, cursor + size / 2, size, anchor_x, h)
+        _warn_if_wider_than_frame(draw, line, role, x, anchor_x, size, w, h, overlay.id, number)
         cursor += size + (gaps.pop(0) if gaps else 0)
 
     if overlay.shadow:
@@ -54,29 +56,76 @@ def render_card(overlay: OverlayConfig, w: int, h: int, out_path: str) -> str:
     return out_path
 
 
+def _font_role(line: OverlayLine, overlay_id: str, number: int) -> str:
+    """The line's font, or the Persian one when that can't draw the line."""
+    try:
+        role = drawable_role(line.font, line.text)
+    except ValueError as exc:
+        raise ValueError(f"overlay {overlay_id!r} line {number}: {exc}") from None
+    if role != line.font:
+        print(
+            f"warning: overlay {overlay_id!r} line {number}: font {line.font!r} has no glyphs "
+            f"for it, drawn with {role!r}",
+            file=sys.stderr,
+        )
+    return role
+
+
+def _rtl(line: OverlayLine) -> bool | None:
+    """What the line says about its direction; `dir` wins over the older `rtl`."""
+    return line.rtl if line.dir is None else line.dir == "rtl"
+
+
 # Cards are drawn blind -- nothing renders a preview of one before the video
 # is encoded, so a line that runs off the edge is discovered by watching the
 # finished render. Measure it here instead.
-_SAFE_WIDTH = 0.92
+_SAFE_WIDTH = 0.92  # of the frame, for every shape but 9:16
+
+
+def _room(x: float, anchor_x: str, w: int, h: int) -> float:
+    """How wide a line anchored at `x` may be. On a 9:16 frame it is the part no
+    player's buttons or captions cover (platforms.vertical_safe_frame)."""
+    if not pf.same_aspect((w, h), (9, 16)):
+        return w * _SAFE_WIDTH
+    x0, _, x1, _ = pf.vertical_safe_frame()
+    left, right = x0 * w / 1080, x1 * w / 1080
+    if anchor_x == "m":
+        return 2 * min(x - left, right - x)
+    if anchor_x == "l":
+        return right - max(x, left)
+    return min(x, right) - left
 
 
 def _warn_if_wider_than_frame(
     draw: ImageDraw.ImageDraw,
     line: OverlayLine,
+    role: str,
+    x: float,
+    anchor_x: str,
     size_px: int,
     w: int,
     h: int,
     overlay_id: str,
+    number: int,
 ) -> None:
-    font = load_font(line.font, size_px)
-    width = draw.textlength(line.text, font=font) + line.tracking * h * max(0, len(line.text) - 1)
-    if width <= w * _SAFE_WIDTH:
+    width = draw.textlength(line.text, font=load_font(role, size_px), **shaping(line.text, _rtl(line)))
+    width += line.tracking * h * max(0, len(line.text) - 1)
+    room = _room(x, anchor_x, w, h)
+    if anchor_x == "r" and pf.same_aspect((w, h), (9, 16)) and x > pf.vertical_safe_frame()[2] * w / 1080:
+        # a position, not a width: no size fixes it
+        print(
+            f"warning: overlay {overlay_id!r} line {number} is aligned right, so it ends under a "
+            f"player's buttons on a 9:16 frame -- align it center or left.",
+            file=sys.stderr,
+        )
+    if width <= room:
         return
-    suggested = line.size * (w * _SAFE_WIDTH) / width
+    suggested = line.size * room / width
     print(
-        f"warning: overlay {overlay_id!r} line {line.text[:40]!r} is {width:.0f}px wide "
-        f"in a {w}px frame -- it will run off the edge. "
-        f"Try size: {suggested:.3f} (currently {line.size}), or shorten the line.",
+        # the line's number, never its words: a lyric card's text stays out of logs
+        f"warning: overlay {overlay_id!r} line {number} is {width:.0f}px wide where a {w}px "
+        f"frame has {room:.0f}px of safe width -- it will run off the edge or under a player's "
+        f"buttons. Try size: {suggested:.3f} (currently {line.size}), or shorten the line.",
         file=sys.stderr,
     )
 
@@ -84,6 +133,7 @@ def _warn_if_wider_than_frame(
 def _draw_line(
     draw: ImageDraw.ImageDraw,
     line: OverlayLine,
+    role: str,
     x: float,
     y: float,
     size_px: int,
@@ -94,10 +144,10 @@ def _draw_line(
         draw,
         (x, y),
         line.text,
-        load_font(line.font, size_px),
+        load_font(role, size_px),
         _rgba(line.color, line.opacity),
         anchor=f"{anchor_x}m",
-        rtl=line.rtl,
+        rtl=_rtl(line),
         tracking=line.tracking * frame_h,
     )
 

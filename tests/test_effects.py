@@ -8,10 +8,14 @@ CHANGELOG.md / this session's fixes) so they can't silently come back.
 
 from __future__ import annotations
 
+import itertools
 import typing
+from types import SimpleNamespace
 
+import pytest
 from factories import make_station
 
+from kaleidophone.render import ffmpeg_pipeline
 from kaleidophone.render.effects import (
     GRAPH_EFFECT_BUILDERS,
     LINEAR_EFFECT_BUILDERS,
@@ -20,7 +24,9 @@ from kaleidophone.render.effects import (
     kaleidoscope,
     scanlines,
     strobe,
+    strobe_cuts,
 )
+from kaleidophone.timeline.model import Cut
 from kaleidophone.timeline.schema import EffectName
 
 
@@ -43,6 +49,42 @@ def test_strobe_never_drops_a_frame():
     # desyncing audio. Must stay a per-frame `eq` brightness pulse.
     assert "select" not in strobe()
     assert "eq" in strobe()
+
+
+def _cuts(step: float, count: int, effects=("strobe",)):
+    return [SimpleNamespace(index=i, start=i * step, effects=effects) for i in range(count)]
+
+
+@pytest.mark.parametrize("bpm", [60, 96, 120, 174, 180, 200, 360])
+def test_the_strobe_never_flashes_more_than_three_times_a_second(bpm):
+    cuts = _cuts(60 / bpm, 200)
+    starts = [c.start for c in cuts if c.index in strobe_cuts(cuts)]
+    assert starts, "a strobed edit still flashes"
+    assert all(b - a >= 1 / 3 - 1e-6 for a, b in itertools.pairwise(starts))
+    assert max(sum(1 for t in starts if a <= t < a + 1 - 1e-6) for a in starts) <= 3
+
+
+def test_the_strobe_stays_on_the_beat_and_flashes_every_beat_when_it_can():
+    cuts = _cuts(0.5, 8)  # 120 BPM, a cut on every beat
+    assert strobe_cuts(cuts) == set(range(8))
+    assert strobe_cuts(_cuts(0.5, 8, effects=("grain",))) == set()
+
+
+def test_a_flash_is_one_pulse_that_falls_back_to_the_picture():
+    assert "sin" not in strobe(0.5)
+    assert "max(0,1-t/0.120)" in strobe(0.5)
+    assert "max(0,1-t/0.050)" in strobe(0.1), "a short cut's pulse is over by its middle"
+    assert LINEAR_EFFECT_BUILDERS["strobe"](duration=0.5, flash=False) == ""
+
+
+def test_the_strobe_is_applied_after_a_freeze(monkeypatch, tmp_path):
+    """freeze_on_peak holds the frame it is given: after the strobe, that was the pulse's brightest."""
+    calls = []
+    monkeypatch.setattr(ffmpeg_pipeline, "run", lambda ffmpeg, args: calls.append(args))
+    cut = Cut(0, 0.0, 0.5, "p.jpg", "s", "sec", effects=("grain", "strobe", "freeze_on_peak"))
+    ffmpeg_pipeline._render_segment("ffmpeg", cut, make_station("s"), 640, 360, 24, str(tmp_path / "seg.mp4"))
+    chain = calls[0][calls[0].index("-vf") + 1]
+    assert chain.index("loop=loop=-1") < chain.index("eq=eval=frame")
 
 
 def test_scanlines_avoids_a_per_pixel_geq_expression():

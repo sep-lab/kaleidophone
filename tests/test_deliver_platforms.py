@@ -21,6 +21,7 @@ import shutil
 import subprocess
 import zlib
 
+import numpy as np
 import pytest
 import yaml
 from PIL import Image
@@ -38,6 +39,7 @@ from test_deliver import (
 
 from kaleidophone import cli
 from kaleidophone.render import deliver as dv
+from kaleidophone.render import loop
 from kaleidophone.render import platforms as pf
 
 STREAM = {
@@ -78,6 +80,7 @@ def fake(monkeypatch):
     monkeypatch.setattr(dv, "require_ffmpeg", lambda: "/fake/ffmpeg")
     monkeypatch.setattr(dv, "run", ff.run)
     monkeypatch.setattr(dv, "run_measure", ff.run_measure)
+    monkeypatch.setattr(loop, "decode_grey", lambda path, size=None: np.full((2, 4, 4), 90, np.uint8))
     monkeypatch.setattr(dv, "filter_options", lambda ffmpeg, name: frozenset({"limit", "latency"}))
     monkeypatch.setattr(dv, "decode_f32le", lambda *a, **k: b"")
     monkeypatch.setattr(dv, "probe_duration", lambda path: 300.0)
@@ -755,3 +758,23 @@ def test_deliver_dry_run_of_a_platform_sheet_prints_only_the_script(here, capsys
     assert cli.main(["deliver", "deliver.yaml", "--dry-run"]) == cli.EXIT_OK
     captured = capsys.readouterr()
     assert captured.out.startswith("#!/bin/sh\n") and "KALEIDOPHONE_MANIFEST" in captured.out and captured.err == ""
+
+
+# --------------------------------------------------------------------------
+# flashes
+# --------------------------------------------------------------------------
+def test_deliver_refuses_a_flashing_canvas_and_says_what_every_file_measured(media, fake, monkeypatch):
+    flashing = np.full((192, 4, 4), 60, np.uint8)
+    flashing[::24] = 200  # one flash a second: fine for a reel, never for a Canvas
+    monkeypatch.setattr(loop, "decode_grey", lambda path, size=None: flashing)
+    fake.probe.silent.add("song.loop.spotify-canvas.mp4")
+    fake.probe.sizes["song.loop.spotify-canvas.mp4"] = (576, 1024)
+    said = []
+    results = dv.deliver(write_sheet(media, sheet(LOOP, check="false")), log=said.append)
+    reel, _tiktok, _short, canvas = results
+    assert [f.rule for f in reel.findings if f.level in ("warn", "refuse")].count("flash") == 0
+    (refused,) = [f for f in canvas.findings if f.rule == "flash"]
+    assert refused.level == "refuse" and "140/255" in refused.message
+    assert len([line for line in said if line.startswith("flash: ")]) == 4, "every output, check or not"
+    manifest = manifest_of(media)
+    assert any(f["rule"] == "flash" and f["level"] == "refuse" for a in manifest["artifacts"] for f in a["findings"])

@@ -16,6 +16,7 @@ from pydantic import ValidationError
 from kaleidophone.overlay import typography as ty
 from kaleidophone.overlay.card import render_card, render_overlay_cards
 from kaleidophone.render import ffmpeg_pipeline as fp
+from kaleidophone.render import platforms as pf
 from kaleidophone.timeline.schema import CreativeBrief, OverlayConfig, OverlayLine
 from tests.factories import make_section, make_song, make_station
 
@@ -92,7 +93,8 @@ def test_rtl_is_detected_from_the_text_itself(text, rtl):
 
 def test_direction_can_be_overridden():
     assert ty.shape_direction(ENGLISH, True) == "rtl"
-    assert ty.shape_direction(PERSIAN, False) is None
+    # "ltr" and not None: with no direction, raqm takes Persian's own and ignores the override
+    assert ty.shape_direction(PERSIAN, False) == "ltr"
 
 
 @pytest.mark.skipif(not features.check("raqm"), reason="Pillow built without libraqm")
@@ -183,6 +185,7 @@ def test_a_line_wider_than_the_frame_warns_with_a_size_that_would_fit(tmp_path, 
     )
     err = capsys.readouterr().err
     assert "run off the edge" in err and "Try size:" in err
+    assert "line 1 is" in err and "xxxx" not in err, "the line's number, never its words"
 
 
 def test_a_line_that_fits_warns_about_nothing(tmp_path, capsys):
@@ -309,3 +312,93 @@ def test_the_backdrop_comes_from_a_cut_the_overlay_actually_covers(tmp_path):
     covered = [c for c in edl.cuts if c.start < 5.5 and c.end > 4.5]
     assert [c.index for c in covered] == [2]
     assert _backdrop_for(ov, edl, 100, 200).size == (100, 200)
+
+
+# --------------------------------------------------------------------------
+# fonts that can't draw the line, direction by majority, the safe frame
+# --------------------------------------------------------------------------
+INVENTED = "زرمیک پوشلان‌ها"  # invented words, with a zero-width non-joiner
+
+
+@pytest.mark.parametrize(
+    "text,direction",
+    [
+        (f"{INVENTED} ok", "rtl"),
+        ("a much longer english line, زرمیک", "ltr"),
+        ("زرمیک and a much longer english line", "ltr"),
+        (f"ok {INVENTED}", "rtl"),
+        ("12:30", "ltr"),
+        ("", "ltr"),
+    ],
+)
+def test_direction_follows_the_script_most_letters_are_in(text, direction):
+    assert ty.majority_direction(text) == direction
+    assert ty.shape_direction("plain english") is None, "Latin cards draw as they always did"
+
+
+@pytest.mark.skipif(not features.check("raqm"), reason="Pillow built without libraqm")
+def test_a_line_s_dir_changes_what_is_drawn_and_wins_over_rtl(tmp_path):
+    def draw(name, **kw):
+        line = OverlayLine(text=f"{INVENTED} abc", font="persian", **kw)
+        return np.asarray(Image.open(render_card(card(lines=[line], shadow=False), 1080, 1920, str(tmp_path / name))))
+
+    assert np.array_equal(draw("a.png"), draw("b.png", dir="rtl"))
+    assert not np.array_equal(draw("a.png"), draw("c.png", dir="ltr"))
+    assert np.array_equal(draw("c.png", dir="ltr"), draw("d.png", dir="ltr", rtl=True))
+
+
+def test_a_font_that_cannot_draw_persian_is_swapped_for_one_that_can(tmp_path, capsys):
+    assert ty.missing_glyphs("mono", INVENTED) > 0
+    assert ty.missing_glyphs("persian", INVENTED) == 0
+    assert ty.drawable_role("mono", INVENTED) == "persian"
+    assert ty.drawable_role("mono-bold", INVENTED) == "persian-bold"
+    assert ty.drawable_role("mono", ENGLISH) == "mono"
+    if not features.check("raqm"):
+        return
+    def pixels(font):
+        out = str(tmp_path / f"{font}.png")
+        render_card(card(lines=[OverlayLine(text=INVENTED, font=font)], shadow=False), 1080, 1920, out)
+        return np.asarray(Image.open(out))
+
+    assert np.array_equal(pixels("mono"), pixels("persian"))
+    err = capsys.readouterr().err
+    assert "line 1: font 'mono' has no glyphs" in err and "زرمیک" not in err
+
+
+def test_a_character_no_bundled_font_has_is_refused_without_repeating_the_line(tmp_path):
+    line = OverlayLine(text="secretword ★", font="typewriter")
+    with pytest.raises(ValueError, match=r"overlay .c. line 1: .*no glyph for 1 of") as exc:
+        render_card(card(lines=[line]), 1080, 1920, str(tmp_path / "c.png"))
+    assert "secretword" not in str(exc.value) and "★" not in str(exc.value)
+
+
+def test_the_safe_frame_is_the_one_the_canvas_pieces_use():
+    """canvas/lib/live.js SAFE_MARGINS, ported: x 65-940, y 269-1248 of a 1080x1920 frame."""
+    assert pf.vertical_safe_frame() == (65, 269, 940, 1248)
+
+
+@pytest.mark.parametrize("size,warns", [((1080, 1920), True), ((1080, 1080), False)])
+def test_a_vertical_frame_keeps_text_out_from_under_the_player(tmp_path, capsys, size, warns):
+    w, h = size
+    # about 860 px at either shape: inside 92 % of the width (994), outside the 800 a centred line has
+    font = ty.load_font("typewriter", 48)
+    count = int(860 / font.getlength("x"))
+    line = OverlayLine(text="x" * count, font="typewriter", size=48 / h)
+    render_card(card(lines=[line]), w, h, str(tmp_path / "c.png"))
+    assert ("safe width" in capsys.readouterr().err) is warns
+
+
+def test_a_broken_brief_never_echoes_its_words(tmp_path):
+    with pytest.raises(ValidationError) as exc:
+        OverlayConfig(id="x", at=(0.0, 1.0), lines=[{"txt": "secretword"}])
+    assert "secretword" not in str(exc.value)
+    bad = tmp_path / "brief.yaml"
+    bad.write_text("overlays:\n  - text: secretword: and more\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="not valid YAML at line 2") as exc:
+        CreativeBrief.from_yaml(bad)
+    assert "secretword" not in str(exc.value)
+
+
+def test_a_right_aligned_vertical_line_is_said_to_end_under_the_buttons(tmp_path, capsys):
+    render_card(card(align="right", lines=[OverlayLine(text="ok")]), 1080, 1920, str(tmp_path / "c.png"))
+    assert "aligned right" in capsys.readouterr().err

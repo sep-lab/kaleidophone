@@ -95,7 +95,7 @@ tractable work.
 
 **5. Adversarial review of the privacy guardrails.** If you can get a real
 path, a media file or a real song pack past `check_no_personal_paths.py` /
-`check_no_media.sh` / `check_no_real_songpacks.py` / review, that's a report we want — see
+`check_no_media.sh` / `check_no_real_songpacks.py` / `check_no_lyrics.py` / review, that's a report we want — see
 [ADR-0003](docs/decisions/0003-public-framework-private-assets.md) and
 [ADR-0007](docs/decisions/0007-three-engines-one-contract.md). The same goes
 for [the deny list](#the-deny-list): a spelling of a listed name it misses, or
@@ -115,7 +115,8 @@ the artist keeps a list of them outside the repository, and two checks read it.
 - **The pre-push hook** reads it before anything leaves your machine, from
   `~/.kaleidophone-private/deny-list.txt` (or the file `$KP_DENY_LIST_FILE`
   names). Turn it on once per clone with `git config core.hooksPath .githooks`.
-  It also refuses a commit whose message has a Claude Code session URL in it.
+  It also refuses a commit whose message has a Claude Code session URL in it,
+  and a lyric file (`check_no_lyrics.py`, which needs no list).
   `git push --no-verify` skips it, on purpose; CI still runs.
 
 Both read every commit being pushed (its message, and every path and file it

@@ -155,7 +155,8 @@ class Finding:
     """One line about a file and a platform: `refuse` (it won't be taken as
     it is), `warn` (it will, not as you'd want) or `info`. `rule` names what
     was checked -- size, aspect, length, frame rate, audio, file size,
-    bitrate, loudness, picture."""
+    bitrate, loudness, picture, flash,
+    provenance, script."""
 
     level: Level
     platform: str
@@ -914,6 +915,18 @@ _ENTRIES: tuple[Platform, ...] = (
 
 PLATFORMS: dict[str, Platform] = {p.id: p for p in _ENTRIES}
 ALIASES: dict[str, str] = {alias: p.id for p in _ENTRIES for alias in p.aliases}
+
+
+# The vertical players whose interface covers part of a 1080x1920 frame: canvas/lib/live.js's SAFE_MARGINS.
+VERTICAL_PLAYERS = ("instagram-reel", "tiktok", "youtube-short")
+
+
+def vertical_safe_frame() -> tuple[int, int, int, int]:
+    """(x0, y0, x1, y1) of a 1080x1920 frame that none of VERTICAL_PLAYERS covers: on each
+    side, the widest of their margins. live.js's SAFE_FRAME, from the same registry."""
+    areas = [p.safe_area for p in _ENTRIES if p.id in VERTICAL_PLAYERS]
+    most = {side: max(getattr(a, side) for a in areas) for side in ("top", "bottom", "left", "right")}
+    return most["left"], most["top"], 1080 - most["right"], 1920 - most["bottom"]
 
 
 class UnknownPlatform(ValueError):

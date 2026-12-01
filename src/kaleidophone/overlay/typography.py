@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import functools
 import os
+import unicodedata
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, features
 
@@ -73,10 +74,82 @@ def is_rtl(text: str) -> bool:
     return any(any(lo <= ord(ch) <= hi for lo, hi in _RTL_RANGES) for ch in text)
 
 
+def majority_direction(text: str) -> str:
+    """"rtl" or "ltr", by which script most of the letters are in -- a Persian
+    line with an English word in it reads right to left, an English line with a
+    Persian word left to right. A tie goes to the first letter; digits and
+    punctuation count for neither."""
+    kinds = [unicodedata.bidirectional(ch) for ch in text]
+    strong = ["ltr" if k == "L" else "rtl" for k in kinds if k in ("L", "R", "AL")]
+    rtl = strong.count("rtl")
+    if rtl * 2 == len(strong):
+        return strong[0] if strong else "ltr"
+    return "rtl" if rtl * 2 > len(strong) else "ltr"
+
+
 def shape_direction(text: str, override: bool | None = None) -> str | None:
-    """The `direction=` Pillow should shape with, or None to leave it alone."""
-    rtl = is_rtl(text) if override is None else override
-    return "rtl" if rtl else None
+    """The `direction=` Pillow should shape with, or None for plain left-to-right text.
+
+    "ltr" is said out loud when the text has right-to-left letters: left to
+    itself, raqm takes the direction from the first of them."""
+    rtl = majority_direction(text) == "rtl" if override is None else override
+    if rtl:
+        return "rtl"
+    return "ltr" if is_rtl(text) else None
+
+
+def shaping(text: str, rtl: bool | None = None) -> dict[str, str]:
+    """The keywords Pillow needs to draw or measure `text`; {} for plain left-to-right."""
+    direction = shape_direction(text, rtl)
+    if not direction:
+        return {}
+    require_raqm()
+    # `language` matters: it selects locale-specific shaping rules, and for
+    # Persian it is what gives the correct forms of the Arabic-script
+    # letters Persian uses differently (notably heh and kaf).
+    return {"direction": direction, "language": "fa" if _is_persian(text) else "ar"}
+
+
+def _glyph(font: ImageFont.FreeTypeFont, ch: str) -> tuple:
+    mask = font.getmask(ch)
+    return font.getlength(ch), mask.size, bytes(mask)
+
+
+@functools.lru_cache(maxsize=4096)
+def _has_glyph(role: str, ch: str) -> bool:
+    # A font draws every character it lacks as one "missing" glyph, and U+FFFF is never a character.
+    font = load_font(role, 64)
+    return _glyph(font, ch) != _glyph(font, "\uffff")
+
+
+def missing_glyphs(role: str, text: str) -> int:
+    """How many different characters of `text` the font has no glyph for. Spaces and
+    invisible controls (the zero-width non-joiner among them) need none."""
+    return sum(
+        1
+        for ch in set(text)
+        if unicodedata.category(ch)[0] != "Z"
+        and unicodedata.category(ch) not in ("Cc", "Cf")
+        and not 0xFE00 <= ord(ch) <= 0xFE0F  # variation selectors
+        and not _has_glyph(role, ch)
+    )
+
+
+def drawable_role(role: str, text: str) -> str:
+    """`role` if its font can draw all of `text`, else the Persian role that can.
+    Refuses when neither can: the alternative is a row of empty boxes in the render.
+    The message counts characters and never repeats them."""
+    missing = missing_glyphs(role, text)
+    if not missing:
+        return role
+    fallback = "persian-bold" if role.endswith(("bold", "medium")) else "persian"
+    if not missing_glyphs(fallback, text):
+        return fallback
+    raise ValueError(
+        f"font {role!r} has no glyph for {missing} of this line's characters, and neither does "
+        f"the bundled {fallback!r} -- they would draw as empty boxes. Set the line's font to "
+        f"'path:/absolute/font.ttf' that has them, or take the characters out."
+    )
 
 
 @functools.lru_cache(maxsize=64)
@@ -126,22 +199,13 @@ def draw_text(
     tracking: float = 0.0,
 ) -> None:
     """One line of text, shaped correctly, optionally letter-spaced."""
-    direction = shape_direction(text, rtl)
-    if direction == "rtl":
-        require_raqm()
+    kwargs = shaping(text, rtl)
 
     if tracking:
         _draw_tracked(draw, xy, text, font, fill, anchor=anchor, tracking=tracking)
         return
 
-    kwargs = {"font": font, "fill": fill, "anchor": anchor}
-    if direction:
-        # `language` matters: it selects locale-specific shaping rules, and for
-        # Persian it is what gives the correct forms of the Arabic-script
-        # letters Persian uses differently (notably heh and kaf).
-        kwargs["direction"] = direction
-        kwargs["language"] = "fa" if _is_persian(text) else "ar"
-    draw.text(xy, text, **kwargs)
+    draw.text(xy, text, font=font, fill=fill, anchor=anchor, **kwargs)
 
 
 def _is_persian(text: str) -> bool:

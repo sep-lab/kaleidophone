@@ -998,7 +998,7 @@ cache of 96 frames thrashed under echoes and slits (two decoder starts a frame).
 ## Covers that go to a distributor
 
 ### 96. A cover that doesn't wrap
-*From:* MIKONAMET (a bounce, 2026-10-24) and THE THEORY. *Where:* `src/kaleidophone/cover/matrix.py` (`edge_problems`: every cover drawn from a master that wraps, or has a strip along an edge, carries a warning); the flat-colour pad is *documented only*.
+*From:* MIKONAMET (a bounce, 2026-10-24) and THE THEORY. *Where:* `src/kaleidophone/cover/matrix.py` (`edge_problems`: every cover drawn from a master that wraps, or has a strip along an edge, carries a warning); the flat-colour pad is `flat_border`; the procedural cover (`cover/generate.py`) passes the same check.
 A riso cover whose ink layers were shifted with wrap-around ran 5–9 px of the
 opposite edge along every side, and the distributor refused "uneven borders".
 Shift with clamped or padded edges, and check before upload that opposite edges
@@ -1007,7 +1007,7 @@ when the master's outer band is flat, pad with that colour instead of a dimmed
 blur — the blur's darkening showed a box round a navy cover.
 
 ### 97. One script on the artwork
-*From:* GOLE SANG (a bounce, 2026-10-25). *Where:* *documented only*.
+*From:* GOLE SANG (a bounce, 2026-10-25). *Where:* `cover/matrix.py` (`mixed_script`: a distributor cover whose title is in two scripts carries a warning; the artwork's own lettering is *documented only*).
 The distributor refused "side-by-side translations in your artwork, track or
 release titles": a Persian title above the English one. One script on a
 distributor cover; the bilingual title lives in the captions. The credit is
@@ -1016,7 +1016,7 @@ the cover must be an artist in the metadata. Never upload a preview: send the
 master's path, not a smaller copy.
 
 ### 98. No provenance manifest in delivered media
-*From:* NEMIKHAM KE NABASHI. *Where:* *documented only*.
+*From:* NEMIKHAM KE NABASHI. *Where:* `src/kaleidophone/render/checks.py` (`deliver` refuses a video or cover that carries one).
 A file copied onto the artist's machine by a tool that writes a content
 provenance (C2PA) manifest into media can be labelled "AI info" by the platforms
 that read it — on a film no model drew. Move media as non-media parts (an

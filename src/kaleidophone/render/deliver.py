@@ -139,6 +139,12 @@ lag between them (0 samples, cross-correlated against the master), and the
 
 A sheet whose every cut has endings needs no `silent`.
 
+Flashes. Every delivered video is decoded once more and its flashes counted
+(render/loop.py's flash_findings): more than three in any second is a warning,
+and a Spotify Canvas or Apple motion art with any flash is refused, `check`
+or not. A file carrying a C2PA manifest is refused (render/checks.py).
+--dry-run's script leaves both to `kaleidophone deliver`.
+
 Platforms (issue #57). A cut with `platform: <id>` -- or `platforms: [...]`,
 one file per platform -- is delivered to that platform's published spec
 (render/platforms.py; `kaleidophone platforms` prints it). The picture is
@@ -196,6 +202,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 
 from kaleidophone import __version__
 from kaleidophone.cover import matrix
+from kaleidophone.render import checks
 from kaleidophone.render import platforms as pf
 from kaleidophone.render._ffmpeg_util import (
     BITRATE_RE,
@@ -2124,13 +2131,15 @@ def deliver(
     if covers:
         portrait = paths.src(sheet.covers.portrait) if sheet.covers.portrait else None
         made_covers = matrix.make_covers(
-            covers, paths.src(sheet.covers.master), portrait, paths.out, say, sheet.covers.background or matrix.WHITE
+            covers, paths.src(sheet.covers.master), portrait, paths.out, say, sheet.covers.background or matrix.WHITE,
+            title=sheet.title,
         )
     if sheet.check:
         for result in results:
             _measure_delivered(result)
     for k, output in enumerate(outputs):
         results[k].findings = _delivered_findings(output, results[k], planned[k])
+        results[k].findings += checks.file_findings(results[k].out, results[k].platform, sheet.fps, say)
     manifest = paths.out(manifest_name(sheet))
     document = _manifest(sheet, sheet_path, outputs, planned, covers, results=results, made=made_covers, gain=plan)
     os.makedirs(os.path.dirname(manifest) or ".", exist_ok=True)
