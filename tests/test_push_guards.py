@@ -469,7 +469,8 @@ def test_pre_push_refuses_a_branch_named_after_a_term(repo):
 
 def test_the_hook_blocks_a_real_push_and_lets_a_clean_one_through(repo, tmp_path):
     """End to end: the committed hook, git's own pre-push call, a bare remote."""
-    for rel in (".githooks/pre-push", *(f".github/workflows/scripts/{n}" for n in ("gitrange.py", DENY.name, URLS.name, "check_no_lyrics.py"))):
+    for rel in (".githooks/pre-push", *(f".github/workflows/scripts/{n}" for n in ("gitrange.py", DENY.name, URLS.name, "check_no_lyrics.py")),
+                "src/kaleidophone/text/persian.py"):  # the deny list's normaliser
         dst = repo.path / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / rel, dst)

@@ -143,6 +143,7 @@ kaleidophone auto song.wav ./photos -o out/ --aspect 9:16 --preview-only   # foo
 kaleidophone envelope song.wav -o songpack.json                           # the song, analysed at 100 Hz
 kaleidophone envelope song.wav --midi song.mid --stem vocals=vox.wav -o songpack.json   # ...or from the session
 kaleidophone master-check old.wav new.wav                                 # did the new master move anything?
+kaleidophone lyrics check song.lyrics.txt --audio song.wav                # time lyric lines to the song (docs/LYRICS.md)
 kaleidophone deliver delivery.yaml                                        # one silent render -> every platform, every ending
 kaleidophone platforms                                                    # what each platform wants, with sources
 kaleidophone kit --song song.wav --title "SONG" --lang en,fa --llm ollama:qwen3:8b   # captions, drafted locally

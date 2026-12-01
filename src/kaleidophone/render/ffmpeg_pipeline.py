@@ -15,6 +15,8 @@ import shutil
 import sys
 import tempfile
 
+from PIL import Image
+
 from kaleidophone.assets.curation import VIDEO_EXTS
 from kaleidophone.overlay.card import render_overlay_cards
 from kaleidophone.render import effects as fx
@@ -30,7 +32,42 @@ from kaleidophone.timeline.schema import (
 )
 
 
-def _overlay_graph(overlays: list[OverlayConfig]) -> tuple[str, str]:
+def crop_fading(cards: list[tuple[OverlayConfig, str]]) -> tuple[list[tuple[OverlayConfig, str]], list[tuple[int, int]]]:
+    """(cards, where each goes). A fading card's PNG is cut down to what is drawn on it:
+    it is looped and filtered on every frame it shows, and a full frame of empty alpha
+    made 80 of them four times slower. Even edges, so 4:2:0 chroma lands where it did."""
+    out, positions = [], []
+    for ov, png in cards:
+        x = y = 0
+        if ov.fade:
+            with Image.open(png) as image:
+                box = image.getchannel("A").getbbox()
+                if box:
+                    x, y = max(0, box[0] - 4) // 2 * 2, max(0, box[1] - 4) // 2 * 2
+                    right = min(image.width, (box[2] + 5) // 2 * 2)
+                    bottom = min(image.height, (box[3] + 5) // 2 * 2)
+                    cut = f"{os.path.splitext(png)[0]}.crop.png"
+                    image.crop((x, y, right, bottom)).save(cut)
+                    png = cut
+        out.append((ov, png))
+        positions.append((x, y))
+    return out, positions
+
+
+def overlay_inputs(cards: list[tuple[OverlayConfig, str]], fps: int) -> list[str]:
+    """ffmpeg's inputs for the card PNGs, in `overlay_graph`'s order. A card that
+    fades is looped for as long as it shows -- one still frame cannot fade."""
+    args: list[str] = []
+    for ov, png in cards:
+        if ov.fade:
+            args += ["-loop", "1", "-framerate", str(fps), "-t", f"{ov.at[1] - ov.at[0] + 1 / fps:.3f}"]
+        args += ["-i", png]
+    return args
+
+
+def overlay_graph(
+    overlays: list[OverlayConfig], positions: list[tuple[int, int]] | None = None
+) -> tuple[str, str]:
     """A filter_complex chaining one `overlay` per card, and the label to map.
 
     Each card is a full-frame RGBA PNG composited at 0:0, gated by
@@ -41,15 +78,28 @@ def _overlay_graph(overlays: list[OverlayConfig]) -> tuple[str, str]:
     `t` here is the concatenated video's own timeline, which is the output
     timeline -- so an overlay at 0.25s appears a quarter-second into what you
     watch, whether or not output.window shifted which part of the song that is.
+
+    A card with `fade` fades its own alpha on its own clock, then is shifted to
+    its start; before that the video passes through untouched.
     """
     steps = []
     current = "0:v"
     for i, ov in enumerate(overlays):
         nxt = f"v{i + 1}"
         start, end = ov.at
+        x, y = positions[i] if positions else (0, 0)
+        card, after = f"{i + 1}:v", ""
+        if ov.fade:
+            dur = end - start
+            fade = min(ov.fade, dur / 2)
+            steps.append(
+                f"[{card}]format=rgba,fade=t=in:st=0:d={fade:.3f}:alpha=1,"
+                f"fade=t=out:st={dur - fade:.3f}:d={fade:.3f}:alpha=1,setpts=PTS+{start:.3f}/TB[c{i + 1}]"
+            )
+            card, after = f"c{i + 1}", ":eof_action=pass"
         steps.append(
-            f"[{current}][{i + 1}:v]"
-            f"overlay=0:0:enable='between(t,{start:.3f},{end:.3f})'"
+            f"[{current}][{card}]"
+            f"overlay={x}:{y}:enable='between(t,{start:.3f},{end:.3f})'{after}"
             f"[{nxt}]"
         )
         current = nxt
@@ -173,11 +223,10 @@ def render_silent(
         # each segment. A card that spans a cut would otherwise have to be split
         # across segments and would visibly restart at the boundary.
 
-        overlay_args: list[str] = []
-        for _, png in cards:
-            overlay_args += ["-i", png]
+        cards, positions = crop_fading(cards)
+        overlay_args = overlay_inputs(cards, edl.fps)
         if cards:
-            graph, last = _overlay_graph([ov for ov, _ in cards])
+            graph, last = overlay_graph([ov for ov, _ in cards], positions)
             overlay_args += ["-filter_complex", graph, "-map", f"[{last}]"]
 
         run(

@@ -69,6 +69,10 @@ local/
 *.vtt
 *.ass
 *lyrics*.json
+*lyrics*.txt
+*lyrics*.html
+*lyrics*.yaml
+*lyrics*.yml
 
 # --- Render outputs / caches (derived, rebuildable — never history) ---
 # Same principle as docs/decisions/0001: the render is a cache, not source.

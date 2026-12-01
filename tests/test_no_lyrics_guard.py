@@ -81,7 +81,8 @@ def silent(result) -> bool:
 
 @pytest.mark.parametrize(
     "name",
-    ["song.lrc", "a/b/song.TTML", "x.srt", "x.vtt", "x.ass", "lyrics.json", "my-lyrics-v2.json", "Lyrics.JSON"],
+    ["song.lrc", "a/b/song.TTML", "x.srt", "x.vtt", "x.ass", "lyrics.json", "my-lyrics-v2.json", "Lyrics.JSON",
+     "song.lyrics.txt", "song.lyrics.tap.html", "brief.lyrics.yaml", "Lyrics.yml"],
 )
 def test_a_planted_lyric_file_fails_and_none_of_it_is_printed(repo, name):
     repo.commit({name: LRC})
@@ -150,7 +151,8 @@ def test_the_hook_refuses_the_push_without_a_deny_list(repo, tmp_path):
 def test_gitignore_names_what_the_guard_refuses_and_nothing_tracked_matches():
     block = (ROOT / ".gitignore").read_text(encoding="utf-8").split("# --- Lyric files")[1].split("\n\n")[0]
     patterns = [line for line in block.splitlines() if line.startswith("*")]
-    assert patterns == ["*.lrc", "*.ttml", "*.srt", "*.vtt", "*.ass", "*lyrics*.json"]
+    assert patterns == ["*.lrc", "*.ttml", "*.srt", "*.vtt", "*.ass", "*lyrics*.json", "*lyrics*.txt", "*lyrics*.html",
+                        "*lyrics*.yaml", "*lyrics*.yml"]
     assert all(cnl.is_lyric_file("song" + p[1:].replace("*", "")) for p in patterns)
     tracked = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True)
     if tracked.returncode == 0:

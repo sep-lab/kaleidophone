@@ -407,6 +407,13 @@ class OverlayConfig(BaseModel):
         description="Blurred black copy behind the text. On by default because text "
         "over moving footage vanishes the moment a light frame passes under it.",
     )
+    fade: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=5.0,
+        description="Seconds the card takes to fade in at its start and out at its end; "
+        "0 cuts it on and off. Never more than half the time it shows.",
+    )
 
     @field_validator("at")
     @classmethod

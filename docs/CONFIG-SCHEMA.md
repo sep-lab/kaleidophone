@@ -176,6 +176,10 @@ Fonts ship with the package (`src/kaleidophone/overlay/fonts/`, all SIL OFL) for
 the same reason: a font resolved from a system path renders differently on
 every machine, which breaks the promise that a brief reproduces.
 
+`fade` (seconds, default 0) fades a card in at its start and out at its end,
+never longer than half the time it shows. Lyric cards are written for you by
+`kaleidophone lyrics cards` ([LYRICS.md](LYRICS.md)).
+
 A line wider than the frame prints a warning naming a `size` that would fit —
 cards are drawn blind, so otherwise you find it by watching the finished render.
 

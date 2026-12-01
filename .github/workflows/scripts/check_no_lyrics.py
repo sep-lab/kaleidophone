@@ -11,7 +11,8 @@ WHY
 
 WHAT IT CHECKS
     File names only -- nothing is opened, so nothing in one can reach a log:
-    *.lrc, *.ttml, *.srt, *.vtt, *.ass and *lyrics*.json, in any case.
+    *.lrc, *.ttml, *.srt, *.vtt, *.ass and *lyrics*.{json,txt,html,yaml,yml},
+    in any case -- the last are the names `kaleidophone lyrics` writes.
     With no arguments, every tracked file. With a range, also every file each
     commit in it adds or changes (a file added and removed again is still
     pushed) and the whole tree at its tip. Tests that need such a file write
@@ -40,7 +41,7 @@ from typing import Dict, List, Optional
 import gitrange
 
 # the same names as .gitignore's "Lyric files" block
-LYRIC_RE = re.compile(r"(\.(lrc|ttml|srt|vtt|ass)|lyrics[^/]*\.json)$", re.IGNORECASE)
+LYRIC_RE = re.compile(r"(?:\.(lrc|ttml|srt|vtt|ass)|lyrics[^/]*\.(json|txt|html|ya?ml))$", re.IGNORECASE)
 
 
 def is_lyric_file(path: str) -> bool:
@@ -97,8 +98,8 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     if found:
         for path, where in found.items():
-            kind = LYRIC_RE.search(path).group(1).lower()
-            what = f"a *{kind if kind.startswith('.') else '.json'} lyric file" if gha else path
+            kind = path.rsplit(".", 1)[-1].lower()
+            what = f"a *.{kind} lyric file" if gha else path
             print(f"{err}refused ({where}): {what}")
         print(
             "\n  Lyric text never enters this repository. Keep it in a private/ folder, take\n"

@@ -72,11 +72,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import hmac
+import importlib.util
 import os
 import re
 import sys
 import traceback
-import unicodedata
 from bisect import bisect_right
 from typing import Dict, List, Optional, Tuple
 
@@ -87,17 +87,31 @@ MIN_TERMS = 5  # the artist site's floor in CI: a list this short was probably t
 SHORT = 4  # terms this short only match whole words (the site's rule)
 GITLINK = "160000"
 
-FOLD = {ord("ي"): "ی", ord("ى"): "ی", ord("ك"): "ک"}  # ي ى -> ی, ك -> ک
-FOLD.update({ord(c): None for c in "​‌‍⁠﻿­"})  # ZWSP ZWNJ ZWJ WJ BOM SHY
+_persian = None
+
+
+def normalize(text: str, keep_case: bool = False) -> str:
+    """How text and terms are compared: see persian.search_form()."""
+    global _persian
+    if _persian is None:
+        _persian = _load_normaliser()
+    return _persian.search_form(text, keep_case)
+
+
+def _load_normaliser():
+    """kaleidophone/text/persian.py, by its path: the package's normaliser and
+    this check's are one, and CI runs this script without installing anything.
+    A file that isn't there stops the check (fail closed)."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), *[os.pardir] * 3,
+                        "src", "kaleidophone", "text", "persian.py")
+    spec = importlib.util.spec_from_file_location("kaleidophone_text_persian", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 class ListError(Exception):
     """The list can't be used. Messages name list line numbers, never terms."""
-
-
-def normalize(text: str, keep_case: bool = False) -> str:
-    text = unicodedata.normalize("NFKC", text).translate(FOLD)
-    return text if keep_case else text.casefold()
 
 
 class Term:
