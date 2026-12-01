@@ -15,6 +15,9 @@
 #   2. per-file size ceiling -- because a format nobody thought to blocklist
 #                                will still be big; a blocklist only catches
 #                                what someone already thought of
+#   3. lyric files           -- by name, in check_no_lyrics.py (run from here
+#                                too, so this one command still means "nothing
+#                                private is tracked")
 #
 # USAGE
 #   .github/workflows/scripts/check_no_media.sh [max_file_bytes]
@@ -72,6 +75,9 @@ EOF
     fail=1
   fi
 done < <(git ls-files)
+
+# --- 3. lyric files -----------------------------------------------------
+python3 "$(dirname "$0")/check_no_lyrics.py" || fail=1
 
 if [ "$fail" -eq 0 ]; then
   echo "clean: no media files, nothing over $((MAX_FILE_BYTES / 1024)) KB"

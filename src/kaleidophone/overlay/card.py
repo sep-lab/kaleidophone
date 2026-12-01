@@ -41,9 +41,9 @@ def render_card(overlay: OverlayConfig, w: int, h: int, out_path: str) -> str:
     # grows it symmetrically instead of pushing everything downwards.
     cursor = overlay.y * h - block_height / 2
 
-    for line, size in zip(overlay.lines, sizes):
+    for number, (line, size) in enumerate(zip(overlay.lines, sizes), 1):
         _draw_line(draw, line, x, cursor + size / 2, size, anchor_x, h)
-        _warn_if_wider_than_frame(draw, line, size, w, h, overlay.id)
+        _warn_if_wider_than_frame(draw, line, size, w, h, overlay.id, number)
         cursor += size + (gaps.pop(0) if gaps else 0)
 
     if overlay.shadow:
@@ -67,6 +67,7 @@ def _warn_if_wider_than_frame(
     w: int,
     h: int,
     overlay_id: str,
+    number: int,
 ) -> None:
     font = load_font(line.font, size_px)
     width = draw.textlength(line.text, font=font) + line.tracking * h * max(0, len(line.text) - 1)
@@ -74,7 +75,8 @@ def _warn_if_wider_than_frame(
         return
     suggested = line.size * (w * _SAFE_WIDTH) / width
     print(
-        f"warning: overlay {overlay_id!r} line {line.text[:40]!r} is {width:.0f}px wide "
+        # the line's number, never its words: a lyric card's text stays out of logs
+        f"warning: overlay {overlay_id!r} line {number} is {width:.0f}px wide "
         f"in a {w}px frame -- it will run off the edge. "
         f"Try size: {suggested:.3f} (currently {line.size}), or shorten the line.",
         file=sys.stderr,

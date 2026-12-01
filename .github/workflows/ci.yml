@@ -180,7 +180,7 @@ jobs:
 
   # =========================================================================
   guardrails:
-    name: Guardrails (no media, no private paths or song packs, repo stays small)
+    name: Guardrails (no media, no private paths, song packs or lyrics, repo stays small)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -206,6 +206,9 @@ jobs:
       - name: No real song packs committed
         run: python3 .github/workflows/scripts/check_no_real_songpacks.py
 
+      - name: No lyric files, in the tree or in the commits being pushed
+        run: python3 .github/workflows/scripts/check_no_lyrics.py --github
+
       - name: No Claude Code session URLs in the commits being pushed
         # Only this pull request's commits (or a push's new ones): the three on
         # main from before the rule stay, because history is not rewritten.
@@ -223,6 +226,7 @@ jobs:
             echo "| per-file + repo size ceiling | Catches a format nobody thought to blocklist. History size cannot be undone by a later delete. |"
             echo "| no absolute personal paths | A real CreativeBrief's \`media_dir\`/\`audio_path\` are local paths into someone's actual folders. Pasting one into a doc or issue leaks a username and folder structure. See AGENTS.md. |"
             echo "| no real song packs | A song pack is the song measured 100 times a second. One made from an unreleased master is as private as the master, and at ~1.6 MB for four minutes it passes the size ceiling. Pieces ship synthetic twins instead. See docs/decisions/0007. |"
+            echo "| no lyric files | Lyric text never enters the repository. A lyric file is small plain text, so the media and size checks pass it. Only names are read, and a public log doesn't print them. |"
             echo "| no session URLs | A \`Claude-Session:\` trailer points a public commit at a private working session. Only the commits being pushed are read. |"
           } >> "$GITHUB_STEP_SUMMARY"
 

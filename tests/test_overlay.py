@@ -183,6 +183,7 @@ def test_a_line_wider_than_the_frame_warns_with_a_size_that_would_fit(tmp_path, 
     )
     err = capsys.readouterr().err
     assert "run off the edge" in err and "Try size:" in err
+    assert "line 1 is" in err and "xxxx" not in err, "the line's number, never its words"
 
 
 def test_a_line_that_fits_warns_about_nothing(tmp_path, capsys):

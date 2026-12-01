@@ -33,6 +33,7 @@ import yaml
 
 from kaleidophone.render import _ffmpeg_util as fu
 from kaleidophone.render import deliver as dv
+from kaleidophone.render import loop
 
 LOUDNORM_LOG = """\
 Input #0, wav, from 'Song.wav':
@@ -221,6 +222,7 @@ def fake(monkeypatch):
     monkeypatch.setattr(dv, "require_ffmpeg", lambda: "/fake/ffmpeg")
     monkeypatch.setattr(dv, "run", ff.run)
     monkeypatch.setattr(dv, "run_measure", ff.run_measure)
+    monkeypatch.setattr(loop, "decode_grey", lambda path, size=None: np.full((2, 4, 4), 90, np.uint8))
     monkeypatch.setattr(dv, "filter_options", lambda ffmpeg, name: frozenset({"limit", "latency"}))
     monkeypatch.setattr(dv, "decode_f32le", lambda *a, **k: b"")  # edges: silence
     monkeypatch.setattr(dv, "probe_duration", lambda path: 300.0)

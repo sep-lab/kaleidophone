@@ -69,6 +69,9 @@ A section's `effects` list is where a *moment* becomes visible: `strobe`
 and `freeze_on_peak` only actually fire on cuts that contain a detected
 onset/energy-jump (see `timeline/compose.py`'s `_effects_for_cut`) — listing
 them doesn't mean "always on," it means "on when the song does something."
+Flashing is limited for the people who can't watch it: at most three a second
+(WCAG 2.3.1), and `deliver` counts every file's flashes and refuses a Spotify
+Canvas or Apple motion art that has any.
 `kaleidoscope` is deliberately rarer (every 7th cut in the reference
 section that uses it) — a texture that reads as *a* moment loses its charge
 if every cut has it.
@@ -80,7 +83,7 @@ if every cut has it.
 | `grain`, `vignette`, `halation` | analog, filmic, a constant texture | almost every section — this is the baseline "vintage" look, not a special occasion |
 | `scanlines` | CRT/broadcast, slightly degraded | CITY-style noir sections, archive-footage feelings |
 | `zoom_breathe` | slow, alive, non-static | a `static`/held section that shouldn't feel frozen |
-| `strobe` | a hit landing | onset-timed accents in a loud section — see above, it's conditional |
+| `strobe` | a hit landing | onset-timed accents in a loud section — see above, it's conditional. One flash at the start of the cut, so it sits on the beat, and never more than three a second (`render/effects.py`) |
 | `invert_flash` | a hard break | the exact cut where a station/section changes |
 | `freeze_on_peak` | a beat held | the strongest single moment in a section — "hero freezes" |
 | `kaleidoscope` | psychedelic, disorienting | rare, structural punctuation, not a texture |

@@ -32,7 +32,10 @@ its own steps without help.
 from __future__ import annotations
 
 import json
+import math
+import os
 import shutil
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 
 import numpy as np
@@ -45,6 +48,10 @@ MEASURE_SIZE = (144, 256)
 FLASH_LIMIT = 25.0  # mean-luma jump between two frames, 0-255
 SEAM_P = 90  # the seam may be as big as this percentile of the file's own steps...
 SEAM_MEDIAN_K = 1.5  # ...or this many medians, whichever is larger
+MAX_FLASH_HZ = 3  # flashes allowed in any one second (WCAG 2.3.1)
+# Where any flash at all is refused: Spotify asks for no "intense flashing" in a Canvas,
+# Apple for no "frenetic flashing" in motion art -- and both play on a loop.
+NO_FLASH_PLATFORMS = ("spotify-canvas", "apple-music-motion-square", "apple-music-motion-tall")
 
 
 @dataclass
@@ -100,6 +107,70 @@ def loop_report(frames: np.ndarray, *, hard_cut: bool = False) -> LoopReport:
         flash_ok=float(jumps.max()) < FLASH_LIMIT,
         mean_luma=round(float(luma.mean()), 1),
     )
+
+
+def flash_rate(luma: np.ndarray, fps: float, *, loops: bool = False) -> int:
+    """The most flashes in any one second of a file, from its mean brightness per frame.
+
+    A flash is a pair of opposing changes of FLASH_LIMIT or more (a rise and the fall
+    back, however many frames each takes); one hard cut to a brighter shot is not one.
+    `loops` counts across the seam too. Whole-frame means: a flash confined to part of
+    the picture measures smaller than it looks."""
+    values = [float(v) for v in luma]
+    window = max(1, math.ceil(fps - 1e-6))
+    if loops and values:
+        values += (values * (window // len(values) + 1))[:window]
+    changes, direction = [], 0
+    low = high = values[0] if values else 0.0
+    for i, v in enumerate(values):
+        if direction <= 0 and v - low >= FLASH_LIMIT:
+            changes.append(i)
+            direction, high = 1, v
+        elif direction >= 0 and high - v >= FLASH_LIMIT:
+            changes.append(i)
+            direction, low = -1, v
+        else:
+            low, high = min(low, v), max(high, v)
+    most = first = 0
+    for last, at in enumerate(changes):
+        while at - changes[first] >= window:
+            first += 1
+        most = max(most, last - first + 1)
+    return most // 2
+
+
+def flash_findings(
+    path: str, platform: str | None, fps: float, say: Callable[[str], None] | None = None
+) -> list[platforms.Finding]:
+    """A delivered file's flashes, measured and held to where it goes: `say` gets the
+    report line; a finding comes back only for a problem. On NO_FLASH_PLATFORMS a
+    brightness jump of FLASH_LIMIT or more, or more than MAX_FLASH_HZ flashes in a
+    second, is refused -- and so is a file that can't be measured. Elsewhere only
+    the rate is held, with a warning."""
+    name = os.path.basename(path)
+    strict = platform in NO_FLASH_PLATFORMS
+    level, who = ("refuse" if strict else "warn"), platform or "any"
+    try:
+        luma = decode_grey(path, size=(36, 64)).mean(axis=(1, 2))
+        if len(luma) == 0:
+            raise RuntimeError("no frames were decoded")
+    except (OSError, RuntimeError, ValueError) as exc:
+        why = (str(exc).strip().splitlines() or ["unknown error"])[-1]
+        return [platforms.Finding(level, who, "flash", f"its flashes could not be measured ({why})")]
+    around = np.concatenate([luma[-1:], luma]) if strict else luma  # those two loop: the seam is a jump too
+    jump = float(np.abs(np.diff(around)).max()) if len(around) > 1 else 0.0
+    rate = flash_rate(luma, fps, loops=strict)
+    if say:
+        say(
+            f"flash: {name}: at most {rate} in any second (limit {MAX_FLASH_HZ} Hz), "
+            f"biggest brightness jump {jump:.0f}/255"
+        )
+    problems = []
+    if rate > MAX_FLASH_HZ:
+        problems.append(f"{rate} flashes in one second, over the {MAX_FLASH_HZ} a second that is safe to watch")
+    if strict and jump >= FLASH_LIMIT:
+        problems.append(f"a brightness jump of {jump:.0f}/255 between two frames: no flashing (limit {FLASH_LIMIT:g})")
+    return [platforms.Finding(level, who, "flash", p) for p in problems]
 
 
 def crossfade_loop(frames: list[np.ndarray], overlap: int) -> list[np.ndarray]:

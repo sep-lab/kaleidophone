@@ -16,7 +16,16 @@ graph, so a new effect is one function, not a rewrite.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 from kaleidophone.timeline.schema import StationConfig
+
+# Photosensitivity: no more than three flashes in any one second (WCAG 2.3.1).
+# A strobe flashes at a cut's start -- which compose() puts on a beat -- and
+# only if the last flash is at least this long ago.
+MAX_FLASH_HZ = 3.0
+FLASH_SECONDS = 0.12  # how long one pulse takes to fall back to the picture
+FLASH_BRIGHTNESS = 0.35  # eq's -1..1 brightness, added at the pulse's first frame
 
 
 def color_grade(station: StationConfig) -> str:
@@ -57,10 +66,28 @@ def _hex_to_unit(hex_color: str) -> tuple[float, float, float]:
     return r, g, b
 
 
-def strobe(rate_hz: float = 8.0) -> str:
-    """Brightness pulse at roughly `rate_hz` flashes/sec. No frames are
-    dropped or added, so segment duration and audio sync stay exact."""
-    return f"eq=eval=frame:brightness='0.35*sin(2*PI*t*{rate_hz})':contrast=1.1"
+def strobe(duration: float = 1.0) -> str:
+    """One flash at the start of the cut, decaying back to the picture -- locked
+    to the beat, because the cut is. Which strobed cuts flash is strobe_cuts()'s
+    decision. No frames are dropped or added, so segment duration and audio sync
+    stay exact."""
+    fall = min(FLASH_SECONDS, duration / 2) if duration > 0 else FLASH_SECONDS
+    return f"eq=eval=frame:brightness='{FLASH_BRIGHTNESS}*max(0,1-t/{fall:.3f})':contrast=1.1"
+
+
+def strobe_cuts(cuts: Iterable) -> set[int]:
+    """The indices of the strobed cuts that may flash: never two flashes closer
+    than 1 / MAX_FLASH_HZ, across the whole timeline. On a fast song the beats
+    in between are skipped, so the flash stays on the beat."""
+    flashing: set[int] = set()
+    last = None
+    for cut in cuts:
+        if "strobe" not in cut.effects:
+            continue
+        if last is None or cut.start - last >= 1 / MAX_FLASH_HZ - 1e-6:
+            flashing.add(cut.index)
+            last = cut.start
+    return flashing
 
 
 def invert_flash() -> str:
@@ -114,7 +141,7 @@ def halation() -> str:
 
 
 LINEAR_EFFECT_BUILDERS = {
-    "strobe": lambda **kw: strobe(),
+    "strobe": lambda **kw: strobe(kw["duration"]) if kw.get("flash", True) else "",
     "invert_flash": lambda **kw: invert_flash(),
     "freeze_on_peak": lambda **kw: freeze_on_peak(),
     "grain": lambda **kw: "noise=alls=20:allf=t",

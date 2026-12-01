@@ -139,6 +139,11 @@ lag between them (0 samples, cross-correlated against the master), and the
 
 A sheet whose every cut has endings needs no `silent`.
 
+Flashes. Every delivered video is decoded once more and its flashes counted
+(render/loop.py's flash_findings): more than three in any second is a warning,
+and a Spotify Canvas or Apple motion art with any flash is refused, `check`
+or not. --dry-run's script leaves that to `kaleidophone deliver`.
+
 Platforms (issue #57). A cut with `platform: <id>` -- or `platforms: [...]`,
 one file per platform -- is delivered to that platform's published spec
 (render/platforms.py; `kaleidophone platforms` prints it). The picture is
@@ -196,6 +201,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 
 from kaleidophone import __version__
 from kaleidophone.cover import matrix
+from kaleidophone.render import loop
 from kaleidophone.render import platforms as pf
 from kaleidophone.render._ffmpeg_util import (
     BITRATE_RE,
@@ -2131,6 +2137,7 @@ def deliver(
             _measure_delivered(result)
     for k, output in enumerate(outputs):
         results[k].findings = _delivered_findings(output, results[k], planned[k])
+        results[k].findings += loop.flash_findings(results[k].out, results[k].platform, sheet.fps, say)
     manifest = paths.out(manifest_name(sheet))
     document = _manifest(sheet, sheet_path, outputs, planned, covers, results=results, made=made_covers, gain=plan)
     os.makedirs(os.path.dirname(manifest) or ".", exist_ok=True)

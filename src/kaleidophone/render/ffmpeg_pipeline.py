@@ -153,10 +153,11 @@ def render_silent(
 
     with _WorkDirectory(work_dir, keep_work_dir) as tmp:
         segment_paths = []
+        flashing = fx.strobe_cuts(edl.cuts)
         for cut in edl.cuts:
             station = stations[cut.station]
             seg_path = os.path.join(tmp, f"seg_{cut.index:05d}.mp4")
-            _render_segment(ffmpeg, cut, station, w, h, edl.fps, seg_path, enc)
+            _render_segment(ffmpeg, cut, station, w, h, edl.fps, seg_path, enc, flash=cut.index in flashing)
             segment_paths.append(seg_path)
 
         concat_list = os.path.join(tmp, "concat.txt")
@@ -325,6 +326,8 @@ def _render_segment(
     fps: int,
     out_path: str,
     enc: EncodeConfig | None = None,
+    *,
+    flash: bool = True,
 ) -> None:
     enc = enc or EncodeConfig()
     duration = cut.duration
@@ -333,13 +336,15 @@ def _render_segment(
     framing = cut.framing or FramingConfig()
     linear_chain = [_framing_filter(framing, w, h, fps), fx.color_grade(station)]
     graph_effects = [e for e in cut.effects if e in fx.GRAPH_EFFECT_BUILDERS]
-    for effect in cut.effects:
+    # The strobe goes last: freeze_on_peak after it would hold the pulse's
+    # brightest frame for the whole cut instead of letting it fall.
+    for effect in sorted(cut.effects, key=lambda e: e == "strobe"):
         if effect in fx.GRAPH_EFFECT_BUILDERS:
             continue
         builder = fx.LINEAR_EFFECT_BUILDERS.get(effect)
         if builder is None:
             continue
-        built = builder(fps=fps, w=w, h=h, duration=duration)
+        built = builder(fps=fps, w=w, h=h, duration=duration, flash=flash)
         if built:
             linear_chain.append(built)
 

@@ -59,6 +59,17 @@ local/
 # bypassed: .github/workflows/scripts/check_no_real_songpacks.py.
 *songpack*.json
 
+# --- Lyric files: the words never enter the repository ---
+# Small plain text, so nothing above catches one. CI and the pre-push hook refuse
+# the same names even if this is bypassed:
+# .github/workflows/scripts/check_no_lyrics.py.
+*.lrc
+*.ttml
+*.srt
+*.vtt
+*.ass
+*lyrics*.json
+
 # --- Render outputs / caches (derived, rebuildable — never history) ---
 # Same principle as docs/decisions/0001: the render is a cache, not source.
 renders/
