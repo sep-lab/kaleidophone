@@ -87,7 +87,9 @@ overlays:                       # optional -- timed text cards burned into the r
         color: "#eeeeea"
         opacity: 1.0
         tracking: 0.0           # letter-spacing, fraction of frame height
-        rtl: null               # leave unset -- direction is detected from the script
+        dir: null               # rtl | ltr -- leave unset: the script most letters are in.
+                                 # A font that can't draw the line is swapped for `persian`,
+                                 # or the render is refused
 
 promo:                          # optional -- omit to skip promo-pack generation content that needs it
   handles: ["@collaborator1", "@collaborator2"]   # scrub before committing any brief, see AGENTS.md

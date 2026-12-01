@@ -357,10 +357,14 @@ class OverlayLine(BaseModel):
         "tracking parameter, so this is drawn glyph by glyph -- which is why it "
         "cannot be combined with right-to-left text.",
     )
+    dir: Literal["rtl", "ltr"] | None = Field(
+        default=None,
+        description="The line's direction. Leave unset: it follows the script most of the "
+        "line's letters are in.",
+    )
     rtl: bool | None = Field(
         default=None,
-        description="Leave unset: direction is detected from the text's own script. "
-        "Set it only to override that detection.",
+        description="The older spelling of `dir` (true: rtl). `dir` wins when both are set.",
     )
 
     @field_validator("color")

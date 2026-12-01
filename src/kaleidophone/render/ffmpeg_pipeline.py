@@ -152,6 +152,10 @@ def render_silent(
     w, h = edl.resolution
 
     with _WorkDirectory(work_dir, keep_work_dir) as tmp:
+        # Overlay cards are rendered once, at the output resolution, before any
+        # segment: a line no font can draw is refused before the expensive part.
+        cards = render_overlay_cards(brief.overlays, w, h, tmp) if brief.overlays else []
+
         segment_paths = []
         flashing = fx.strobe_cuts(edl.cuts)
         for cut in edl.cuts:
@@ -165,11 +169,9 @@ def render_silent(
             for p in segment_paths:
                 fh.write(f"file {_concat_quote(os.path.abspath(p))}\n")
 
-        # Overlay cards are rendered once, at the output resolution, and
-        # composited in this single finishing pass -- not baked into each
-        # segment. A card that spans a cut would otherwise have to be split
+        # Cards are composited in this single finishing pass -- not baked into
+        # each segment. A card that spans a cut would otherwise have to be split
         # across segments and would visibly restart at the boundary.
-        cards = render_overlay_cards(brief.overlays, w, h, tmp) if brief.overlays else []
 
         overlay_args: list[str] = []
         for _, png in cards:
