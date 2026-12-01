@@ -125,7 +125,6 @@ stations:
     media_dir: "{photos}"
     saturation: 0.7
     contrast: 0.8
-    grain: 0.1
     vignette: 0.3
     duotone: ["#07070d", "#3c4a6e"]
 sections:
@@ -134,7 +133,7 @@ sections:
     end: {length}
     station: night
     cut_density: every_2_bars
-    effects: [grain, vignette]
+    effects: [vignette]  # no grain: it made a 24 s reel hundreds of MB
 output:
   aspect: "9:16"
   fps: 24
