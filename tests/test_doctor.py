@@ -205,6 +205,16 @@ def test_an_m1_under_rosetta_says_every_tool_is_translated(tmp_path):
     assert report.status == "warn" and report.exit_code == 0
 
 
+def test_an_x86_64_python_on_arm64_is_translated_even_when_the_sysctl_is_refused(tmp_path):
+    # A sandbox can refuse sysctl.proc_translated while hw.optional.arm64 still reads.
+    host = FakeHost()
+    del host._sysctls["sysctl.proc_translated"]
+    report = run(host, tmp_path)
+    check = by_id(report)["python"]
+    assert check.status == "warn" and "x86_64 translated by Rosetta 2" in check.summary
+    assert report.toolchain["python"]["translated"] is True
+
+
 def test_the_same_m1_native_is_all_ok(tmp_path):
     report = run(native_host(), tmp_path)
     checks = by_id(report)

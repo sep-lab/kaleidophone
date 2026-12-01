@@ -2,7 +2,7 @@
 // render.mjs -- deterministic, SILENT render of a piece, driven by a song pack.
 //
 //   node tools/render.mjs <piece> --song pack.json --t0 0 --dur 72.25 --out reel_silent.mp4
-//        [--fps 24] [--out-fps 24] [--w 1080] [--h 1920] [--workers 2] [--crf 18] [--q 0.92]
+//        [--fps 24] [--out-fps 24] [--w 1080] [--h 1920] [--workers n] [--crf 18] [--q 0.92]
 //        [--keys 0,630,1014]       force keyframes at these frames of the window (for -c:v copy cuts later)
 //        [--key-times 26.25,42.25] the same as song times, in seconds (what `kaleidophone deliver` prints)
 //        [--card]                  the piece's signature card over the first frames (pieces that have one)
@@ -14,11 +14,16 @@
 //        [--html file.html]        render this HTML instead of building the piece now (golden-frame checks)
 //        [--png-frames 60,450]     also save these window frames as lossless PNGs next to the output (QA)
 //        [--allow-page-errors]     keep going when the page throws or asks for anything but a local file
-//        [--profile]               time every frame -- draw, capture, the wait for the encoder -- into the sidecar
+//        [--profile]               time every frame -- draw, raster, capture, the wait for the encoder -- and
+//                                  the encoder's CPU time into the sidecar
+//
+// --workers defaults to piece.json's "render": {"workers"} (else 2), never to a count taken from this
+// machine's cores or load: each worker's part is its own encode, so a lossy render depends on it.
+// ffmpeg is KALEIDOPHONE_FFMPEG, else the first on PATH (native arm64 preferred on a Mac).
 //
 // Writes <out> and <out>.json: what was rendered and how -- piece, t0 asked for and snapped, the
 // frames and keyframes (as frames and as seconds), size, workers, the tool, Chromium and ffmpeg
-// versions, and the song pack's file name (never a path). The audio is never touched here. Mux it
+// versions (and ffmpeg's path and architecture), and the song pack's file name (never a path). The audio is never touched here. Mux it
 // afterwards where the WAV lives (the device), from the sidecar's silent_start: see
 // `kaleidophone deliver` and docs/TECHNIQUES.md, "silent render, mux on the device".
 //
@@ -53,6 +58,7 @@ import {
   launch, openPiece, assertPageOk, buildForRun, requireFfmpeg, requireFfprobe, ffmpegSink, dataUrlToBuffer,
   RENDER_COLOR, COLOR_TAGS, colorProblems, hasFfprobe, BROWSERS, browserKind, rendererString,
   keyTimesToFrames, toolVersion, pieceVariants, resolveVariant, withVariant, planRender, concatList,
+  ffmpegPath, ffmpegRecord, pinnedWorkers,
   probeVideo, probeConcat, streamDifference, timelineProblems, variantsManifest,
 } from './lib/common.mjs';
 
@@ -68,7 +74,7 @@ const SPEC = {
     'out-fps': { type: 'number', help: 'deliver at another rate: ffmpeg repeats frames (re-encodes once)' },
     w: { type: 'int', arg: 'px', help: 'width (default: piece.json, else 1080; even)' },
     h: { type: 'int', arg: 'px', help: 'height (default: piece.json, else 1920; even)' },
-    workers: { type: 'int', arg: 'n', help: 'browser pages in parallel (default 2; never more than frames; stateful pieces: 1)' },
+    workers: { type: 'int', arg: 'n', help: 'browser pages in parallel (default: piece.json render.workers, else 2; never more than frames; stateful pieces: 1)' },
     crf: { type: 'number', help: 'x264 quality (default: piece.json, else 18)' },
     tune: { type: 'string', choices: ['animation', 'film', 'grain', 'stillimage', 'psnr', 'ssim', 'fastdecode', 'zerolatency'], help: 'x264 tune (default: piece.json, else animation)' },
     q: { type: 'number', help: 'JPEG quality of the captured frames, 0-1 (default 0.92)' },
@@ -86,7 +92,7 @@ const SPEC = {
     html: { type: 'string', arg: 'file.html', help: 'render this HTML instead of building the piece now' },
     'png-frames': { type: 'ints', arg: 'n,n,...', help: 'also save these window frames as lossless PNGs (QA)' },
     'allow-page-errors': { type: 'bool', help: 'keep rendering when the page throws or requests anything but a local file' },
-    profile: { type: 'bool', help: 'time every frame (draw, capture, the wait for the encoder, in ms) into the sidecar\'s "profile"' },
+    profile: { type: 'bool', help: 'time every frame (draw, raster, capture, the wait for the encoder, in ms) and the encoder\'s CPU into the sidecar\'s "profile"' },
     photo: { type: 'string', arg: 'scan.jpg', help: 'a photo piece: the scan to build it with (default: its synthetic negative)' },
     browser: { type: 'string', choices: BROWSERS, help: 'a WebGL piece: gpu (new headless, ANGLE/Metal on a Mac), cpu (SwiftShader) or auto (gpu on macOS; default)' },
   },
@@ -135,8 +141,10 @@ await main(async () => {
   const { choice, given } = resolveVariant(id, variants, A.variant || []);
   need(endings === null || !Object.hasOwn(given, endings), `--endings ${endings} renders every option of ${endings}: leave ${endings} out of --variant`);
   need(endings === null || outFps === fps, '--endings needs the render and output frame rates to match: its files are joined by stream copy, and a frame-rate change re-encodes');
-  const requested = A.workers ?? 2;
-  need(requested >= 1, `--workers must be at least 1 (got ${requested})`);
+  need(A.workers === undefined || A.workers >= 1, `--workers must be at least 1 (got ${A.workers})`);
+  const pinned = pinnedWorkers(piece);
+  const requested = A.workers ?? pinned.workers;
+  const workersFrom = A.workers === undefined ? pinned.from : '--workers';
   const keysGiven = (A.keys || []).length || (A['key-times'] || []).length;
   need(!keysGiven || outFps === fps, '--keys / --key-times need the render and output frame rates to match (a frame-rate change re-encodes)');
   for (const k of A.keys || []) need(k >= 0 && k < N, `--keys ${k} is outside the window's frames 0..${N - 1}`);
@@ -205,6 +213,7 @@ await main(async () => {
   const probes = new Map(); // part -> sha256 of the lossless frame just before the join (--endings)
   // --profile: part -> [frame, draw ms, capture ms, sink wait ms] for every frame written (benchmarks/ reads it)
   const timings = new Map();
+  const encoderCpu = new Map(); // part -> what ffmpeg said it used, per encode (--profile)
   const r3 = x => +x.toFixed(3);
 
   // A page drawing the frames of part p, with p's choice. A driver of its own for every page: a
@@ -262,18 +271,28 @@ await main(async () => {
     for (const k of run.encodes) {
       const e = p.encodes[k];
       // forced keyframes are in frame numbers of the whole window; each encode counts from its own 0
-      const sink = ffmpegSink(encodeFile(p, e), { fps, crf, tune, keyframes: e.keys });
+      const sink = ffmpegSink(encodeFile(p, e), { fps, crf, tune, keyframes: e.keys, benchmark: !!A.profile });
       sinks.push(sink);
       for (let i = e.a; i < e.b && !failed; i++) {
         const start = performance.now();
         await draw(i);
         const drawn = performance.now();
+        // --profile: draw calls are deferred, so make the browser rasterise the frame before it is
+        // captured, and time that apart (one pixel read back through a canvas of its own)
+        if (A.profile) {
+          await page.evaluate(sel => {
+            const probe = window.__kpRaster || (window.__kpRaster = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true }));
+            probe.drawImage(document.querySelector(sel), 0, 0, 1, 1, 0, 0, 1, 1);
+            probe.getImageData(0, 0, 1, 1);
+          }, d.canvasSelector);
+        }
+        const rastered = performance.now();
         const jpg = dataUrlToBuffer(await page.evaluate(([sel, qq]) => document.querySelector(sel).toDataURL('image/jpeg', qq), [d.canvasSelector, q]));
         const captured = performance.now();
         await sink.write(jpg);
         if (A.profile) {
           if (!timings.has(p.name)) timings.set(p.name, []);
-          timings.get(p.name).push([i, r3(drawn - start), r3(captured - drawn), r3(performance.now() - captured)]);
+          timings.get(p.name).push([i, r3(drawn - start), r3(rastered - drawn), r3(captured - rastered), r3(performance.now() - captured)]);
         }
         if (pngFrames.has(i) || i === run.probe) {
           const buf = await png();
@@ -286,6 +305,11 @@ await main(async () => {
         if (++done % 120 === 0) { const el = (Date.now() - T) / 1000; console.log(`${done}/${total} frames  ${(done / el).toFixed(1)} fps  eta ${((total - done) / (done / el)).toFixed(0)}s`); }
       }
       await sink.end();
+      if (A.profile) {
+        const used = sink.cpu();
+        if (!encoderCpu.has(p.name)) encoderCpu.set(p.name, []);
+        encoderCpu.get(p.name).push(used && { ...used, frames: e.b - e.a });
+      }
     }
     await page.close();
   }
@@ -309,7 +333,7 @@ await main(async () => {
     const list = path.join(tmp, p.name ? `${p.name}.list.txt` : 'list.txt');
     fs.writeFileSync(list, concatList(p.encodes.map(e => encodeFile(p, e))));
     const joined = path.join(tmp, (p.name ? `${p.name}.joined` : 'joined') + ext);
-    const ff = spawnSync('ffmpeg', ['-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', list, ...reencode, '-movflags', '+faststart+write_colr', joined], { encoding: 'utf8' });
+    const ff = spawnSync(ffmpegPath(), ['-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', list, ...reencode, '-movflags', '+faststart+write_colr', joined], { encoding: 'utf8' });
     if (ff.error || ff.status !== 0) throw new RunError(`ffmpeg could not join the parts${p.name ? ` of ${p.name}` : ''}: ${firstLine((ff.stderr || '').trim().split('\n').pop() || (ff.error && ff.error.message))}`);
     joinedOf[p.name] = joined;
     // the colour it says it is in (RENDER_COLOR), checked on the joined file where ffprobe is here
@@ -320,7 +344,7 @@ await main(async () => {
   }
 
   const encode = { codec: 'libx264', crf, tune, preset: 'medium', pix_fmt: 'yuv420p', color: { ...RENDER_COLOR, icc: 'dropped' }, capture: `jpeg q${q}` };
-  const tools = { 'kaleidophone-canvas': toolVersion(), chromium, ffmpeg: ffmpegVersion, node: process.version, ...(webgl ? { browser: kind, webgl } : {}) };
+  const tools = { 'kaleidophone-canvas': toolVersion(), chromium, ffmpeg: ffmpegVersion, ...ffmpegRecord(), node: process.version, node_arch: process.arch, ...(webgl ? { browser: kind, webgl } : {}) };
   const sidecar = p => ({
     kaleidophone: 'canvas-render/1',
     piece: id,
@@ -338,6 +362,8 @@ await main(async () => {
     keys: p.keys.map(k => ({ frame: k, file_frame: k - p.from, t: r6((k - p.from) / fps), song_t: r6(t0 + k / fps) })),
     size: { w, h },
     workers: plan.runs.filter(r => plan.parts[r.part] === p).length,
+    // the count asked for and where it came from (a lossy encode depends on it): piece.json, --workers or the default
+    workers_setting: { n: requested, from: workersFrom },
     stateful: !!drv.stateful,
     warmup: drv.stateful ? (drv.warmup || 0) : null,
     mode: opts.mode, card: opts.card, flags, seed: opts.seed ?? null,
@@ -362,7 +388,11 @@ await main(async () => {
       const xs = rows.map(r => r[k]).sort((a, b) => a - b), at = f => xs[Math.min(xs.length - 1, Math.floor(f * xs.length))];
       return xs.length ? { mean: r3(xs.reduce((a, b) => a + b, 0) / xs.length), p50: at(0.5), p95: at(0.95), max: xs[xs.length - 1] } : null;
     };
-    return { unit: 'ms', columns: ['frame', 'draw', 'capture', 'sink_wait'], frames: rows.length, summary: { draw: spread(1), capture: spread(2), sink_wait: spread(3) }, rows };
+    // the encoder's CPU time, summed over this file's encodes (null if any ffmpeg didn't report it)
+    const used = encoderCpu.get(p.name) || [], all = used.length && used.every(Boolean);
+    const sum = k => used.reduce((a, u) => a + u[k], 0);
+    const ffmpeg = all ? { user_s: r3(sum('user_s')), sys_s: r3(sum('sys_s')), cpu_ms_per_frame: r3((sum('user_s') + sum('sys_s')) * 1000 / sum('frames')) } : null;
+    return { unit: 'ms', columns: ['frame', 'draw', 'raster', 'capture', 'sink_wait'], frames: rows.length, summary: { draw: spread(1), raster: spread(2), capture: spread(3), sink_wait: spread(4) }, ffmpeg, rows };
   };
 
   if (!endings) {

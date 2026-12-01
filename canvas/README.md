@@ -223,7 +223,7 @@ lives:
 
 ```bash
 node tools/render.mjs same-as-you --song private/songpack.json --t0 0 --dur 138.5 \
-     --key-times 0,26.25,42.25,56.25,72.25,80.25,96.25 --workers 2 --out full_silent.mp4
+     --key-times 0,26.25,42.25,56.25,72.25,80.25,96.25 --out full_silent.mp4
 kaleidophone deliver delivery.yaml          # stream-copied cuts, audio muxed, AAC true-peak guard, a report
 kaleidophone deliver delivery.yaml --dry-run > mux.sh    # or: the same thing as a script for another machine
 ```
@@ -475,6 +475,24 @@ still says `// ---- lib/core.js`, so a pinned build is byte for byte the one its
 folder is written once and never edited (`contract.test.mjs` holds each file's sha256). `build.mjs`
 refuses a version that isn't there, a lib file the version doesn't have, and a `libVersion` without a
 `"lib"`. The pieces released in 0.4.0 carry their own code and list no lib.
+
+### Workers and ffmpeg
+
+`render.mjs` draws with `"render": {"workers": n}` browser pages, pinned in `piece.json` (2 without
+one; `--workers` overrides it for a run). The count is never taken from the machine's cores or load:
+each worker's part is its own encode, so a lossy render depends on it. The sidecar's `workers_setting`
+says which count was asked for and where it came from. AUTUMN LEAF pins 6, what its release was
+rendered with (cited, [its case study](../docs/case-studies/autumn-leaf.md)); the others pin the old
+default, and no knee has been measured yet.
+
+The frames are encoded by `KALEIDOPHONE_FFMPEG` if it is set, else the first `ffmpeg` on PATH. On a
+Mac where that one is x86_64-only and a native arm64 one is further down PATH, the native one is used.
+The sidecar records it: `tools.ffmpeg`, `ffmpeg_path`, `ffmpeg_arch` (and `node_arch`). `ffprobe` is
+still PATH's.
+
+The sink decodes the captures with `-idct simple`, so a lossless render's frames match on the Intel and
+the native build (measured, [docs/BENCHMARKS.md](../docs/BENCHMARKS.md#the-canvas-sink)). A lossy
+encode still differs between ffmpeg builds: don't mix them within one release.
 
 ### Worker identity
 

@@ -63,12 +63,14 @@ Write the delivery sheet first (`/kaleidophone:deliver`): the header of
 needs, in seconds; `--keys` takes them as frame numbers (seconds × fps).
 
 ```
-node tools/render.mjs <id> --song private/songpack.json --t0 0 --dur <length> --keys <frames> --workers 2 --out private/full_silent.mp4
+node tools/render.mjs <id> --song private/songpack.json --t0 0 --dur <length> --keys <frames> --out private/full_silent.mp4
 node tools/still.mjs <id> --song private/songpack.json --cover all --size 3000 --out private/covers
 ```
 
 Silent, from song time 0. The audio goes on where the master lives, in
-`/kaleidophone:deliver`.
+`/kaleidophone:deliver`. The worker count is the piece's `render.workers`
+(`piece.json`): change it there, never to suit what the machine is doing,
+because a lossy render depends on it.
 
 ## 6. Hand it over
 

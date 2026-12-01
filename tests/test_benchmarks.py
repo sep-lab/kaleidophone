@@ -34,6 +34,7 @@ def _load(name: str):
 run = _load("run")
 suites = _load("suites")
 fixtures = _load("fixtures")
+tokens = _load("tokens")
 
 TOOLCHAIN = {
     "host": {"arch": "arm64", "cpu": "Apple M1 Pro", "model": "MacBookPro18,3", "os": "macOS 15.7",
@@ -415,3 +416,75 @@ def test_loops():
 
 def test_suites_are_registered():
     assert set(suites.SUITES) == {"canvas-knee", "footage", "deliver", "aac-vs-aac_at", "loop-seam", "long-form", "quick"}
+
+
+# --- the knee's pieces and what a render case records --------------------------
+
+
+def test_the_knee_covers_every_piece_in_the_repository():
+    pieces = sorted(p.parent.name for p in (Path(__file__).resolve().parents[1] / "canvas" / "pieces").glob("*/piece.json"))
+    assert sorted(suites.PIECES) == pieces
+
+
+def test_a_render_case_names_the_encoder_by_install_never_by_path():
+    said = suites._encoder({"ffmpeg": "9.0.2", "ffmpeg_path": "/opt/homebrew/bin/ffmpeg", "ffmpeg_arch": "arm64"})
+    assert said == {"version": "9.0.2", "arch": "arm64", "where": "/opt/homebrew"}
+    assert suites._encoder({"ffmpeg_path": "<home folder>/ffmpeg"})["where"] == "home folder"
+    assert suites._encoder({})["where"] is None
+    assert run.hygiene_problems({"ffmpeg": said}) == []
+
+
+def test_measure_counts_the_cpu_of_the_process_and_what_it_waited_for(tmp_path):
+    burn = "import time\nwhile time.process_time() < 0.3: pass"
+    parent = f"import subprocess, sys; subprocess.run([sys.executable, '-c', {burn!r}], check=True)"
+    assert bench(tmp_path).measure([sys.executable, "-c", parent])["cpu_s"] >= 0.3
+
+
+# --- the token meter ------------------------------------------------------------
+
+
+def transcript(path: Path, rows: list[dict]) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows) + "not json\n")
+    return path
+
+
+def answer(message_id: str, *, out: int, blocks: list[dict] | None = None, sidechain: bool = False) -> dict:
+    usage = {"input_tokens": 10, "output_tokens": out, "cache_read_input_tokens": 100, "cache_creation_input_tokens": 40,
+             "cache_creation": {"ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 40}}
+    return {"isSidechain": sidechain, "message": {"id": message_id, "usage": usage, "content": blocks or []}}
+
+
+def call(call_id: str, name: str, **arguments) -> dict:
+    return {"type": "tool_use", "id": call_id, "name": name, "input": arguments}
+
+
+def test_the_meter_counts_each_answer_once_and_reports_only_tracked_paths(tmp_path):
+    roots, tracked = ["/srv/work/repo"], frozenset({"docs/BENCHMARKS.md"})
+    read = call("t1", "Read", file_path="/srv/work/repo/.claude/worktrees/w1/docs/BENCHMARKS.md")
+    private = call("t2", "Read", file_path="/srv/work/repo/private/my-song.songpack.json")
+    shell = call("t3", "Bash", command="cat /srv/work/lyrics.txt", description="a private title")
+    main = transcript(tmp_path / "s.jsonl", [
+        answer("m1", out=1, blocks=[read]),
+        answer("m1", out=50, blocks=[private, shell]),  # the same answer, written again
+        {"message": {"content": "the user's words"}},
+    ])
+    sub = transcript(tmp_path / "s" / "subagents" / "a.jsonl", [answer("m2", out=2, sidechain=True)])
+    got = tokens.meter([main, sub], roots=roots, tracked=tracked)
+    assert got["total"] == {"answers": 2, "input": 20, "cache_write_5m": 0, "cache_write_1h": 80, "cache_read": 200,
+                            "output": 52, "weighted": 20 + 160 + 20 + 260}
+    assert got["main"]["output"] == 50 and got["subagent"]["output"] == 2
+    assert got["tools"] == {"Read": 2, "Bash": 1}
+    assert got["repo_files"] == {"docs/BENCHMARKS.md": {"Read": 1}} and got["other_paths"] == 1
+    said = json.dumps(got)
+    for private_word in ("my-song", "lyrics", "private title", "user's words", "/srv/work"):
+        assert private_word not in said
+
+
+def test_cache_writes_without_a_lifetime_count_as_five_minute_ones():
+    assert tokens.usage_numbers({"cache_creation_input_tokens": 7})["cache_write_5m"] == 7
+
+
+def test_the_meter_refuses_an_empty_folder(tmp_path, capsys):
+    assert tokens.main([str(tmp_path)]) == 2
+    assert "no transcript" in capsys.readouterr().err

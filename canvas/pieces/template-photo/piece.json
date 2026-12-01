@@ -9,7 +9,7 @@
   "lib": ["core", "live", "photo"],
   "photo": true,
   "grid": {"bpm": 120, "downbeat": 0.0, "beatsPerBar": 4, "dur": 16.0},
-  "render": {"fps": 24, "w": 1080, "h": 1920, "crf": 18, "tune": "film"},
+  "render": {"fps": 24, "w": 1080, "h": 1920, "crf": 18, "tune": "film", "workers": 2},
   "cuts": [
     {"name": "loop", "t0": 0, "dur": 16}
   ],

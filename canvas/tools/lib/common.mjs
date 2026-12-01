@@ -277,6 +277,17 @@ export function planParts(from, to, workers, keys = []) {
   return parts;
 }
 
+// piece.json "render": {"workers": n}: the worker count the piece is rendered with. It is pinned in the
+// piece, never taken from this machine (cores, load): every worker's part is its own encode, so the
+// frames a lossy render decodes to depend on the count.
+export const DEFAULT_WORKERS = 2;
+export function pinnedWorkers(piece) {
+  const n = (piece.spec.render || {}).workers;
+  if (n === undefined) return { workers: DEFAULT_WORKERS, from: 'default' };
+  if (!(Number.isInteger(n) && n >= 1)) throw new RunError(`${piece.id}: piece.json render.workers must be a whole number of at least 1, got ${JSON.stringify(n)}`);
+  return { workers: n, from: 'piece.json' };
+}
+
 // --key-times: song seconds -> window frame numbers. A time must sit on this window's frame grid
 // (within 0.01 frame, as `kaleidophone deliver` checks its cut times) and inside the window.
 export function keyTimesToFrames(times, { t0, fps, frames, tolerance = 0.01 }) {
@@ -726,11 +737,101 @@ export function builtHtml(piece, override) {
 }
 
 // ---------------------------------------------------------------- ffmpeg
+// Which ffmpeg the render pipes into.
+//   KALEIDOPHONE_FFMPEG=/path/to/ffmpeg   that one, or the run stops (never a silent fallback)
+//   else the first `ffmpeg` on PATH -- except on a Mac where it is an x86_64-only binary (the Intel
+//   Homebrew at /usr/local sits ahead of /opt/homebrew) and a later one on PATH is native arm64 and
+//   runs: then that one. A script or a shim on PATH is taken as it is. docs/BENCHMARKS.md says why:
+//   under Rosetta 2 the encoder costs several times the CPU.
+const MACHO_CPU = { 7: 'i386', 0x01000007: 'x86_64', 12: 'arm', 0x0100000c: 'arm64' };
+
+// The CPU architectures a Mach-O header names (one, or one per slice of a universal binary); null for
+// anything else (a script, an ELF binary, a file that can't be read). doctor.py reads the same bytes.
+export function machoArches(head) {
+  if (!head || head.length < 8) return null;
+  const le = head.readUInt32LE(0), be = head.readUInt32BE(0);
+  if (le === 0xfeedface || le === 0xfeedfacf) return [MACHO_CPU[head.readUInt32LE(4)] || 'unknown'];
+  if (be !== 0xcafebabe && be !== 0xcafebabf) return null;
+  const count = head.readUInt32BE(4), entry = be === 0xcafebabe ? 20 : 32;
+  if (!(count > 0 && count < 16)) return null;
+  const arches = [];
+  for (let k = 0; k < count && 8 + k * entry + 4 <= head.length; k++) arches.push(MACHO_CPU[head.readUInt32BE(8 + k * entry)] || 'unknown');
+  return arches.length ? arches : null;
+}
+
+function fileArches(file) {
+  let fd;
+  try {
+    fd = fs.openSync(file, 'r');
+    const head = Buffer.alloc(4096);
+    return machoArches(head.subarray(0, fs.readSync(fd, head, 0, head.length, 0)));
+  } catch { return null; } finally { if (fd !== undefined) fs.closeSync(fd); }
+}
+
+function executables(name, searchPath) {
+  const found = [];
+  for (const dir of String(searchPath || '').split(path.delimiter)) {
+    if (!dir) continue;
+    const file = path.join(dir, name);
+    try {
+      if (!fs.statSync(file).isFile()) continue;
+      fs.accessSync(file, fs.constants.X_OK);
+    } catch { continue; }
+    if (!found.includes(file)) found.push(file);
+  }
+  return found;
+}
+
+const runsHere = file => spawnSync(file, ['-hide_banner', '-version'], { encoding: 'utf8' }).status === 0;
+
+// The pick, with everything it asks the machine passed in (the tests pass their own).
+export function pickFfmpeg({ env = process.env, platform = process.platform, arches = fileArches, runs = runsHere } = {}) {
+  const asked = env.KALEIDOPHONE_FFMPEG;
+  if (asked) return { path: path.resolve(asked), from: 'KALEIDOPHONE_FFMPEG' };
+  const found = executables('ffmpeg', env.PATH);
+  if (!found.length) return { path: 'ffmpeg', from: 'PATH' };
+  if (platform === 'darwin') {
+    const first = arches(found[0]);
+    if (first && !first.includes('arm64')) {
+      const native = found.slice(1).find(f => (arches(f) || []).includes('arm64') && runs(f));
+      if (native) return { path: native, from: 'PATH, native arm64 preferred' };
+    }
+  }
+  return { path: found[0], from: 'PATH' };
+}
+
+let picked = null;
+export function ffmpegPath() {
+  if (!picked) picked = pickFfmpeg();
+  return picked.path;
+}
+
+// A path fit to record: an install under a system prefix as it is, anything else by where it is, so no
+// sidecar names a user or a folder of theirs.
+export function recordedPath(file, home = process.env.HOME) {
+  if (['/opt/homebrew/', '/usr/', '/bin/', '/nix/'].some(p => file.startsWith(p))) return file;
+  const where = home && file.startsWith(home.replace(/\/+$/, '') + '/') ? 'home folder' : 'elsewhere';
+  return `<${where}>/${path.basename(file)}`;
+}
+
+// What a sidecar says about the ffmpeg that encoded it: the path (see recordedPath) and the
+// architectures in its header ("arm64", "x86_64", "arm64+x86_64", or null where there is no Mach-O one).
+export function ffmpegRecord() {
+  const file = ffmpegPath();
+  const resolved = file === 'ffmpeg' ? null : file;
+  return { ffmpeg_path: resolved ? recordedPath(resolved) : null, ffmpeg_arch: (resolved && fileArches(resolved)?.join('+')) || null };
+}
+
 // Fails before anything else starts (Chromium, a build) if there is no ffmpeg; returns its version.
 export function requireFfmpeg() {
-  const r = spawnSync('ffmpeg', ['-hide_banner', '-version'], { encoding: 'utf8' });
+  const file = ffmpegPath();
+  const r = spawnSync(file, ['-hide_banner', '-version'], { encoding: 'utf8' });
   if (r.error || r.status !== 0) {
-    throw new RunError(`ffmpeg is not on PATH${r.error ? ` (${r.error.code || r.error.message})` : ''} -- the render pipes its frames into it. ` +
+    const why = r.error ? ` (${r.error.code || r.error.message})` : '';
+    if (picked.from === 'KALEIDOPHONE_FFMPEG') {
+      throw new RunError(`KALEIDOPHONE_FFMPEG points at ${path.basename(file)}, which does not run${why}: unset it, or point it at an ffmpeg.`);
+    }
+    throw new RunError(`ffmpeg is not on PATH${why} -- the render pipes its frames into it. ` +
       'Install it (macOS: brew install ffmpeg; Debian/Ubuntu: sudo apt-get install ffmpeg) and run again.');
   }
   return (/ffmpeg version (\S+)/.exec(r.stdout) || [])[1] || 'unknown';
@@ -746,7 +847,7 @@ export const RENDER_COLOR = Object.freeze({ range: 'tv', space: 'bt709', primari
 const COLOR_CHAIN = 'scale=in_range=full:out_range=limited:in_color_matrix=bt601:out_color_matrix=bt709' +
   ':flags=accurate_rnd+full_chroma_int,format=yuv420p,setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709';
 let sidedataIcc = null;
-export function hasSidedataIcc(ffmpeg = 'ffmpeg') {
+export function hasSidedataIcc(ffmpeg = ffmpegPath()) {
   // `sidedata=mode=delete:type=ICC_PROFILE` where this ffmpeg has the filter and knows the type (6.1+)
   if (sidedataIcc === null) {
     const r = spawnSync(ffmpeg, ['-hide_banner', '-h', 'filter=sidedata'], { encoding: 'utf8' });
@@ -759,12 +860,23 @@ export function colorFilter(icc = hasSidedataIcc()) {
 }
 export const COLOR_TAGS = ['-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709'];
 
-export function ffmpegSink(out, { fps, crf = '18', tune = 'animation', preset = 'medium', keyframes = [] }) {
+// ffmpeg's own "bench: utime=1.234s stime=0.056s rtime=2.345s" line (-benchmark): the CPU it used.
+export function parseBenchmark(stderr) {
+  const m = /bench: utime=([\d.]+)s stime=([\d.]+)s/.exec(stderr || '');
+  return m ? { user_s: +m[1], sys_s: +m[2] } : null;
+}
+
+export function ffmpegSink(out, { fps, crf = '18', tune = 'animation', preset = 'medium', keyframes = [], benchmark = false }) {
   // JPEG frames in (toDataURL('image/jpeg') captures 1.7-3.8x faster than PNG at 1080x1920, measured),
   // H.264 out. Keyframes can be forced at planned cut points so the cuts are later made with
   // -c:v copy on the device -- lossless and frame-exact (docs/TECHNIQUES.md, "forced keyframes").
+  // -filter_threads 1: the colour filter chain on one thread. Same decoded frames, less CPU
+  // (docs/BENCHMARKS.md, "The canvas sink"). benchmark (--profile): ffmpeg reports its CPU time.
+  // -idct simple: the captured JPEGs decode to the same pixels on an Intel and an arm64 ffmpeg. The arm64
+  // default IDCT rounds differently, so a lossless render didn't match across the two (measured, same page).
   const fk = keyframes.length ? ['-force_key_frames', 'expr:' + keyframes.map(n => `eq(n,${n})`).join('+')] : [];
-  const ff = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(fps), '-i', '-',
+  const log = benchmark ? ['-v', 'info', '-hide_banner', '-nostats', '-benchmark'] : ['-v', 'error'];
+  const ff = spawn(ffmpegPath(), ['-y', ...log, '-filter_threads', '1', '-idct', 'simple', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(fps), '-i', '-',
     '-vf', colorFilter(),
     '-c:v', 'libx264', '-preset', preset, '-tune', tune, '-crf', String(crf), '-pix_fmt', 'yuv420p', '-r', String(fps), ...fk,
     ...COLOR_TAGS, '-movflags', '+faststart+write_colr', out], { stdio: ['pipe', 'ignore', 'pipe'] });
@@ -783,6 +895,7 @@ export function ffmpegSink(out, { fps, crf = '18', tune = 'animation', preset = 
       if (!ff.stdin.write(buf)) await Promise.race([new Promise(r => ff.stdin.once('drain', r)), closed]);
     },
     async end() { ff.stdin.end(); await closed; },
+    cpu() { return parseBenchmark(stderr); },
     kill() { if (ff.exitCode === null && ff.signalCode === null) ff.kill('SIGKILL'); },
   };
 }

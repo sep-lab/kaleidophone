@@ -2,9 +2,10 @@
 The benchmark suites. Each is a function of the Bench (run.py) that records
 cases; docs/BENCHMARKS.md says what each one answers and how to read it.
 
-    canvas-knee    each frozen piece's synthetic twin and the template, 10 s
-                   at 1080x1920, at 1..10 workers: fps, and peak RSS of the
-                   whole tree (node, Chromium, ffmpeg) per worker
+    canvas-knee    each frozen piece's synthetic twin and the three templates,
+                   10 s at 1080x1920, at 1..10 workers: fps, peak RSS of the
+                   whole tree (node, Chromium, ffmpeg) per worker, CPU time,
+                   and the per-frame draw / raster / capture split
     footage        examples/demo's 37 cuts at 640x360 and 1280x720, the same
                    edit cut from 24-megapixel photos, and a frame program
                    over the 720p render at 1, 2 and 4 workers
@@ -42,11 +43,13 @@ from pathlib import Path
 import fixtures
 import yaml
 
+from kaleidophone.doctor import where
 from kaleidophone.render._ffmpeg_util import probe_stream, run_measure
 
 HERE = Path(__file__).resolve().parent
-FROZEN = ("hamechi-manzor-dare", "minus", "same-as-you", "should-i")
-PIECES = (*FROZEN, "template")
+FROZEN = ("hamechi-manzor-dare", "minus", "same-as-you", "should-i", "setareh", "autumn-leaf")
+TEMPLATES = ("template", "template-shader", "template-photo")  # 2D lib, WebGL, photograph
+PIECES = (*FROZEN, *TEMPLATES)
 DEMO_STATIONS = {"amber-room": 0.08, "fire-leak": 0.02, "gold-hour": 0.12}
 KNEE_SHARE = 0.95  # the knee: the fewest workers within 5% of the best fps
 RESULT_MARK = "KP_BENCH_RESULT "  # the line a helper process answers on, whatever else it prints
@@ -124,6 +127,18 @@ def _window(b, piece: str, dur: float) -> tuple[float, float]:
     return max(0.0, min(t0, end - dur - 1.0)), float((spec.get("render") or {}).get("fps") or 24)
 
 
+def _piece_spec(b, piece: str) -> dict:
+    return json.loads((b.canvas / "pieces" / piece / "piece.json").read_text())
+
+
+def _encoder(tools: dict) -> dict:
+    """The ffmpeg that encoded a render, from its sidecar: version, architecture and install prefix --
+    never its path. The canvas tools may pick another one than the PATH's, which doctor describes."""
+    path = tools.get("ffmpeg_path")
+    prefix = "home folder" if path and path.startswith("<home folder>") else where(path)
+    return {"version": tools.get("ffmpeg"), "arch": tools.get("ffmpeg_arch"), "where": prefix}
+
+
 def _render(b, piece: str, pack: Path, out: Path, *, t0: float, dur: float, workers: int, size=(1080, 1920)) -> dict:
     """One silent render with --profile: wall, fps, peak RSS of the tree, the per-frame split."""
     argv = [
@@ -135,19 +150,26 @@ def _render(b, piece: str, pack: Path, out: Path, *, t0: float, dur: float, work
     frames = sidecar["frames"]["rendered"]
     summary = (sidecar.get("profile") or {}).get("summary") or {}
     used = sidecar.get("workers") or workers
+    tools = sidecar.get("tools") or {}
+    encoder_cpu = (sidecar.get("profile") or {}).get("ffmpeg") or {}
     run = {
         "wall_s": m["wall_s"],
         "fps": round(frames / m["wall_s"], 3),
         "fps_render": _render_fps(m["output"]),
+        "cpu_s": m.get("cpu_s"),
         "peak_rss_mb": m.get("peak_rss_mb"),
         "rss_per_worker_mb": round(m["peak_rss_mb"] / used, 1) if m.get("peak_rss_mb") else None,
         "workers_used": used,
         "frames": frames,
         "draw_ms": (summary.get("draw") or {}).get("mean"),
+        "raster_ms": (summary.get("raster") or {}).get("mean"),
         "capture_ms": (summary.get("capture") or {}).get("mean"),
         "sink_wait_ms": (summary.get("sink_wait") or {}).get("mean"),
+        "encoder_cpu_ms": encoder_cpu.get("cpu_ms_per_frame"),
         "stateful": bool(sidecar.get("stateful")),
-        "chromium": (sidecar.get("tools") or {}).get("chromium"),
+        # what drew and encoded it: parameters of the case, not numbers to take a median of
+        "about": {"chromium": tools.get("chromium"), "ffmpeg": _encoder(tools),
+                  **({"webgl": tools["webgl"]} if tools.get("webgl") else {})},
     }
     for f in (out, Path(f"{out}.json")):
         f.unlink(missing_ok=True)
@@ -191,11 +213,10 @@ def canvas_knee(b) -> None:
         for w in counts:
             if not runs[w]:
                 continue
-            chromium = runs[w][0].pop("chromium", None)
-            for r in runs[w][1:]:
-                r.pop("chromium", None)
+            popped = [r.pop("about", {}) for r in runs[w]]  # off every run: the same for each
+            about = popped[0]
             params = {"piece": piece, "workers": w, "dur_s": dur, "size": "1080x1920", "fps": fps, "t0": t0,
-                      "song": "synthetic twin", "stateful": runs[w][0]["stateful"], "chromium": chromium}
+                      "song": "synthetic twin", "stateful": runs[w][0]["stateful"], **about}
             entry = b.case(suite, f"{piece} w{w}", params, runs[w])
             best.append((w, entry["median"].get("fps", 0.0)))
         if stateful and len(counts) > 1:
@@ -204,7 +225,8 @@ def canvas_knee(b) -> None:
             top = max(fps for _, fps in best)
             knee = min(w for w, fps in best if fps >= KNEE_SHARE * top)
             b.case(suite, f"{piece} knee", {"piece": piece, "share_of_best": KNEE_SHARE}, [], label="derived",
-                   derived={"knee_workers": knee, "best_fps": top, "fps_by_workers": dict(best)},
+                   derived={"knee_workers": knee, "pinned_workers": (_piece_spec(b, piece).get("render") or {}).get("workers"),
+                            "best_fps": top, "fps_by_workers": dict(best)},
                    notes=["the fewest workers within 5% of the best median fps, from the cases above"])
 
 
@@ -593,14 +615,14 @@ def long_form(b) -> None:
         b.skip(suite, "render", problem or "no song pack: envelope failed")
     else:
         seg, t0 = (5.0, 30.0) if b.quick else (60.0, 600.0)
-        workers = 2  # render.mjs's default today
+        workers = (_piece_spec(b, "template").get("render") or {}).get("workers", 2)  # the pin render.mjs uses
         try:
             runs = b.repeat(lambda k: _render(b, "template", pack, folder / "render.mp4", t0=t0, dur=seg, workers=workers))
-            for r in runs:
-                r.pop("chromium", None)
+            popped = [r.pop("about", {}) for r in runs]  # off every run: the same for each
+            about = popped[0]
             wall = statistics.median(r["wall_s"] for r in runs)
             b.case(suite, f"template {seg:g} s of {minutes:g} min", {"piece": "template", "dur_s": seg, "t0": t0,
-                                                                     "workers": workers, "size": "1080x1920"}, runs,
+                                                                     "workers": workers, "size": "1080x1920", **about}, runs,
                    derived={"full_length_s": round(wall * full / seg, 1), "label": "inferred",
                             "how": f"the median wall time x {full:g} / {seg:g}: a stateless piece scales with frames"})
         except Exception as exc:

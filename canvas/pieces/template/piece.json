@@ -8,7 +8,7 @@
   "src": "src",
   "lib": ["core", "live", "ink", "rig", "recursion"],
   "grid": {"bpm": 120, "downbeat": 0.0, "beatsPerBar": 4, "dur": 16.0},
-  "render": {"fps": 24, "w": 1080, "h": 1920, "crf": 18, "tune": "animation"},
+  "render": {"fps": 24, "w": 1080, "h": 1920, "crf": 18, "tune": "animation", "workers": 2},
   "cuts": [
     {"name": "loop", "t0": 0, "dur": 16}
   ],

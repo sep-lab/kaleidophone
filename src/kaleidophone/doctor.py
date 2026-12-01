@@ -515,8 +515,11 @@ def _translated_fix(arch: str) -> str | None:
 
 def _python_check(host: Host, arch: str) -> tuple[Check, dict]:
     py = host.python()
-    translated = _int(host.sysctl("sysctl.proc_translated")) == 1
     runs = normalise_arch(py["machine"])
+    # An x86_64 interpreter on an arm64 chip is translated whatever the sysctl
+    # says: a sandbox can refuse sysctl.proc_translated (macOS seatbelt does,
+    # measured), and an unreadable answer must not read as "ok".
+    translated = _int(host.sysctl("sysctl.proc_translated")) == 1 or (arch == "arm64" and runs == "x86_64")
     info = {
         "version": py["version"],
         "arch": runs,
