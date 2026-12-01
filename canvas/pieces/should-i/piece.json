@@ -31,7 +31,7 @@
   ],
   "bake": {"__STUTTER__": "events.stutter"},
   "grid": {"bpm": 80, "downbeat": 0.0, "beatsPerBar": 4, "dur": 182.0},
-  "render": {"fps": 24, "w": 1080, "h": 1920, "crf": 18, "tune": "animation"},
+  "render": {"fps": 24, "w": 1080, "h": 1920, "crf": 18, "tune": "animation", "workers": 2},
   "cuts": [
     {"name": "full", "t0": 0, "dur": 182},
     {

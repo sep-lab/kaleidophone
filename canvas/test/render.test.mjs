@@ -76,6 +76,10 @@ test('render: a missing song, piece or ffmpeg is said in one line', () => {
   assert.equal(r.err.split('\n').length, 1);
   assert.deepEqual(fs.readdirSync(dir), []);
   assert.ok(Date.now() - t < 20000, 'no Chromium was started');
+  // KALEIDOPHONE_FFMPEG that doesn't run is said by name, never replaced by PATH's ffmpeg
+  const named = run('render.mjs', [...window12, '--out', path.join(dir, 'x.mp4')], { ...process.env, KALEIDOPHONE_FFMPEG: path.join(bin, 'no-ffmpeg') });
+  assert.equal(named.code, 1, named.err);
+  assert.match(named.err, /^kaleidophone-canvas: KALEIDOPHONE_FFMPEG points at no-ffmpeg, which does not run/);
 });
 
 test('render / still / build --help', () => {

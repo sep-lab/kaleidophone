@@ -228,12 +228,17 @@ fps: `0,630,1014,1350,1734,1926,2310` for cuts at 0, 26.25, 42.25, 56.25,
 
 ```bash
 node tools/render.mjs <id> --song private/songpack.json --t0 0 --dur <film length> \
-     --keys <frame numbers> --workers 2 --out private/full_silent.mp4
+     --keys <frame numbers> --out private/full_silent.mp4
 ```
 
 - **Silent, always,** and from `--t0 0`: `kaleidophone deliver` cuts the
   picture and the master at the same `t0`, so the render's clock has to be
   the song's. The audio goes on where the master lives, never here.
+- **Workers** come from the piece's `"render": {"workers": n}` in
+  `piece.json` (else 2), recorded in the sidecar as `workers_setting`. Each
+  worker's part is its own encode, so a lossy render depends on the count:
+  pin it, re-render with the same one, and never derive it from the
+  machine's cores or load.
 - `--card` draws the piece's signature card over the window's first frames
   (pieces that have one). The reel gets its card as a separate short render,
   concatenated in front at delivery, so the full film never carries a

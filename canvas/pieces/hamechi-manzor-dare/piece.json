@@ -26,7 +26,7 @@
   ],
   "fontJoiner": "\n  ",
   "grid": {"bpm": 73.17, "dur": 208.5},
-  "render": {"fps": 30, "w": 1080, "h": 1920, "crf": 18, "tune": "film", "seed": 7},
+  "render": {"fps": 30, "w": 1080, "h": 1920, "crf": 18, "tune": "film", "seed": 7, "workers": 1},
   "cuts": [
     {
       "name": "reel",

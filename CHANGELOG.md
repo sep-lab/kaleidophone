@@ -18,8 +18,31 @@ follows [Keep a Changelog](https://keepachangelog.com/).
   launch to `-loglevel error`.
 - AGENTS.md, "Spending tokens". `best` is described as what it resolves to now.
 
+### Added — the Mac is the studio (M1)
+
+- **`KALEIDOPHONE_FFMPEG`** for the canvas tools. Without it, a Mac whose
+  PATH puts an x86_64-only ffmpeg first now encodes with a native arm64 one
+  further down it. The render sidecar records `ffmpeg_path`, `ffmpeg_arch`
+  and `node_arch`.
+- **`"render": {"workers"}`** in every `piece.json`, recorded in the sidecar as
+  `workers_setting`; `--workers` still overrides it. AUTUMN LEAF pins 6, the
+  count its release was rendered with, so its default re-render changes from
+  2 workers to 6. The rest keep 2 (HAMECHI MANZOR DARE, stateful: 1).
+- `render.mjs --profile` times rasterising apart from capture and reports the
+  encoder's CPU. The benchmarks gain CPU seconds, every canvas piece
+  including `template-shader` and `template-photo`, and
+  `benchmarks/tokens.py`, a developer's token meter.
+
+### Changed
+
+- The canvas sink runs its filters on one thread (same bytes) and decodes the
+  captures with `-idct simple`, so lossless frames match between the Intel and
+  the arm64 ffmpeg.
+
 ### Fixed
 
+- `kaleidophone doctor` called an x86_64 Python on an Apple Silicon Mac "ok"
+  when `sysctl.proc_translated` could not be read (a sandbox refuses it).
 - The gallery renders again: `pages.yml`'s render job ran on `ubuntu-latest`, which is now
   Ubuntu 26.04, where playwright-core 1.56.1 has no Chromium. It is pinned to `ubuntu-24.04`, like
   CI's canvas jobs.

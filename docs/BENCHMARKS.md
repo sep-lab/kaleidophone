@@ -54,6 +54,19 @@ python benchmarks/run.py --suite aac-vs-aac_at --private-master ~/path/to/master
 python benchmarks/run.py --suite loop-seam --private-reel ~/path/to/reel.mp4
 ```
 
+The canvas tools pick their own ffmpeg: `KALEIDOPHONE_FFMPEG` if set, else
+the first on PATH, except that on a Mac a native arm64 one beats an
+x86_64-only one ahead of it. So a **Rosetta baseline** has to name the Intel
+one, or its canvas renders would be encoded natively:
+
+```bash
+KALEIDOPHONE_FFMPEG=/usr/local/bin/ffmpeg python benchmarks/run.py --suite all --runs 3
+```
+
+Every canvas case records the ffmpeg that encoded it (version, architecture,
+install prefix) in its params. The `toolchain` block is doctor's, which
+describes PATH's.
+
 `run.py` asks `kaleidophone doctor --bench-gate` first, and refuses (exit 8)
 when the 1-minute load average is above 1, the Mac is on battery, or a check
 fails. `--wait-quiet MINUTES` asks again every minute while the refusal is
@@ -107,7 +120,8 @@ median of every number, and the profile of the median run.
 **Asks:** how many workers before a canvas render stops getting faster, and
 what each worker costs in memory on 16 GB.
 
-Each frozen piece's synthetic twin, plus the template, renders 10 s at
+Each frozen piece's synthetic twin, plus the three templates (the 2D lib,
+`template-shader` on WebGL, `template-photo`), renders 10 s at
 1080x1920 from its `gallery.t0`, at `--workers` 1 to 10. The run order is
 runs outermost, so drift over the night falls on every worker count alike.
 A stateful piece renders in one worker whatever it is asked, and its other
@@ -121,12 +135,17 @@ counts are skipped and say why. Fields:
   which costs about 26 ms of CPU a sample on the reference Mac (measured). At
   4 Hz it took a tenth of a core from the render being measured. `rss_per_worker_mb` is that peak
   divided by the workers used.
-- `draw_ms`, `capture_ms`, `sink_wait_ms`: per-frame means from `render.mjs
-  --profile`.
+- `cpu_s`: user plus system CPU of the render and every process it waited for.
+- `draw_ms`, `raster_ms`, `capture_ms`, `sink_wait_ms`: per-frame means from
+  `render.mjs --profile`.
+- `encoder_cpu_ms`: the encoding ffmpeg's CPU per frame, as its own
+  `-benchmark` line reports it.
 
 The **knee** is the fewest workers within 5% of the best median fps (a
-`derived` case). The default worker count in `render.mjs` (2) should be
-changed to it, not to a guess.
+`derived` case, which also gives the piece's `pinned_workers`). A piece's
+`"render": {"workers"}` should be set from it, not from a guess. The render
+tool never picks a count from the machine's load or cores, because a lossy
+encode depends on it.
 
 ### footage
 
@@ -206,8 +225,7 @@ so each is run once.
 
 - A 23-minute synthetic master through `kaleidophone envelope`: wall time,
   and peak RSS of the process and of the tree (the ffmpeg decode included).
-- 60 s of the template rendered from that pack, at today's default of 2
-  workers. Its `full_length_s` is **inferred**: the median wall time times
+- 60 s of the template rendered from that pack, at its pinned workers. Its `full_length_s` is **inferred**: the median wall time times
   23 min / 60 s.
 - The delivery of the full 23 minutes against a 1080x1920 picture (a 10 s
   clip stream-copied to length): the guard loop at full length.
@@ -259,11 +277,49 @@ They are useful outside the harness too:
   "pid", "ts"}`. The `kind` is built from flags, codec names and a fixed
   list of filter names, never from a path or a title.
 - **`node tools/render.mjs … --profile`**: the sidecar gains `profile`, with
-  every frame's `[frame, draw, capture, sink_wait]` in ms and each column's
-  mean, p50, p95 and max.
+  every frame's `[frame, draw, raster, capture, sink_wait]` in ms, each
+  column's mean, p50, p95 and max, and `ffmpeg` (the encoder's user and system
+  CPU seconds and ms a frame). `raster` is the browser rasterising what the
+  draw calls deferred, forced by reading one pixel back before the capture.
+  Profiling changes no decoded frame (checked losslessly on the template,
+  96 frames, measured).
 - **The frame engine's run log**: each part's log line ends `read X /
   program Y / write Z ms a frame`. `RenderResult` carries `read_s`,
   `program_s` and `write_s`.
+
+## The canvas sink
+
+`ffmpegSink` (`canvas/tools/lib/common.mjs`) pipes the captured JPEGs into
+x264. Two flags are on it, each checked on 96 captured frames of the template
+at 1080x1920, with ffmpeg 7.1 (x86_64, under Rosetta 2) and 9.0.2 (arm64) on
+the reference Mac (measured, by hashing outputs; these are identity checks,
+not speed numbers):
+
+- `-filter_threads 1`: the MP4 is byte for byte the same with and without it,
+  on both builds, at CRF 0 and CRF 18. It saves CPU on the Intel build; how
+  much is for a gated run to say.
+- `-idct simple`: without it, the two builds decode the same JPEGs to
+  different pixels, so lossless renders didn't match across the toolchains
+  (77 dB average PSNR apart). With it their lossless `framemd5` is identical,
+  and equal to what the x86_64 build produced without the flag.
+
+A **lossy** encode still differs between the two builds, flag or not: their
+x264 and ffmpeg versions differ. Don't mix builds within one release.
+
+## The token meter
+
+`benchmarks/tokens.py` reports what a Claude Code session spent, from its
+transcripts: usage numbers (main session and subagents apart, each answer
+counted once), calls per tool, and which of the repository's tracked files
+were read or edited. It reads nothing else from a transcript: no message
+text, command or output, and no name of a file git doesn't track.
+
+```bash
+python benchmarks/tokens.py <transcript .jsonl files or folders> -o tokens.json
+```
+
+Compare two runs of the same job by `total.weighted`, which weights each kind
+of token by its price ratio to an input token. It is not a bill.
 
 ## Tables
 
@@ -287,6 +343,7 @@ its result file.
 | canvas-knee | knee, per piece (workers) | — | — | — |
 | canvas-knee | fps at the knee, per piece | — | — | — |
 | canvas-knee | peak RSS per worker | — | — | — |
+| canvas-knee | encoder CPU, ms a frame | — | — | — |
 | footage | demo 640x360 `silent` | — | — | — |
 | footage | demo 1280x720 `silent` | — | — | — |
 | footage | 24 MP photos 1280x720 `silent` | — | — | — |

@@ -7,7 +7,7 @@
   "template": "template.html",
   "src": "src",
   "grid": {"bpm": 100, "downbeat": 5.95, "beatsPerBar": 4, "dur": 177.6},
-  "render": {"fps": 24, "w": 1080, "h": 1920, "crf": 18, "tune": "animation"},
+  "render": {"fps": 24, "w": 1080, "h": 1920, "crf": 18, "tune": "animation", "workers": 2},
   "cuts": [
     {
       "name": "reel",

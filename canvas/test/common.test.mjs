@@ -2,10 +2,11 @@
 // verified against, file URLs, argument parsing, and how a window is split into workers.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sampleLinear, pieceUrl, parseArgs, helpText, planParts, keyTimesToFrames, UsageError } from '../tools/lib/common.mjs';
+import { sampleLinear, pieceUrl, parseArgs, helpText, planParts, keyTimesToFrames, UsageError, machoArches, pickFfmpeg, recordedPath, parseBenchmark, pinnedWorkers, listPieces, loadPiece } from '../tools/lib/common.mjs';
 
 // ---------------------------------------------------------------- sampleLinear
 // The formula as it shipped (SAME AS YOU and ( - ) were rendered and verified with it). Inside the
@@ -198,4 +199,55 @@ test('keyTimesToFrames: song seconds -> frames of the window, on its grid, insid
   assert.throws(() => keyTimesToFrames([30.52], { t0: 30, fps: 24, frames: 24 }), usageError(/isn't on the 24 fps frame grid .* 30\.5 \/ 30\.541667 s/));
   assert.throws(() => keyTimesToFrames([29], { t0: 30, fps: 24, frames: 24 }), usageError(/outside this render \(song time 30 to 31 s/));
   assert.throws(() => keyTimesToFrames([31], { t0: 30, fps: 24, frames: 24 }), usageError(/outside this render/));
+});
+
+// ---------------------------------------------------------------- which ffmpeg, how many workers
+const macho = cpu => { const b = Buffer.alloc(8); b.writeUInt32LE(0xfeedfacf, 0); b.writeUInt32LE(cpu, 4); return b; };
+
+test('machoArches: thin and universal Mach-O headers; anything else is null', () => {
+  assert.deepEqual(machoArches(macho(0x0100000c)), ['arm64']);
+  assert.deepEqual(machoArches(macho(0x01000007)), ['x86_64']);
+  const fat = Buffer.alloc(8 + 2 * 20);
+  fat.writeUInt32BE(0xcafebabe, 0); fat.writeUInt32BE(2, 4); fat.writeUInt32BE(0x01000007, 8); fat.writeUInt32BE(0x0100000c, 28);
+  assert.deepEqual(machoArches(fat), ['x86_64', 'arm64']);
+  assert.equal(machoArches(Buffer.from('#!/bin/sh\n')), null);
+});
+
+test('pickFfmpeg: the override, else PATH, with a native arm64 one preferred over an Intel one on a Mac', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kp-ff-'));
+  const make = name => {
+    fs.mkdirSync(path.join(dir, name));
+    const f = path.join(dir, name, 'ffmpeg');
+    fs.writeFileSync(f, '', { mode: 0o755 });
+    return f;
+  };
+  const intel = make('intel'), native = make('native'), shim = make('shim');
+  const arches = f => ({ [intel]: ['x86_64'], [native]: ['arm64'] })[f] ?? null;
+  const PATH = [path.dirname(intel), path.dirname(native)].join(path.delimiter);
+  const pick = (o = {}) => pickFfmpeg({ env: { PATH }, platform: 'darwin', arches, runs: () => true, ...o });
+  assert.equal(pick().path, native);
+  assert.equal(pick({ platform: 'linux' }).path, intel);
+  assert.equal(pick({ runs: () => false }).path, intel, 'an Intel Mac cannot run the arm64 one');
+  assert.equal(pick({ env: { PATH: [path.dirname(shim), path.dirname(native)].join(path.delimiter) } }).path, shim, 'a wrapper script is taken as it is');
+  assert.deepEqual(pick({ env: { PATH, KALEIDOPHONE_FFMPEG: intel } }), { path: intel, from: 'KALEIDOPHONE_FFMPEG' });
+  assert.equal(pick({ env: { PATH: dir } }).path, 'ffmpeg');
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('recordedPath: a system install as it is, anything else only by where it is', () => {
+  assert.equal(recordedPath('/opt/homebrew/bin/ffmpeg', '/Users/someone'), '/opt/homebrew/bin/ffmpeg');
+  assert.equal(recordedPath('/Users/someone/tools/ffmpeg', '/Users/someone'), '<home folder>/ffmpeg');
+  assert.equal(recordedPath('/Volumes/Work/ffmpeg', '/Users/someone'), '<elsewhere>/ffmpeg');
+});
+
+test('parseBenchmark: the CPU time ffmpeg -benchmark reports', () => {
+  assert.deepEqual(parseBenchmark('frame stats\nbench: utime=1.250s stime=0.125s rtime=0.900s\nbench: maxrss=1KiB\n'), { user_s: 1.25, sys_s: 0.125 });
+  assert.equal(parseBenchmark('nothing'), null);
+});
+
+test('pinnedWorkers: piece.json render.workers, else 2; every piece in the repository pins one', () => {
+  assert.deepEqual(pinnedWorkers({ id: 'p', spec: {} }), { workers: 2, from: 'default' });
+  assert.deepEqual(pinnedWorkers({ id: 'p', spec: { render: { workers: 6 } } }), { workers: 6, from: 'piece.json' });
+  assert.throws(() => pinnedWorkers({ id: 'p', spec: { render: { workers: 'auto' } } }), /p: piece\.json render\.workers must be a whole number/);
+  for (const id of listPieces()) assert.equal(pinnedWorkers(loadPiece(id)).from, 'piece.json', `${id} pins render.workers`);
 });

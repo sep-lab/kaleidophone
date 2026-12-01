@@ -275,8 +275,9 @@ class Bench:
         tree_rss: bool = False,
         profile: bool = False,
     ) -> dict:
-        """Run `argv` to completion and time it: wall seconds, exit code, the
-        process's own peak RSS (the kernel's count), and, with `tree_rss`, the
+        """Run `argv` to completion and time it: wall seconds, exit code, CPU
+        seconds (user + system, of the process and the children it waited
+        for), the process's own peak RSS (the kernel's count), and, with `tree_rss`, the
         sampled peak of it and every process under it (Chromium's included). With `profile`, the run's
         KALEIDOPHONE_PROFILE, summarised by call kind. Raises CaseFailed on a
         non-zero exit, with the end of its output, paths scrubbed."""
@@ -305,7 +306,8 @@ class Bench:
         if proc.returncode != 0:
             tail = " | ".join(output.strip().splitlines()[-3:])
             raise CaseFailed(f"exit {proc.returncode}: {scrub(tail)}")
-        result = {"wall_s": round(wall, 3), "max_rss_mb": round(self_mb, 1), "output": output}
+        result = {"wall_s": round(wall, 3), "cpu_s": round(usage.ru_utime + usage.ru_stime, 3),
+                  "max_rss_mb": round(self_mb, 1), "output": output}
         if tree_rss:
             # Sampled once a second, the tree can miss a short peak the kernel
             # counted exactly for the process itself: never report less.
