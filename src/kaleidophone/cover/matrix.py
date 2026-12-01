@@ -45,12 +45,14 @@ from __future__ import annotations
 
 import io
 import os
+import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
 import numpy as np
 from PIL import Image, ImageColor, ImageEnhance, ImageFilter, ImageOps, UnidentifiedImageError
 
+from kaleidophone.render import checks
 from kaleidophone.render import platforms as pf
 
 QUALITY_STEP = 5
@@ -425,6 +427,38 @@ def edge_problems(img: Image.Image) -> list[str]:
     return problems
 
 
+# A border this even (levels from its median colour: on average, and at the 99th percentile --
+# grain passes, a picture that reaches the edge doesn't) is a background to pad with (#96).
+FLAT_MEAN, FLAT_P99 = 4.0, 14.0
+
+
+def flat_border(img: Image.Image) -> tuple[int, int, int] | None:
+    """The colour of the master's outer band, when that band is flat; else None."""
+    a = np.asarray(img.convert("RGB"), dtype=np.int16)
+    b = max(4, round(min(a.shape[:2]) * 0.02))
+    band = np.concatenate([a[:b].reshape(-1, 3), a[-b:].reshape(-1, 3),
+                           a[b:-b, :b].reshape(-1, 3), a[b:-b, -b:].reshape(-1, 3)])
+    colour = np.median(band, axis=0)
+    off = np.abs(band - colour).max(axis=1)
+    if off.mean() > FLAT_MEAN or np.percentile(off, 99) > FLAT_P99:
+        return None
+    return tuple(round(float(c)) for c in colour)
+
+
+def pad_colour(img: Image.Image, frame: tuple[int, int], colour: tuple[int, int, int]) -> Image.Image:
+    """The picture, whole, centred on `frame` filled with `colour`."""
+    fw, fh = pf.fit_size(img.size, frame)
+    out = Image.new("RGB", frame, colour)
+    out.paste(img.resize((fw, fh), _LANCZOS), ((frame[0] - fw) // 2, (frame[1] - fh) // 2))
+    return out
+
+
+def mixed_script(title: str) -> bool:
+    """Whether a title has Latin letters and Arabic-script (or Hebrew) ones side by side."""
+    kinds = {unicodedata.bidirectional(ch) for ch in title if ch.isalpha()}
+    return "L" in kinds and bool(kinds & {"R", "AL"})
+
+
 def make_covers(
     plans: list[CoverPlan],
     master: str,
@@ -432,6 +466,8 @@ def make_covers(
     out: Callable[[str], str],
     log: Callable[[str], None] | None = None,
     background: str = WHITE,
+    *,
+    title: str | None = None,
 ) -> list[Cover]:
     """Make and write every planned cover; `out(name)` is where each file
     goes, `background` what real transparency is flattened onto."""
@@ -442,6 +478,9 @@ def make_covers(
     edges = edge_problems(master_img)
     for problem in edges:
         say(f"covers.master: {problem}")
+    if checks.has_c2pa(master):
+        say("covers.master: it carries a C2PA manifest -- send the covers made here, never the master file itself")
+    flat = flat_border(master_img)
     portrait_img = None
     if portrait is not None and any(plan.source == "portrait" for plan in plans):
         portrait_img, notes = load_image(portrait, background)
@@ -452,7 +491,8 @@ def make_covers(
     covers = []
     for plan in plans:
         p = plan.platform
-        img = render(plan, master_img, portrait_img, images)
+        padded = plan.method == "pad-blur" and flat is not None
+        img = pad_colour(master_img, p.size, flat) if padded else render(plan, master_img, portrait_img, images)
         images[p.id] = img
         limit = None if p.max_file_mb is None else int(p.max_file_mb * pf.MB)
         data, quality = encode_jpeg(img, p.jpeg_quality, limit)
@@ -463,6 +503,19 @@ def make_covers(
         files[p.id] = path
         cover = Cover(path, p.id, plan.source, plan.method, plan.preview, img.width, img.height, len(data), quality)
         cover.findings = _findings(plan, cover, files)
+        if padded:
+            cover.findings.append(pf.Finding(
+                "info", p.id, "picture",
+                "padded with #{:02x}{:02x}{:02x}, the master's flat border, not a blur".format(*flat),
+            ))
+        if checks.C2PA_LABEL in data:
+            cover.findings.append(pf.Finding("refuse", p.id, "provenance", checks.C2PA_MESSAGE))
+        if p.id == "distributor-cover" and title and mixed_script(title):
+            cover.findings.append(pf.Finding(
+                "warn", p.id, "script",
+                "the title is in two scripts: distributors refuse side-by-side translations in release titles "
+                "and on artwork. Keep one script, and check the artwork's own lettering by eye",
+            ))
         if plan.source == "master" and not plan.preview:
             cover.findings += [pf.Finding("warn", p.id, "edges", f"the master's {e}") for e in edges]
         covers.append(cover)

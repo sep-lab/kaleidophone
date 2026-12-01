@@ -5,9 +5,18 @@ from __future__ import annotations
 from kaleidophone.audio.analysis import AudioAnalysis
 from kaleidophone.timeline.schema import CreativeBrief, ReleaseConfig
 
-# Roughly how many characters each surface will show before truncating. Used
-# to warn, never to cut: silently trimming someone's caption is worse than
-# telling them it is long.
+# The most characters each field takes. Used to warn, never to cut: silently
+# trimming someone's caption is worse than telling them it is long.
+# Inferred: the commonly published limits, not re-checked against each platform's page (2026-12).
+CAPTION_LIMITS: dict[tuple[str, str], int] = {
+    ("soundcloud", "Title"): 100,
+    ("soundcloud", "Description"): 4000,
+    ("youtube", "Title"): 100,
+    ("youtube", "Description"): 5000,
+    ("instagram", "Caption"): 2200,
+}
+INSTAGRAM_FOLD = 125  # about what a feed shows before "more" (inferred, as above)
+
 # A "moment" in the first few seconds is the track starting, not a switch.
 # Suggesting `the switch is at 0:00` is worse than suggesting nothing: it reads
 # as the tool not listening.
@@ -50,14 +59,17 @@ def generate_release_pack(
         w(f"> {rel.concept}")
         w("")
 
+    too_long: list[str] = []
     for platform in rel.platforms:
-        out.extend(_PLATFORM_BLOCKS[platform](brief, analysis, rel))
+        block = _PLATFORM_BLOCKS[platform](brief, analysis, rel)
+        too_long += _length_notes(platform, block)
+        out.extend(block)
 
     out.extend(_timed_comments(brief, analysis))
     out.extend(_posting_order(rel))
     if drafts:
         out.extend(drafts)
-    out.extend(_notes_for_you(brief, analysis, rel))
+    out.extend(_notes_for_you(brief, analysis, rel, too_long))
     return "\n".join(out).rstrip() + "\n"
 
 
@@ -193,14 +205,40 @@ def _posting_order(rel: ReleaseConfig) -> list[str]:
     return o
 
 
-def _notes_for_you(brief: CreativeBrief, analysis: AudioAnalysis, rel: ReleaseConfig) -> list[str]:
+def _length_notes(platform: str, block: list[str]) -> list[str]:
+    """A note for every field of one platform's block that is over its limit."""
+    notes, field, text, fenced = [], None, [], False
+    for line in block:
+        if line == "```":
+            if fenced and field:
+                length = len("\n".join(text))
+                limit = CAPTION_LIMITS.get((platform, field))
+                if limit and length > limit:
+                    notes.append(f"**{platform} {field.lower()} is {length} characters**, over its {limit}.")
+                if platform == "instagram" and field == "Caption" and text and len(text[0]) > INSTAGRAM_FOLD:
+                    notes.append(
+                        f"instagram caption: the first line is {len(text[0])} characters; a feed shows about "
+                        f"{INSTAGRAM_FOLD} before \"more\"."
+                    )
+                field = None
+            fenced, text = not fenced, []
+        elif fenced:
+            text.append(line)
+        elif line.startswith("**") and line.endswith("**"):
+            field = line.strip("*")
+    return notes
+
+
+def _notes_for_you(
+    brief: CreativeBrief, analysis: AudioAnalysis, rel: ReleaseConfig, too_long: list[str] | None = None
+) -> list[str]:
     """What the generator could not know, stated plainly.
 
     A pack that only produced confident-looking output would be worse than one
     that says where it is guessing -- the gaps are exactly where a person's
     attention is worth most.
     """
-    notes = []
+    notes = list(too_long or [])
     if not rel.concept:
         notes.append(
             "**No `release.concept` set.** Every caption above is missing its spine. "

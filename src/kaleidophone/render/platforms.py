@@ -155,7 +155,8 @@ class Finding:
     """One line about a file and a platform: `refuse` (it won't be taken as
     it is), `warn` (it will, not as you'd want) or `info`. `rule` names what
     was checked -- size, aspect, length, frame rate, audio, file size,
-    bitrate, loudness, picture, flash."""
+    bitrate, loudness, picture, flash,
+    provenance, script."""
 
     level: Level
     platform: str

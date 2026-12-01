@@ -15,11 +15,14 @@ default path never needs an API key or network access to produce something.
 from __future__ import annotations
 
 import colorsys
+import os
+import sys
 
 import numpy as np
 from PIL import Image
 
 from kaleidophone.audio.analysis import AudioAnalysis
+from kaleidophone.cover.matrix import EDGE_BAND, edge_problems
 from kaleidophone.timeline.schema import StationConfig
 
 
@@ -35,23 +38,30 @@ def generate_cover(
     levels = _band_levels(analysis, bands)
     rng = np.random.default_rng(seed)
 
+    # The bands share the whole height, by loudness: no unpainted strip at the top, none cut off.
     canvas = np.zeros((size, size, 3), dtype=np.float32)
-    band_h = size / bands
-    y = 0.0
-    for level in levels:
-        h = band_h * (0.5 + level)
-        y0, y1 = int(max(0, size - min(y + h, size))), int(size - y)
-        if y1 <= y0:
-            break
-        canvas[y0:y1, :, :] = _band_color(station, level)
-        y += h
+    heights = 0.5 + np.asarray(levels, dtype=np.float64)
+    tops = size - np.rint(np.cumsum(heights) / heights.sum() * size).astype(int)
+    bottom = size
+    for level, top in zip(levels, tops):
+        canvas[top:bottom, :, :] = _band_color(station, level)
+        bottom = top
 
+    # No band boundary inside the edge band the check looks at, and no vignette: edges darkened
+    # alike left and right read as a picture that wraps around (cover/matrix.py, edge_problems).
+    margin = min(size // 4, max(1, round(size * (EDGE_BAND + 8) / 3000)))
+    canvas[:margin] = canvas[margin]
+    canvas[-margin:] = canvas[-margin - 1]
     canvas = _soften_seams(canvas)
     canvas = _apply_grain(canvas, station.grain, rng)
-    canvas = _apply_vignette(canvas, station.vignette)
 
     img = Image.fromarray(np.clip(canvas, 0, 255).astype(np.uint8), mode="RGB")
     img.save(out_path, quality=95)
+    # The lossless master, for whatever is drawn from this cover next.
+    master = f"{os.path.splitext(out_path)[0]}.master.png"
+    img.save(master, compress_level=6)
+    for problem in edge_problems(img):
+        print(f"warning: {os.path.basename(master)}: {problem}", file=sys.stderr)
     return out_path
 
 
@@ -104,10 +114,11 @@ def _hex_to_rgb(hex_color: str) -> tuple[float, float, float]:
 def _soften_seams(canvas: np.ndarray) -> np.ndarray:
     """A cheap vertical box blur (a few shifted sums) instead of a full
     Gaussian -- softens hard band edges without pulling in another dependency."""
-    out = canvas.copy()
+    padded = np.pad(canvas, ((3, 3), (0, 0), (0, 0)), mode="edge")  # or the outer rows come out darker
+    out = padded[3:-3].copy()
     for shift in (1, 2, 3):
-        out[shift:] += canvas[:-shift]
-        out[:-shift] += canvas[shift:]
+        out += padded[3 - shift : -3 - shift]
+        out += padded[3 + shift : len(padded) - 3 + shift]
     return out / 7.0
 
 
@@ -115,13 +126,3 @@ def _apply_grain(canvas: np.ndarray, amount: float, rng: np.random.Generator) ->
     if amount <= 0:
         return canvas
     return canvas + rng.normal(0, amount * 30, canvas.shape).astype(np.float32)
-
-
-def _apply_vignette(canvas: np.ndarray, amount: float) -> np.ndarray:
-    if amount <= 0:
-        return canvas
-    size = canvas.shape[0]
-    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
-    dist = np.sqrt((xx - size / 2) ** 2 + (yy - size / 2) ** 2) / (size / 2 * 1.4142)
-    falloff = 1.0 - amount * np.clip(dist, 0, 1) ** 2
-    return canvas * falloff[..., None]
