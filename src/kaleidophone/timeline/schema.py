@@ -15,7 +15,7 @@ import re
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from kaleidophone.render._ffmpeg_util import BITRATE_RE as _BITRATE_RE
 
@@ -341,6 +341,9 @@ class OverlayLine(BaseModel):
     large and nothing would say so.
     """
 
+    # overlay text can be lyrics: a validation error names the field, never echoes the value
+    model_config = ConfigDict(hide_input_in_errors=True)
+
     text: str
     font: str = Field(
         default="mono",
@@ -382,6 +385,9 @@ class OverlayConfig(BaseModel):
     if `output.window` is set, an overlay at 0.25 is a quarter-second into the
     cutdown, not into the song.
     """
+
+    # overlay text can be lyrics: a validation error names the field, never echoes the value
+    model_config = ConfigDict(hide_input_in_errors=True)
 
     id: str = Field(description="Unique within a brief; also names the rendered PNG.")
     at: tuple[float, float] = Field(description="[start, end] in seconds, on the output timeline.")
@@ -465,6 +471,9 @@ class ReleaseConfig(BaseModel):
 class CreativeBrief(BaseModel):
     """Top-level document -- what `kaleidophone compose brief.yaml` reads."""
 
+    # overlay text can be lyrics: a validation error names the field, never echoes the value
+    model_config = ConfigDict(hide_input_in_errors=True)
+
     song: SongConfig
     stations: list[StationConfig]
     sections: list[SectionConfig]
@@ -507,5 +516,11 @@ class CreativeBrief(BaseModel):
         import yaml
 
         with open(path, encoding="utf-8") as fh:
-            data = yaml.safe_load(fh)
+            try:
+                data = yaml.safe_load(fh)
+            except yaml.YAMLError as exc:
+                # PyYAML quotes the offending line, which in a brief can be a lyric: say where, not what.
+                mark = getattr(exc, "problem_mark", None)
+                where = f" at line {mark.line + 1}, column {mark.column + 1}" if mark else ""
+                raise ValueError(f"{path} is not valid YAML{where}") from None
         return cls.model_validate(data)

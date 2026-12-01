@@ -386,3 +386,19 @@ def test_a_vertical_frame_keeps_text_out_from_under_the_player(tmp_path, capsys,
     line = OverlayLine(text="x" * count, font="typewriter", size=48 / h)
     render_card(card(lines=[line]), w, h, str(tmp_path / "c.png"))
     assert ("safe width" in capsys.readouterr().err) is warns
+
+
+def test_a_broken_brief_never_echoes_its_words(tmp_path):
+    with pytest.raises(ValidationError) as exc:
+        OverlayConfig(id="x", at=(0.0, 1.0), lines=[{"txt": "secretword"}])
+    assert "secretword" not in str(exc.value)
+    bad = tmp_path / "brief.yaml"
+    bad.write_text("overlays:\n  - text: secretword: and more\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="not valid YAML at line 2") as exc:
+        CreativeBrief.from_yaml(bad)
+    assert "secretword" not in str(exc.value)
+
+
+def test_a_right_aligned_vertical_line_is_said_to_end_under_the_buttons(tmp_path, capsys):
+    render_card(card(align="right", lines=[OverlayLine(text="ok")]), 1080, 1920, str(tmp_path / "c.png"))
+    assert "aligned right" in capsys.readouterr().err

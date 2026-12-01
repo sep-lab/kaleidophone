@@ -5,6 +5,26 @@ follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed — safe by default
+
+- **The strobe flashes once at a beat-aligned cut, never more than three times a second**
+  (WCAG 2.3.1), instead of an 8 Hz brightness sine, and runs after `freeze_on_peak`, which had
+  been holding one of its frames for the whole cut. A brief that uses `strobe` renders
+  differently; its edit (`edl.json`) does not.
+- **`deliver` counts every video's flashes.** More than three in a second warns; a Spotify
+  Canvas or Apple motion art with any flash, or a file carrying a C2PA manifest, is refused.
+- **Overlays:** a font that can't draw a line is swapped for `persian`, or refused (the default
+  `mono` drew empty boxes); `dir` per line, by default the script most letters are in; on 9:16
+  the width warning uses the safe frame, and it names a line's number, never its words.
+- **Covers and kit:** the procedural cover passes the edge check and writes a
+  `<name>.master.png`; a flat-bordered master is padded with its colour (#96); a distributor
+  cover whose title is in two scripts warns (#97); over-long captions are noted.
+
+### Added — safe by default
+
+- **Lyric files stay out:** `*.lrc *.ttml *.srt *.vtt *.ass *lyrics*.json` are ignored, and
+  refused by `check_no_lyrics.py` in CI, the pre-push hook and the media guard.
+
 ### Added — the agent's front door (M12)
 
 - **`--json`** on the run verbs (and a bare `--json` on `master-check`): one line of at most 1000

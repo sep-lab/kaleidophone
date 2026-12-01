@@ -170,6 +170,8 @@ def flash_findings(
         problems.append(f"{rate} flashes in one second, over the {MAX_FLASH_HZ} a second that is safe to watch")
     if strict and jump >= FLASH_LIMIT:
         problems.append(f"a brightness jump of {jump:.0f}/255 between two frames: no flashing (limit {FLASH_LIMIT:g})")
+    elif strict and rate:  # a flash that rises and falls over several frames is still one
+        problems.append(f"it flashes ({rate} in one second): no flashing")
     return [platforms.Finding(level, who, "flash", p) for p in problems]
 
 

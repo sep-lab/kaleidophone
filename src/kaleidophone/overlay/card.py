@@ -111,6 +111,13 @@ def _warn_if_wider_than_frame(
     width = draw.textlength(line.text, font=load_font(role, size_px), **shaping(line.text, _rtl(line)))
     width += line.tracking * h * max(0, len(line.text) - 1)
     room = _room(x, anchor_x, w, h)
+    if anchor_x == "r" and pf.same_aspect((w, h), (9, 16)) and x > pf.vertical_safe_frame()[2] * w / 1080:
+        # a position, not a width: no size fixes it
+        print(
+            f"warning: overlay {overlay_id!r} line {number} is aligned right, so it ends under a "
+            f"player's buttons on a 9:16 frame -- align it center or left.",
+            file=sys.stderr,
+        )
     if width <= room:
         return
     suggested = line.size * room / width

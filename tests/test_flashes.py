@@ -92,3 +92,11 @@ def test_a_file_that_cannot_be_measured_is_not_passed(monkeypatch, platform, lev
     monkeypatch.setattr(loop, "decode_grey", broken)
     (found,) = loop.flash_findings("x.mp4", platform, FPS)
     assert found.level == level and "could not be measured (moov atom not found)" in found.message
+
+
+def test_a_slow_flash_is_still_refused_for_a_canvas(decoded):
+    luma = np.concatenate([np.full(24, 20.0), [40, 60, 80, 100, 80, 60, 40], np.full(24, 20.0)])
+    decoded(luma)  # no step reaches the limit, and it is one flash
+    (found,) = loop.flash_findings("loop.mp4", "spotify-canvas", FPS)
+    assert found.level == "refuse" and "it flashes" in found.message
+    assert loop.flash_findings("reel.mp4", "tiktok", FPS) == []
