@@ -117,14 +117,15 @@ ADR-0008 comes first: model-made timings are analysis. Only Apache, MIT or CC-BY
 
 ### M12 · The agent front door
 
-Ticked items landed in [pull request 95](https://github.com/sep-lab/kaleidophone/pull/95). Judgement (**inferred**): command output and large agent fan-outs matter more than the size of the docs.
+Ticked items landed in [pull request 95](https://github.com/sep-lab/kaleidophone/pull/95). `AGENTS.md` ("Spending tokens") records what was measured: agent fan-out cost most, command output next, reading docs little.
 
 - [ ] **P1** Measure token use for a release run before and after (needs M1's token meter).
 - [x] **P1** Short `--json` results, logs in files, `pack-info`, and `status <release folder>` saying which stage a release reached and what is next.
-- [x] **P1** Budgets in `AGENTS.md`: few agents, lean review seats, model and effort per seat without switching mid-session, waited-on commands under about four minutes.
+- [x] **P1** Budgets in `AGENTS.md`: few agents, lean review seats, model and effort per seat, waited-on commands under about four minutes.
+- [ ] **P2** Add the rule not to switch model or effort in the middle of a session; fork instead.
 - [x] **P1** Claude Code cannot see the stage skills from a clone (only `.agents/skills` is linked): add a tracked `.claude/skills` link.
 - [x] **P1** A short router skill checked against the code, and the doc-versus-code tests extended to `skills/` and `commands/`, so facts are not retyped and cannot drift.
-- [x] **P1** A one-command local preflight that mirrors CI.
+- [x] **P1** A one-command local preflight that mirrors most of CI; `scripts/preflight.sh` names what it leaves out.
 - [x] **P2** A technique index; the technique file is close to what one read can hold.
 - [ ] **P2** The configuration schema split behind an index; a contents block in `canvas/README.md`.
 - [x] **P2** README says `best` can be Fable; the audit read the current model docs as making it the same as `opus`. Re-check and correct.
