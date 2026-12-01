@@ -15,26 +15,25 @@ is where a number gets measured. Tick an item when it ships.
 |---|---|
 | Find the gaps | this page |
 | Speed, and a faster release night | M1, M3, the draft preset in M2 |
-| Use fewer tokens | M12 (mostly landed), and M1's token meter |
+| Use fewer tokens | M12 (mostly landed); measure with `benchmarks/tokens.py` |
 | New engines and visualizers for music videos | M2, M6, M7, M9 |
-| Cover art | M10 (bugs), M5 (motion art), M8, footage covers below |
-| Release notes and the release kit | M8, M10 |
-| Persian lyrics on video, matched to the song | M10 first, then M11a, M11b, M11c |
+| Cover art | M5 (motion art), M8, footage covers below; M10 fixed the bugs |
+| Release notes and the release kit | M8 |
+| Persian lyrics on video, matched to the song | M11a, M11b, M11c (M10's safety work has landed) |
 | No two releases alike (the 0.5 arc) | M4, M6, M9 |
 | Compare with open-source and industry visualizers | [PRIOR-ART.md](PRIOR-ART.md), "Visualizers and creative-coding tools" |
 
 ## Top priorities
 
-1. Keep the strobe under the flash limit (M10).
-2. Keep lyric text out of logs and git (M10).
-3. Make `song.bpm` move the beats (M13).
-4. Native toolchain, native canvas encoder, pinned workers, a recorded baseline (M1).
-5. Line-timed Persian lyrics: tap, snap, proof (M11a).
-6. Word highlight by aligning the artist's own text (M11b).
-7. A song map with sections and chorus windows (M13).
-8. Images and colour tables into shaders (M2).
-9. A dated release sheet and a metadata sheet (M8).
-10. Not yet scheduled: a GPU path for footage, and the browser update with new golden frames.
+1. Make `song.bpm` move the beats (M13).
+2. Flash-check deliveries made from the `--dry-run` script (M10).
+3. Switch to the native toolchain and record both baselines and the worker knee (M1).
+4. Line-timed Persian lyrics: tap, snap, proof (M11a).
+5. Word highlight by aligning the artist's own text (M11b).
+6. A song map with sections and chorus windows (M13).
+7. Images and colour tables into shaders (M2).
+8. A dated release sheet and a metadata sheet (M8).
+9. Not yet scheduled: a GPU path for footage, and the browser update with new golden frames.
 
 ## Not in any milestone yet
 
@@ -56,27 +55,29 @@ is where a number gets measured. Tick an item when it ships.
 
 ### M1 · The Mac is the studio
 
-Also owed: lossless renders match by `framemd5`, and delivered audio by loudness and true peak, across the two toolchains.
+Ticked items landed in [pull request 96](https://github.com/sep-lab/kaleidophone/pull/96). Also owed: lossless renders match by `framemd5` beyond the one template checked so far, and delivered audio by loudness and true peak, across the two toolchains.
 
-- [ ] **P1** `doctor` reports a translated x86_64 Python, ffmpeg or node on an arm64 Mac; the native toolchain unblocks modern audio models.
-- [ ] **P1** The canvas encoder picks a native ffmpeg (a `KALEIDOPHONE_FFMPEG` override) and records which one in the render sidecar.
-- [ ] **P1** `-filter_threads 1` in the canvas encoder, after checking the output is identical.
-- [ ] **P1** Canvas workers pinned per piece, never derived from load; remove the hard-coded count from the command and the skill.
+- [x] **P1** `doctor` reports a translated x86_64 Python, ffmpeg or node on an arm64 Mac; the native toolchain unblocks modern audio models.
+- [x] **P1** The canvas encoder picks a native ffmpeg (a `KALEIDOPHONE_FFMPEG` override) and records which one in the render sidecar.
+- [x] **P1** `-filter_threads 1` in the canvas encoder, after checking the output is identical.
+- [x] **P1** Canvas workers pinned per piece, never derived from load; remove the hard-coded count from the command and the skill.
 - [ ] **P1** Benchmark baselines on both toolchains, including the shader and photo templates; find the worker knee and whether the single node driver sets it.
-- [ ] **P2** The profile separates drawing from capture and counts child CPU time.
-- [ ] **P2** A development script that totals the usage fields of local session transcripts and never reads message text.
+- [x] **P2** The profile separates drawing from capture and counts child CPU time.
+- [x] **P2** A development script that totals the usage fields of local session transcripts and never reads message text.
 
 ### M10 · Safe by default
 
-A planted lyric file must fail CI and the pre-push hook.
+Ticked items landed in [pull request 97](https://github.com/sep-lab/kaleidophone/pull/97).
 
-- [ ] **P0** The automatic brief's strobe stays at or below three flashes a second; every delivery is flash-checked; Spotify Canvas and Apple motion files are refused if they fail.
-- [ ] **P0** Lyric files are refused by `.gitignore`, the media guard, CI and the pre-push hook; overlay warnings never print the line.
-- [ ] **P1** Persian text never draws as empty boxes: switch to the `persian` font or refuse.
-- [ ] **P1** Each line takes its direction from its majority script.
-- [ ] **P1** A platform safe box in Python (today only the canvas has one), used by overlay width checks.
-- [ ] **P1** The procedural cover stops darkening its edges and writes a PNG master; caption lengths are checked; the flat-colour pad is built.
-- [ ] **P2** One script on the artwork and no provenance manifest become checks.
+- [ ] **P1** A delivery made from the `--dry-run` script on another machine is not flash-checked.
+- [ ] **P3** The one-script check reads the title only, not the lettering on the artwork, and warns rather than refuses.
+- [x] **P0** The automatic brief's strobe stays at or below three flashes a second; every delivery is flash-checked; Spotify Canvas and Apple motion files are refused if they fail.
+- [x] **P0** Lyric files are refused by `.gitignore`, the media guard, CI and the pre-push hook; overlay warnings never print the line.
+- [x] **P1** Persian text never draws as empty boxes: switch to the `persian` font or refuse.
+- [x] **P1** Each line takes its direction from its majority script.
+- [x] **P1** A platform safe box in Python (today only the canvas has one), used by overlay width checks.
+- [x] **P1** The procedural cover stops darkening its edges and writes a PNG master; caption lengths are checked; the flat-colour pad is built.
+- [x] **P2** One script on the artwork and no provenance manifest become checks.
 
 ### M11a · Lyrics, lines (no model)
 
@@ -119,7 +120,7 @@ ADR-0008 comes first: model-made timings are analysis. Only Apache, MIT or CC-BY
 
 Ticked items landed in [pull request 95](https://github.com/sep-lab/kaleidophone/pull/95). `AGENTS.md` ("Spending tokens") records what was measured: agent fan-out cost most, command output next, reading docs little.
 
-- [ ] **P1** Measure token use for a release run before and after (needs M1's token meter).
+- [ ] **P1** Measure token use for a release run before and after, with `benchmarks/tokens.py`.
 - [x] **P1** Short `--json` results, logs in files, `pack-info`, and `status <release folder>` saying which stage a release reached and what is next.
 - [x] **P1** Budgets in `AGENTS.md`: few agents, lean review seats, model and effort per seat, waited-on commands under about four minutes.
 - [ ] **P2** Add the rule not to switch model or effort in the middle of a session; fork instead.

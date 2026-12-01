@@ -184,9 +184,8 @@ main findings into M1–M9. The tracking issues are older than that, so what
 was added is written here; every finding, scheduled or not, is listed in
 [BACKLOG.md](BACKLOG.md). The work runs in waves. Lanes inside one wave are
 meant to touch mostly different files; they merge in lane order and rebase
-first. Two overlaps are known: M10's flash check needs one call in
-`render/deliver.py` (otherwise M3's file), and M1 and M12 both work under
-`skills/` and `commands/`.
+first. Most of wave 1 has merged; what is still open is noted under M1, M10
+and M12.
 
 | Wave | Milestones, in merge order |
 |---|---|
@@ -206,6 +205,9 @@ first. Two overlaps are known: M10's flash check needs one call in
       piece, never derived from load (lossy output depends on the count);
       benchmarks cover the shader and photo templates, with the raster cost in
       the profile; a token meter.
+      Most of it landed in
+      [pull request 96](https://github.com/sep-lab/kaleidophone/pull/96); the
+      result files and the worker knee are open.
       *Exit:* result files for the translated and native toolchains, and the
       worker knee.
 - [ ] **M2 · Six pieces** — Setareh and AUTUMN LEAF have landed (frozen, each
@@ -268,8 +270,8 @@ first. Two overlaps are known: M10's flash check needs one call in
       Butterchurn, three.js, WebGPU and simulations only as spikes.
       *Exit:* a cover that moves through one of the artist's photographs.
 - [ ] **M10 · Safe by default** — the automatic brief's strobe stays at or
-      below three flashes a second (WCAG 2.3.1; today's default in
-      `render/effects.py` is 8 Hz), with a flash check on every delivery that
+      below three flashes a second (WCAG 2.3.1), with a flash check on every
+      delivery that
       refuses a Spotify Canvas or Apple motion file; lyric
       files refused by `.gitignore`, CI and the pre-push hook; overlay warnings
       stop printing the line; a Persian font fallback, a direction per line and
@@ -278,6 +280,9 @@ first. Two overlaps are known: M10's flash check needs one call in
       the flat-colour pad ([TECHNIQUES #96](TECHNIQUES.md#96-a-cover-that-doesnt-wrap)),
       and checks for [one script on the artwork](TECHNIQUES.md#97-one-script-on-the-artwork)
       and [no provenance manifest](TECHNIQUES.md#98-no-provenance-manifest-in-delivered-media).
+      Landed in [pull request 97](https://github.com/sep-lab/kaleidophone/pull/97),
+      except a flash check for deliveries made from the `--dry-run` script and a
+      check of the artwork's own lettering.
       *Exit:* a loud-section render that passes the flash check, and CI failing
       on a planted lyric file.
 - [ ] **M11a · Lyrics, lines** — a private `lyrics/1` file on the song's clock;
