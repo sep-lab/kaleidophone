@@ -44,6 +44,7 @@ follows [Keep a Changelog](https://keepachangelog.com/).
 - **`still.mjs --sheet`**: the stills on one labelled picture.
 - **`scripts/preflight.sh`**: what CI runs, one line a check.
 - **`router/SKILL.md`**: the small claude.ai-synced skill, generated from the code's own facts.
+  It names no one and assumes no particular machine, so anyone can sync it.
 - Tests that hold the flags and paths in `skills/` and `commands/` to the code, and every ffmpeg
   launch to `-loglevel error`.
 - AGENTS.md, "Spending tokens". `best` is described as what it resolves to now.

@@ -53,7 +53,7 @@ TOOLCHAIN = {
 def test_a_clean_result_passes():
     doc = {"schema": "kp-bench/1", "toolchain": TOOLCHAIN, "cases": [{"case": "minus w4", "params": {"size": "1080x1920"},
            "profile_of_median_run": {"loop|vf|scale|v=libx264": {"calls": 37, "ms": 9000.0}}}]}
-    assert run.hygiene_problems(doc, ["sepehr-laptop", "someone"]) == []
+    assert run.hygiene_problems(doc, ["robin-laptop", "someone"]) == []
 
 
 @pytest.mark.parametrize(
@@ -92,10 +92,10 @@ def test_install_prefixes_are_not_paths_but_anything_under_them_is():
 
 
 def test_host_and_user_names_are_found_and_never_echoed():
-    doc = {"toolchain": {"host": {"name": "Sepehrs-MacBook-Pro"}}, "notes": ["run by SomeOne"]}
-    problems = run.hygiene_problems(doc, ["sepehrs-macbook-pro", "someone"])
+    doc = {"toolchain": {"host": {"name": "Robins-MacBook-Pro"}}, "notes": ["run by SomeOne"]}
+    problems = run.hygiene_problems(doc, ["robins-macbook-pro", "someone"])
     assert problems == ["$.toolchain.host.name: holds private token #1", "$.notes[0]: holds private token #2"]
-    assert not any("epehr" in p.lower() or "someone" in p.lower() for p in problems)
+    assert not any("robin" in p.lower() or "someone" in p.lower() for p in problems)
 
 
 def test_a_leaking_key_is_named_by_position():
