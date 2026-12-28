@@ -81,7 +81,7 @@ scene({
       const own = at(2) + LIGHT_DOWN * smooth(6.6 * bar, 7.4 * bar, at(2)), q = 1 + at(3) / LIGHT_DOWN;
       load(0, await picture(WOOL, own));
       if (q <= 0) return show(0);
-      load(1, await picture(BALLS, 10 * bar + at(3)));                   // the chat as it is at the end of its loop: still typing
+      load(1, await picture(BALLS, 0));                                  // the chat's first picture, its three dots at rest until the bar line
       return show(2, q, 0, [390, 790], [180, 1066]);                     // the first of the three white knots, and the first dot
     }
     if (at(2) >= -INTO_INK) {

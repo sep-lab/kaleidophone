@@ -49,7 +49,7 @@ const FROZEN = {
   'farda-carpet': { release: '0.6.0', bytes: 194113, sha256: '11743abc4e9b67aed7626075c835b4f28fe0d734003b6aebc4e173da94a157ce' },
   'shayad-dots': { release: '0.6.0', bytes: 305134, sha256: '1459aad0aa6d8724a5b59c7b2a56b5bc488cfe921298c00a6754f3c753ca2c1a' },
   'nabasham-bulbs': { release: '0.6.0', bytes: 192510, sha256: 'c83a9aafed67b81f4280d4b457dc867ff63267dc531aecebf3a7760f17e97953' },
-  'sep-mix': { release: '0.6.0', bytes: 791453, sha256: 'b2f7f296a1554b8f73da4c3ef47096a34aba98fb77946691cefee40845e4d8c4' },
+  'sep-mix': { release: '0.6.0', bytes: 791466, sha256: 'b1b23cf56d2e23e00234ab08dac615e7137b565de03f5acbcf6148c48e89b946' },
   // ---- end of S(EP)
 };
 
