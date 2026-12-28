@@ -34,6 +34,13 @@ wants click guards only — `deliver`'s defaults, 5 ms in and 15 ms out: an
 unfaded story ended on a −22 dBFS step, a click on every loop. A reel that
 doesn't loop wants a real fade-out: ( - ) and MIKONAMET faded 1.5 s.
 
+**Two openings.** A loop can be entered at any bar, so one render gives two
+reels: the one for the people who know the artist starts where the piece starts,
+the one for strangers where the film is at its strongest. For a scene piece
+`node tools/doors.mjs film.mp4` (in `canvas/`) measures every bar line, and
+`--open <beat> --out film_b.mp4` writes the second film losslessly; its sidecar's
+`sound` says which two stretches of the song go under it, in order (#103).
+
 **The signature card** (#16) is 1.6–2.4 s of title over the resting subject.
 Instagram takes a reel's first frame as its cover, so the card is the cover.
 Render it as its own short segment and let `deliver` put it in front of the

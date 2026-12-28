@@ -120,9 +120,11 @@ median of every number, and the profile of the median run.
 **Asks:** how many workers before a canvas render stops getting faster, and
 what each worker costs in memory on 16 GB.
 
-Each frozen piece's synthetic twin, plus the three templates (the 2D lib,
+Each frozen piece's synthetic twin, plus three templates (the 2D lib,
 `template-shader` on WebGL, `template-photo`), renders 10 s at
-1080x1920 from its `gallery.t0`, at `--workers` 1 to 10. The run order is
+1080x1920 from its `gallery.t0`, at `--workers` 1 to 10. The scene pieces run
+only when asked for (`--pieces emrooz-pad`): they take seconds a picture, and
+their pages wait for each other at the graphics chip. The run order is
 runs outermost, so drift over the night falls on every worker count alike.
 A stateful piece renders in one worker whatever it is asked, and its other
 counts are skipped and say why. Fields:

@@ -289,7 +289,7 @@ flowchart LR
 | | Filter graphs | Frame programs | Canvas pieces |
 |---|---|---|---|
 | Source you author | a `CreativeBrief` (YAML) | a Python program + its state | a piece: `canvas/pieces/<id>/` |
-| Draws with | ffmpeg filter graphs | numpy between an ffmpeg decode and encode | canvas 2D in headless Chromium |
+| Draws with | ffmpeg filter graphs | numpy between an ffmpeg decode and encode | canvas 2D, or a whole scene in WebGL2 on the GPU, in headless Chromium |
 | State between frames | none | yes, checkpointed (`state_dict`) | none, except one legacy piece |
 | Splits a render by | cut | worker + budgeted part per call | contiguous chunk per browser page |
 | Speed, measured | 37 cuts at 720p in 22.6 s (demo, §6) | ~8.7 fps/worker at 1080p (4-core ARM) | 3–9.5 fps at 1080×1920 per worker, by piece |

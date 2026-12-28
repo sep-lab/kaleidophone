@@ -16,6 +16,10 @@ film, the reel, the stories and the covers
 ([TECHNIQUES #19](../docs/TECHNIQUES.md#19-three-mode-piece)). Why a second engine
 at all: [ADR-0007](../docs/decisions/0007-three-engines-one-contract.md).
 
+A piece draws on a 2D canvas (`lib/live.js` is its stage), or it draws a whole
+scene on the graphics chip, a [scene piece](#scene-pieces) (`lib/scene.js`). The
+song pack, the tools, the gallery and the files that come out are the same.
+
 **See them:** [the gallery](https://sep-lab.github.io/kaleidophone/) — every piece
 rendered in CI from its *synthetic* twin, plus the live pieces themselves.
 
@@ -32,6 +36,12 @@ and one live-mode fix aside, below) plus a driver and a synthetic song.
 | [SHOULD I ?](pieces/should-i/) | the whole film through his camera's viewfinder: 36 frames on 36 snares, a 37th | [→](../docs/case-studies/should-i.md) |
 | [SETAREH](pieces/setareh/) | each cut is one long exposure developing live: the sky turns a step on every snare, 32 to a turn, and a figure is kept as much as it stayed. Six covers in three formats: `node pieces/setareh/covers.mjs <built.html> <pack.json> <outdir>` | [→](../docs/case-studies/setareh.md) |
 | [AUTUMN LEAF](pieces/autumn-leaf/) | (Project 5) one building at dusk: a man talking upstairs, a man at the piano downstairs with his eyes closed, and a street that dances only when nobody is looking -- a freeze game on his looks, two locks where it doesn't stop, the cigarette as the clock; 3D two-bone IK drawn in perspective, crowds blended like particles. The synthetic twin carries the choreography as a `schedule` (`tools/synth.mjs`) | [→](../docs/case-studies/autumn-leaf.md) |
+| [EMROOZ](pieces/emrooz-pad/) | a scene: a wall calendar on which every page is today. Paper simulated once when the page opens and played back on the hits, an engraved head that comes out of the print and bursts into its own pigeons | [→](../docs/case-studies/s-ep.md) |
+| [(NA)BOODAM](pieces/naboodam-salt/) | a scene: half a million grains of salt on the skin of a frame drum; every hit is a figure of standing waves, and somebody is the place where there is no salt | [→](../docs/case-studies/s-ep.md) |
+| [FARDA](pieces/farda-carpet/) | a scene: a carpet on its loom, every knot a loop of yarn; the man woven into it walks to the last row that has been tied, and one step further | [→](../docs/case-studies/s-ep.md) |
+| [SHAYAD](pieces/shayad-dots/) | a scene: somebody is typing. A ray tracer for thousands of balls inside a chat window; three dots are the kick, the snare and the hat | [→](../docs/case-studies/s-ep.md) |
+| [(NA)BASHAM](pieces/nabasham-bulbs/) | a scene: a real pendulum wave of light bulbs in an empty room, eighteen wires and seventeen bulbs | [→](../docs/case-studies/s-ep.md) |
+| [template-scene](pieces/template-scene/) | **start here for a scene** (`lib/scene.js`): four balls, one for each beat of the bar, each in the air two and a half beats before the kick it lands on. A small ray tracer on the graphics chip; motion blur, smooth edges, depth of field and soft shadows out of one loop over the looks | — |
 | [template-shader](pieces/template-shader/) | **start here for WebGL** (`lib/gl.js`): a raymarched night street in two passes from one GLSL source — the world writes colour and hit distance (MRT), the effects pass reads both (snow the houses hide, grain, the tone curve); motion blur as sub-frames; windows dark on the downbeat, lamps on the snare, the street curling up every two bars. Endings `droste` (the ray remapped through the levels before it marches) and `lightsout`. `"render": {"webgl": true}`: rendered on the GPU (`--browser gpu`, the default on a Mac), on SwiftShader in CI | — |
 | [template-photo](pieces/template-photo/) | **start here for a photograph** (`lib/photo.js`): every picture is a print of one scan (`--photo scan.jpg`; without it, a synthetic negative), in darkroom versions made once at init. Three engines as the variant `engine`: `strip` (a roll of film through a gate, the claw on the beat), `melt` (pixel sorting as a pure function of time), `window` (a photographic droste into the light) | — |
 | [template](pieces/template/) | **start here**: the lib in one 8-bar loop — title write-on, a chair built from the body, a planted walk, a droste; a bulb that pops on the snare, a nod on the kick and the droste's turn on the chord change, from the song's events. Variants: three endings from bar 7, `droste` (the default), `lamp` and `exit` (`--variant ending=lamp`; live, `?variant=ending:lamp`) | — |
@@ -55,6 +65,7 @@ node tools/still.mjs minus --song out/songs/minus.songpack.json --t 30,90 --w 54
 node tools/still.mjs should-i --song out/songs/should-i.songpack.json --cover all      # every cover
 node tools/render.mjs template --song out/songs/template.songpack.json --t0 12 --dur 4 \
      --endings ending --out out/tpl.mp4     # a body + one file per ending, joinable by stream copy (Variants, below)
+node tools/film.mjs emrooz-pad --song out/songs/emrooz-pad.songpack.json --out out/emrooz.mp4   # a scene, drawn in parts
 node tools/gallery.mjs --out ../site          # the whole gallery site, as CI builds it
 node tools/render.mjs --help                  # every flag (still.mjs and build.mjs too)
 ```
@@ -132,6 +143,68 @@ keep an envelope fallback (the template's lamp follows `env.hflux` then). Read t
 drawing's time `tq`, like everything drawn on twos, and look a list up in `draw`: `__init`
 replaces them.
 
+### Scene pieces
+
+A piece whose whole picture is made on the graphics chip — geometry, shadow maps, a ray tracer, several
+looks per picture — has no use for a 2D stage. It lists `"lib": ["core", "scene"]` and its last module
+ends in one call:
+
+```js
+scene({
+  beat: 0.5,                                        // optional: seconds per beat on the piece's own clock
+  async init({ canvas, song, dur, W, H, fps, samples, set }) { /* programs, textures, a simulation, once */ },
+  frame(t, i, n, open) { /* draw the picture of loop time t: frame number i, from n looks */ },
+});
+```
+
+```json
+"lib": ["core", "scene"],
+"scene": {"bar": 8, "bars": 8, "env": ["rms"], "calm": [[24, 28, 4]]},
+"render": {"webgl": true, "fps": 30, "samples": 24, "workers": 3}
+```
+
+- **It is a loop**, `bars` whole bars of the song from bar line `bar`. `t` runs from 0 to `dur`, and the
+  picture at `dur` is the picture at 0. `render.mjs` renders that window when it isn't told another.
+- **The same `t`, the same picture**: no clock, no `Math.random` (`hashOf` and `rng` are there), nothing
+  kept from the frame before. A piece needs no `driver.mjs`.
+- **The hits are known ahead.** The build bakes the loop's part of the song pack into the page: `song.kick`,
+  `.snare`, `.hat`, `.crash` as `[[time, strength], ...]` in loop time, `song.pulse(song.kick, t)`,
+  `song.last(song.snare, t)`, `song.env('rms', t)` for the envelopes `env` lists. So a thing can start to
+  fall before the hit it lands on; `song.loop('kick')` repeats the loop's hits before and after it, for what
+  falls across the seam. A song without MIDI gets a stand-in: the strong peaks of its flux, on the grid. A
+  track dropped on the page can't drive a scene, because its hits aren't known until they are heard.
+- **`beat` is a score clock** ([#99](../docs/TECHNIQUES.md#99-a-score-clock)): write every cue on the grid of
+  a round beat, and the stage stretches it onto the tempo of whatever song it is given.
+- **`n` looks per picture** is the one quality dial (`"samples"`, `--samples`):
+  [one loop](../docs/TECHNIQUES.md#100-one-loop-for-the-pixel-the-lens-the-lamp-and-the-shutter) over
+  `sceneLook(k, n)` for the shutter, the pixel, the lens and the lamp. 1 to 4 for a draft or CI, 14 to 60
+  in the films here.
+- **`open`** is 1 except in the beats `calm` lists, where the shutter is open that many times as long, with
+  as many more looks: [what to do](../docs/TECHNIQUES.md#102-a-longer-shutter-where-it-flickers) about a
+  passage that flashes more than three times a second.
+
+A cover of a scene is a picture of its film: `{"name": "helix", "beat": 19}`, beats into the loop.
+
+**On a Mac it renders on the GPU** (`--browser gpu`, the default there), and in CI and in the cloud on
+Chromium's software WebGL, slowly, with few looks and small pictures; both draw the same picture
+([thumbs](#frozen-pieces)). Everybody who renders on one machine stands in one line for the chip, three
+pages at a time, and a picture whose chip was taken back is drawn again on a fresh page
+([#104](../docs/TECHNIQUES.md#104-a-line-for-the-graphics-chip)): `KALEIDOPHONE_GPU_SLOTS`,
+`KALEIDOPHONE_GPU_FIRST=1` to go first, both in [`tools/lib/gpu.mjs`](tools/lib/gpu.mjs).
+
+**A long film, in parts.** `tools/film.mjs` takes `render.mjs`'s own flags and draws ten seconds at a time
+into `<out stem>.parts/`. Stop it whenever you like, run it again and it goes on; `--redo 40-60` draws those
+seconds again after a change and keeps the rest.
+
+**Two openings.** A loop can be entered at any bar. `render.mjs` forces a keyframe at every bar line of a
+scene, so `tools/doors.mjs` can measure each as an opening and write the film from there on without
+encoding it again:
+
+```bash
+node tools/doors.mjs out/emrooz.mp4                                   # light, movement and change at every bar line
+node tools/doors.mjs out/emrooz.mp4 --open 16 --out out/emrooz_b.mp4    # the same pictures, from beat 16
+```
+
 ### The gallery entry
 
 `piece.json`'s `"gallery"` is what [the gallery](https://sep-lab.github.io/kaleidophone/)
@@ -149,6 +222,7 @@ shows of the piece: a clip rendered from its synthetic twin by `tools/gallery.mj
 | `listen` | — | an `https://` link to the song, shown as "listen" when set |
 | `cover` | — | the `covers` variant shown next to the clip |
 | `mode`, `card` | — | passed to `render.mjs` as `--mode` and `--card` |
+| `samples` | 4 | a scene piece: looks per picture in the clip (CI draws it on software WebGL) |
 | `role` | `piece` | `template` shows it under "Start a piece from this" instead of in the grid |
 
 The README's table of clips repeats each `alt`: change both together.
@@ -319,6 +393,8 @@ node tools/synth.mjs my-piece && node tools/build.mjs my-piece --song out/songs/
 node tools/still.mjs my-piece --song out/songs/my-piece.songpack.json --t 1,4,9 --qa   # into out/stills/
 ```
 
+For a scene, start from `template-scene` instead.
+
 `piece.json` `"lib"` lists the reusable modules to inline ahead of your own, in order:
 
 | Module | What it gives you |
@@ -331,6 +407,7 @@ node tools/still.mjs my-piece --song out/songs/my-piece.songpack.json --t 1,4,9 
 | `viewfinder.js` | the viewfinder compositor: split-image focusing, microprism, meter, counter, mirror slap |
 | `gl.js` | the shader engine: an offscreen WebGL2 canvas blitted onto the stage; programs with `#define`s (one source, two passes), MRT targets, sub-frame motion blur (`glAccumulate`), the droste before the march (`GLSL_DROSTE`), `glLookAt` with up hints, `glSpline`, GPU-stable hashes and SDFs (`GLSL_LIB`). Needs `"render": {"webgl": true}` |
 | `photo.js` | one photograph as the material: the scan baked by `--photo` (a synthetic negative without it), its light measured once, crops about it, darkroom versions as LUTs made once at init (`photoPrint`), `photoVersion`, song-relative heat. `boot({ ready: PHX.ready })` |
+| `scene.js` | the other stage, in `live.js`'s place: [scene pieces](#scene-pieces). The loop and its song (`song`: hits, beats, pulses, envelopes in loop time), the score clock, `sceneLook` (the points of n looks), the shutter, `hashOf` / `rng`, four easings, and the live page: click it and the loop plays, with the song pack's drums made by a small synthesiser and as many looks as the machine draws in time |
 
 Everything else a piece can borrow is in the shipped pieces, indexed by technique in
 [docs/TECHNIQUES.md](../docs/TECHNIQUES.md). A piece that ships built on the lib pins the version it
@@ -345,14 +422,14 @@ script; give a function or `var` a lib function's name and it silently replaces
 the lib's, for the lib's own callers too. `tools/build.mjs` compiles the
 assembled script and refuses both, naming your file and line and the lib file
 that owns the name. It also holds `"lib"` to its load order, each file after
-what it needs (core → live → ink → rig → recursion → viewfinder): listed as
+what it needs (core → live → ink → rig → recursion → viewfinder; `scene` needs only core): listed as
 `["ink", "core"]`, the lib would die on load with "Cannot access 'TAU' before
 initialization". The names, as `node tools/build.mjs --reserved` prints them
 (`npm test` fails when this list falls behind the lib):
 
 <!-- reserved names: generated by `node tools/build.mjs --reserved`; npm test checks this block -->
 ```text
-186 top-level names in canvas/lib, by file (a piece that lists the file in "lib" must not declare them):
+200 top-level names in canvas/lib, by file (a piece that lists the file in "lib" must not declare them):
 core.js (45): TAU rad clamp lerp invLerp remap fract ease easeIn easeOut easeInOut step smooth pulse kf hsh hash HS hash2 vnoise fbm mulberry32 makeGrid ENV envInit envAt envAvg evList evBisect evLast evNth evCount evSince evChord evPulse mkCanvas rrectPath curvePath rgba strokeScale SPR glowSprite drawSprite noiseTile overlayTile
 live.js (38): Q MODE QA cv ctx MAINCTX withCtx W H S PXW PXH setSize base coverCrop ENV_KEYS envFrom EV variantParse variantResolve SAFE_MARGINS SAFE_FRAME drawSafeFrame afterDraw boot LIVE_FPS LIVE_FFT LIVE_SMOOTH LIVE_GAIN_KEYS LIVE_VOC liveMeasure liveVocPower liveVocContrast livePercentile LIVE_FFT_TABLES liveFFT livePrescan liveMode
 ink.js (49): C seed amp ji J boilFrame heldEnv LW DRAWON revealU noDraw drawOn SKETCH DRY measure ink jit trace stroke poly circPts circ ellPts ell rectPts rect rrPts rrect flat arcPts capsulePts glow withAlpha INK_GRAINS paperGrain CONTACTS contact drawContacts contactReport E_ GLYPH GLYPH_TRACK GLYPH_SPACE GLYPH_NONE glyphSpan GLYPH_MISSING word wordW wordFit
@@ -361,6 +438,7 @@ recursion.js (3): drosteRedraw KALEIDO_BUF kaleidoRedraw
 viewfinder.js (8): VFCFG VFL vfLayers shootScene vfRectPath composeVF vfInfo vfTitle
 gl.js (15): GLX glStage GL_VS glProgram glTarget glUniforms glDraw glShutter glAccumulate glBlit glV glLookAt glSpline GLSL_LIB GLSL_DROSTE
 photo.js (13): PHX photoSynthetic photoLight photoCrop photoLightIn PHOTO_VERSIONS PHOTO_CURVE photoLut photoPrint photoVersion PHOTO_HEAT photoHeatInit photoHeat
+scene.js (14): outBack outCubic inOut outExpo hashOf rng sceneLook sceneSong sceneFind sceneShutter sceneOpen scene scenePlay sceneDrums
 ```
 
 ## Verified against what shipped
@@ -426,6 +504,12 @@ site vendors each one by sha256), so CI holds each frozen piece to two things on
   the piece's own render size, with `still.mjs`, and compares the sha256 of their decoded RGBA pixels (not
   of the PNGs: an encoder may change where the pixels don't) with `test/golden/<piece>.sha256`.
 
+  A scene piece can't be held to exact pixels, since no two graphics chips round alike: its stills (270x480, two
+  looks) are kept as [thumbs](../docs/TECHNIQUES.md#105-thumbs-where-a-hash-cant-hold), 9 x 16 cells of mean
+  colour in `test/golden/<piece>.thumbs`, and compared within one level of sixteen, on any machine. Recorded on
+  software WebGL and checked on an M1 Pro's GPU, 40 of 40 stills matched, at most 0.06 of a level off on
+  average (measured 2026-12-29).
+
 ```bash
 node tools/golden.mjs --check                  # every frozen piece: its page's sha256, then its frames where they can match
 node tools/golden.mjs --check minus --strict   # what CI runs: frames recorded on another environment fail instead of being skipped
@@ -458,7 +542,8 @@ gh workflow run ci.yml --ref my-branch -f golden_update=true
 The golden-update job re-records every frozen piece and uploads `test/golden/` as the `golden-frames`
 artifact. Copy it over `canvas/test/golden/`, read the diff, and commit it with a line in the PR saying
 why the pixels moved. A newly frozen piece lands the same way: its page's sha256 in
-`test/contract.test.mjs` (the marked spot), then its golden frames from the job.
+`test/contract.test.mjs` (the marked spot), then its golden frames from the job. A scene piece's thumbs need no
+job: `node tools/golden.mjs --update <piece>` writes them on any machine.
 
 Measured on a Mac (macOS, Chromium 149's headless shell: not the CI environment, so a check of the
 mechanism, not of the CI hashes): recorded twice, 32 of 32 stills matched. A single extra pixel drawn
@@ -497,8 +582,8 @@ encode still differs between ffmpeg builds: don't mix them within one release.
 ### Worker identity
 
 What a render captures doesn't depend on `--workers`: `test/workers.test.mjs` renders 2 s of each
-stateless piece losslessly (`--crf 0`, x264's High 4:4:4 Predictive) with 2, 4 and 8 workers and compares
-the decoded frames' framemd5, which for a lossless encode are the captures themselves. CI runs it
+stateless piece losslessly (`--crf 0`, x264's High 4:4:4 Predictive) with 2, 4 and 8 workers (a scene piece:
+half a second, with 1 and 3) and compares the decoded frames' framemd5, which for a lossless encode are the captures themselves. CI runs it
 (`KP_BROWSER_TESTS=1`); `npm test` skips it. Never compare MP4 bytes, or the frames of a lossy encode,
 across worker counts or machines: each worker's part is its own encode. Measured on a Mac, 2 s at 12 fps,
 2 against 4 workers: at `--crf 28`, 24 of 24 of ( - )'s decoded frames differ; at `--crf 0`, 24 of 24 match,
