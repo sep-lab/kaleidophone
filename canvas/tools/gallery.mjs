@@ -65,6 +65,7 @@ for (const { id, s, g } of entries) {
   const extra = [];
   if (g.mode) extra.push('--mode', g.mode);
   if (g.card) extra.push('--card');
+  if (s.scene) extra.push('--samples', String(g.samples));
   const log = run(['tools/render.mjs', id, '--song', song, '--t0', String(g.t0), '--dur', String(g.dur), '--fps', String(g.fps),
     '--w', String(GW), '--h', String(GH), '--crf', '14', '--workers', '2', '--out', mp4, ...extra]);
   const snap = log.match(/t0 snapped to the nearest beat: (\S+) -> (\S+)/);
@@ -81,11 +82,12 @@ for (const { id, s, g } of entries) {
   // the cover, from the piece's own cover code, downsized for the web
   let cover = null;
   if (g.cover) {
-    const size = 1200;
-    run(['tools/still.mjs', id, '--song', song, '--cover', g.cover, '--size', String(size), '--out', tmp]);
+    // a scene's cover is a picture of its film, 9:16, and CI draws it on software WebGL: smaller, with more looks
+    const size = s.scene ? 540 : 1200;
+    run(['tools/still.mjs', id, '--song', song, '--cover', g.cover, '--size', String(size), '--out', tmp, ...(s.scene ? ['--samples', String(g.samples * 3)] : [])]);
     const png = path.join(tmp, `${id}_cover_${g.cover}_${size}.png`);
     cover = path.join(OUT, 'gallery', `${id}-cover.jpg`);
-    ff(['-i', png, '-vf', 'scale=900:-1:flags=lanczos', '-q:v', '3', cover]);
+    ff(['-i', png, '-vf', 'scale=min(900\\,iw):-1:flags=lanczos', '-q:v', '3', cover]);
   }
   console.log(`${id}: webp ${kb(webp)} KB (q${g.quality}), poster ${kb(poster)} KB at ${g.poster} s${cover ? `, cover ${kb(cover)} KB` : ''}`);
   manifest.push({
@@ -99,8 +101,10 @@ for (const { id, s, g } of entries) {
 const works = manifest.filter(i => i.role !== 'template');
 const og = works.length ? 'gallery/og.jpg' : null;
 if (og) {
-  ogImage(works, path.join(OUT, og));
-  console.log(`og.jpg: ${kb(path.join(OUT, og))} KB (1200x630, posters of ${works.map(w => w.id).join(', ')})`);
+  // the newest ones: more than six posters side by side are stripes
+  const tiles = works.slice(-6);
+  ogImage(tiles, path.join(OUT, og));
+  console.log(`og.jpg: ${kb(path.join(OUT, og))} KB (1200x630, posters of ${tiles.map(w => w.id).join(', ')})`);
 }
 const vazir = path.join(CANVAS, 'node_modules', VAZIR);
 if (!fs.existsSync(vazir)) die(`font file missing: node_modules/${VAZIR} -- run \`npm ci\` in canvas/ first`);
@@ -116,7 +120,7 @@ console.log(`gallery: ${manifest.length} pieces -> ${rel.startsWith('..') ? OUT 
 function checkEntry(id, s) {
   const g = s.gallery;
   const bad = msg => die(`${id}: piece.json "gallery": ${msg}`);
-  const KNOWN = ['t0', 'dur', 'fps', 'mode', 'card', 'cover', 'role', 'poster', 'alt', 'quality', 'order', 'listen'];
+  const KNOWN = ['t0', 'dur', 'fps', 'mode', 'card', 'cover', 'role', 'poster', 'alt', 'quality', 'order', 'listen', 'samples'];
   for (const k of Object.keys(g)) if (!KNOWN.includes(k)) console.warn(`${id}: piece.json "gallery" has an unknown key "${k}" (known: ${KNOWN.join(', ')})`);
   const num = (k, lo, hi, dflt) => {
     const v = g[k] ?? dflt;
@@ -127,7 +131,8 @@ function checkEntry(id, s) {
   const t0 = num('t0', 0, 1e5);
   const dur = num('dur', 0.5, 600, 6), fps = num('fps', 1, 60, GFPS);
   const poster = num('poster', 0, dur - 1 / fps, +Math.min(dur * 0.6, dur - 1 / fps).toFixed(3));
-  const quality = num('quality', 0, 100, 70);
+  const quality = num('quality', 0, 100, 70), samples = s.scene ? num('samples', 1, 96, 4) : null;
+  if (!s.scene && g.samples !== undefined) bad('"samples" is a scene piece\'s, and this isn\'t one');
   if (g.order !== undefined) num('order', -1e6, 1e6);
   for (const k of ['alt', 'listen', 'cover', 'mode', 'role']) if (g[k] !== undefined && (typeof g[k] !== 'string' || !g[k].trim())) bad(`"${k}" must be a non-empty string`);
   if (g.card !== undefined && typeof g.card !== 'boolean') bad('"card" must be true or false');
@@ -135,7 +140,7 @@ function checkEntry(id, s) {
   if (g.listen !== undefined && !/^https:\/\/[^\s"<>]+$/.test(g.listen)) bad(`"listen" must be an https:// URL (got ${JSON.stringify(g.listen)})`);
   if (g.cover !== undefined && !(s.covers?.variants || []).some(v => v.name === g.cover)) bad(`"cover": no cover "${g.cover}" in "covers"`);
   if (g.alt === undefined) console.warn(`${id}: no "gallery.alt" -- the clip's alt text falls back to the title; describe what the clip shows`);
-  return { ...g, t0, dur, fps, poster, quality };
+  return { ...g, t0, dur, fps, poster, quality, samples };
 }
 
 // ---------------------------------------------------------------- the link preview
@@ -291,7 +296,7 @@ ${items.some(i => i.titleFa) ? `<link rel="preload" href="fonts/${path.basename(
 <body>
 <header>
   <h1>KALEIDOPHONE<span>.</span></h1>
-  <p>Music videos written as code. Each piece below is one HTML file that plays live (click it, or drop a track on it),
+  <p>Music videos written as code. Each piece below is one HTML file that plays live (click it; the drawn ones take a track you drop on them),
   renders its own film frame by frame, and draws its own covers.${works.length ? ` ${count} song${works.length === 1 ? '' : 's'} by ${artist}, ${years.join(', ')}.` : ''}</p>
 </header>
 <main>
@@ -313,7 +318,7 @@ node tools/build.mjs my-piece --song out/songs/my-piece.songpack.json</pre>
   </section>` : ''}
 </main>
 <footer>
-  <p>Every clip on this page is rendered in CI from a <em>synthetic</em> song: the real tempo and structure, none of the audio.
+  <p>Every clip on this page is rendered in CI from a <em>synthetic</em> song: a grid and made-up hits, none of the audio.
   The real songs, stems and lyrics are not in the repository and never will be. To hear the songs: ${artist} on SoundCloud.</p>
   <p>Source and docs: <a href="${REPO}">github.com/sep-lab/kaleidophone</a> (<a href="${REPO}/blob/main/LICENSE">Apache-2.0</a>).
   Fonts in these pages, with their licenses: ${fonts.map(f => `<a href="${esc(f.href)}">${esc(f.name)}</a> (${esc(f.spdx)})`).join(', ')}.</p>

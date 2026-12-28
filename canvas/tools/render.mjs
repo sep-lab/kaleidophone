@@ -14,6 +14,7 @@
 //        [--html file.html]        render this HTML instead of building the piece now (golden-frame checks)
 //        [--png-frames 60,450]     also save these window frames as lossless PNGs next to the output (QA)
 //        [--allow-page-errors]     keep going when the page throws or asks for anything but a local file
+//        [--samples n]             a scene piece: looks per picture (default: piece.json render.samples)
 //        [--profile]               time every frame -- draw, raster, capture, the wait for the encoder -- and
 //                                  the encoder's CPU time into the sidecar
 //
@@ -41,6 +42,11 @@
 // Work in progress -- the encodes, the joins -- goes in a folder made for the run next to <out>
 // (<out stem>.parts-XXXXXX), removed when it ends; a failed run leaves no half-written video.
 //
+// On a graphics chip (a WebGL piece, --browser gpu) every page waits for its turn: three draw at a time,
+// whatever render they belong to (tools/lib/gpu.mjs). When the system takes the chip back all the same,
+// a stateless piece loses nothing: the picture is drawn again on a fresh page, and the sidecar says how
+// often ("resets"). A long film is better drawn in parts: tools/film.mjs.
+//
 // The piece is built from its source with THIS song pack before it's opened (never dist/, which
 // the gallery fills with synthetic twins). Stateless pieces are split into contiguous chunks, one
 // browser page per worker, and joined with the concat demuxer (segment-then-concat: the answer
@@ -55,26 +61,28 @@ import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import {
   UsageError, RunError, main, onCleanup, parseArgs, helpText, firstLine, loadPiece, loadDriver, loadSong,
-  launch, openPiece, assertPageOk, buildForRun, requireFfmpeg, requireFfprobe, ffmpegSink, dataUrlToBuffer,
+  launch, openPiece, assertPageOk, buildForRun, requireFfmpeg, requireFfprobe, ffmpegSink, capture, chipLost, throughResets,
   RENDER_COLOR, COLOR_TAGS, colorProblems, hasFfprobe, BROWSERS, browserKind, rendererString,
   keyTimesToFrames, toolVersion, pieceVariants, resolveVariant, withVariant, planRender, concatList,
   ffmpegPath, ffmpegRecord, pinnedWorkers,
   probeVideo, probeConcat, streamDifference, timelineProblems, variantsManifest,
 } from './lib/common.mjs';
+import { gpuSlot } from './lib/gpu.mjs';
 
 const SPEC = {
   usage: 'node tools/render.mjs <piece> --song pack.json [--t0 s] [--dur s] [--out file.mp4] [flags]',
   positional: [1, 1],
   flags: {
     song: { type: 'string', arg: 'pack.json', help: 'the song pack that drives the piece (required)' },
-    t0: { type: 'number', arg: 's', help: 'window start, song seconds (default 0; stateful pieces snap it to a beat)' },
-    dur: { type: 'number', arg: 's', help: 'window length in seconds (default 10)' },
+    t0: { type: 'number', arg: 's', help: 'window start, song seconds (default 0, a scene piece: its loop; stateful pieces snap it to a beat)' },
+    dur: { type: 'number', arg: 's', help: 'window length in seconds (default 10, a scene piece: its loop)' },
     out: { type: 'string', arg: 'file.mp4', help: 'the silent video (default <piece>_silent.mp4); <out>.json is written next to it' },
     fps: { type: 'number', help: 'render frame rate (default: piece.json, else 24)' },
     'out-fps': { type: 'number', help: 'deliver at another rate: ffmpeg repeats frames (re-encodes once)' },
     w: { type: 'int', arg: 'px', help: 'width (default: piece.json, else 1080; even)' },
     h: { type: 'int', arg: 'px', help: 'height (default: piece.json, else 1920; even)' },
     workers: { type: 'int', arg: 'n', help: 'browser pages in parallel (default: piece.json render.workers, else 2; never more than frames; stateful pieces: 1)' },
+    samples: { type: 'int', arg: 'n', help: 'a scene piece: looks per picture, its quality (default: piece.json render.samples)' },
     crf: { type: 'number', help: 'x264 quality (default: piece.json, else 18)' },
     tune: { type: 'string', choices: ['animation', 'film', 'grain', 'stillimage', 'psnr', 'ssim', 'fastdecode', 'zerolatency'], help: 'x264 tune (default: piece.json, else animation)' },
     q: { type: 'number', help: 'JPEG quality of the captured frames, 0-1 (default 0.92)' },
@@ -120,10 +128,14 @@ await main(async () => {
   const w = A.w ?? +(R.w || 1080), h = A.h ?? +(R.h || 1920);
   need(Number.isInteger(w) && Number.isInteger(h) && w > 0 && h > 0, `--w and --h must be positive whole numbers (got ${w}x${h})`);
   need(w % 2 === 0 && h % 2 === 0, `--w and --h must be even: H.264 in yuv420p can't encode ${w}x${h}`);
-  const t0Asked = A.t0 ?? 0;
+  // a scene piece is a loop of the song: that is its window unless another is asked for
+  const loop = drv.window ? drv.window(pack) : null;
+  need(A.samples === undefined || (loop && A.samples >= 1), loop ? `--samples must be at least 1 (got ${A.samples})` : `--samples is a scene piece's quality (piece.json "scene"), and ${id} isn't one`);
+  const samples = loop ? A.samples ?? +(R.samples || 8) : null;
+  const t0Asked = A.t0 ?? (loop ? r6(loop.t0) : 0);
   need(t0Asked >= 0, `--t0 is song time and can't be negative (got ${t0Asked})`);
   let t0 = t0Asked;
-  const dur = A.dur ?? 10;
+  const dur = A.dur ?? (loop ? r6(loop.t0 + loop.dur - t0Asked) : 10);
   need(dur > 0, `--dur must be positive (got ${dur})`);
   const N = Math.round(dur * fps);
   need(N >= 1, `--dur ${dur} is less than one frame at ${fps} fps`);
@@ -155,7 +167,7 @@ await main(async () => {
   const fileOf = p => p.name ? `${stem}.${p.name}${ext}` : out;
   const manifestFile = `${stem}.variants.json`;
 
-  const opts = { t0, dur, fps, w, h, card: !!A.card, mode: A.mode || 'reel', flags, seed: A.seed ?? R.seed, snap: A.snap ?? true, variant: choice };
+  const opts = { t0, dur, fps, w, h, card: !!A.card, mode: A.mode || 'reel', flags, seed: A.seed ?? R.seed, snap: A.snap ?? true, variant: choice, ...(loop ? { samples } : {}) };
   if (drv.plan) {
     let planned;
     try { planned = drv.plan(pack, opts); } catch (e) { throw new RunError(`${id}: its driver could not plan the window from this song pack: ${firstLine(e.message)}`); }
@@ -164,8 +176,10 @@ await main(async () => {
       t0 = planned.t0; opts.t0 = t0;
     }
   }
-  // keyframes: frames of the window, from --keys and from --key-times (song seconds, on this window's grid)
-  const keys = [...new Set([...(A.keys || []), ...keyTimesToFrames(A['key-times'] || [], { t0, fps, frames: N })])].sort((a, b) => a - b);
+  // keyframes: frames of the window, from --keys and from --key-times (song seconds, on this window's grid). A
+  // scene piece gets one at every bar line of its loop besides, so that it can be entered there (tools/doors.mjs)
+  const bars = loop && outFps === fps ? Array.from({ length: loop.bars }, (_, k) => Math.round((loop.t0 + k * loop.dur / loop.bars - t0) * fps)).filter(k => k >= 0 && k < N) : [];
+  const keys = [...new Set([...(A.keys || []), ...keyTimesToFrames(A['key-times'] || [], { t0, fps, frames: N }), ...bars])].sort((a, b) => a - b);
   let workers = requested;
   if (drv.stateful && requested > 1 && endings === null) {
     if (A.workers > 1) console.log(`${id} is stateful: rendering in one worker (every frame depends on the ones before it)`);
@@ -195,8 +209,15 @@ await main(async () => {
   const tmp = fs.mkdtempSync(path.join(path.dirname(out), `${path.basename(stem)}.parts-`));
   onCleanup(() => fs.rmSync(tmp, { recursive: true, force: true }));
   const kind = browserKind(A.browser, !!R.webgl);
-  const browser = await launch([], { kind });
+  let browser = await launch([], { kind }), starting = null;
   onCleanup(() => browser.close());
+  // the browser the pages open in: another one if it went down with the graphics chip
+  const theBrowser = async () => {
+    if (browser.isConnected()) return browser;
+    starting ??= launch([], { kind }).then(b => { browser = b; }).finally(() => { starting = null; });
+    await starting;
+    return browser;
+  };
   // a WebGL piece names what drew it: a GPU, or SwiftShader (warned when a GPU was asked for)
   const webgl = R.webgl ? await rendererString(browser) : null;
   if (webgl) {
@@ -225,7 +246,7 @@ await main(async () => {
     if (d.plan) {
       try { d.plan(pack, { ...ro, snap: false }); } catch (e) { throw new RunError(`${id}: its driver could not plan the window from this song pack: ${firstLine(e.message)}`); }
     }
-    const page = await openPiece(browser, html, d.query({ w, h, seed: opts.seed }), { width: Math.min(w, 1080), height: Math.min(h, 1920) }, { allowPageErrors });
+    const page = await openPiece(await theBrowser(), html, d.query({ w, h, seed: opts.seed }), { width: Math.min(w, 1080), height: Math.min(h, 1920) }, { allowPageErrors });
     await d.init(page, pack, ro);
     assertPageOk(page, `${id}: init`);
     const draw = async i => {
@@ -235,8 +256,7 @@ await main(async () => {
       }
       assertPageOk(page, `${id}: ${label}frame ${i} (t ${t.toFixed(3)} s)`);
     };
-    const png = async () => dataUrlToBuffer(await page.evaluate(sel => document.querySelector(sel).toDataURL('image/png'), d.canvasSelector));
-    return { d, page, draw, png };
+    return { d, page, draw, png: () => capture(page, d.canvasSelector), jpeg: () => capture(page, d.canvasSelector, q) };
   }
 
   // --endings, stateless: every option must draw the frame before the join as the default does. Each
@@ -255,63 +275,85 @@ await main(async () => {
     for (const p of ends.filter(q => !q.default)) if (await before(p) !== ref) throw notTheBody(p);
   }
 
+  const held = new Set(); // the slots of the graphics chip this run holds
+  onCleanup(() => held.forEach(giveBack => giveBack()));
+  let resets = 0;
+
   async function work(run) {
     const p = plan.parts[run.part];
-    const { d, page, draw, png } = await openRun(p);
-    // a stateful piece has no frame N without the frames before it: replay them (from the warm-up,
-    // or from the window's first frame) without writing, so a resumed window matches a whole one and
-    // an ending continues the body
-    if (d.stateful) {
-      const wn = Math.round((d.warmup || 0) * fps);
-      for (let i = -wn; i < run.a && !failed; i++) {
-        await draw(i);
-        if (i === run.probe) probes.set(p.name, sha256(await png()));
+    const what = `${id}${p.name ? ` ${p.name}` : ''}, frames ${run.a} to ${run.b - 1}`;
+    const giveBack = kind === 'gpu' ? await gpuSlot(what, { onWait: () => console.log(`${what}: waiting for the graphics chip`) }) : () => {};
+    held.add(giveBack);
+    let on = null; // the page that draws, and what it can do (openRun)
+    // fn, and when the system took the graphics chip back under it, fn(true) on a fresh page
+    const steady = (i, fn) => throughResets(async again => { if (again) on = await openRun(p); return await fn(again); },
+      async e => !!R.webgl && !drv.stateful && !failed && await chipLost(on.page, on.d.canvasSelector, e),
+      () => {
+        resets++;
+        console.warn(`warning: ${id}: the graphics chip was reset at frame ${i}: drawing it again on a fresh page`);
+        on.page.close().catch(() => { /* it went down with the chip */ });
+      });
+    try {
+      on = await openRun(p);
+      const { d } = on;
+      // a stateful piece has no frame N without the frames before it: replay them (from the warm-up,
+      // or from the window's first frame) without writing, so a resumed window matches a whole one and
+      // an ending continues the body
+      if (d.stateful) {
+        const wn = Math.round((d.warmup || 0) * fps);
+        for (let i = -wn; i < run.a && !failed; i++) {
+          await on.draw(i);
+          if (i === run.probe) probes.set(p.name, sha256(await on.png()));
+        }
       }
-    }
-    for (const k of run.encodes) {
-      const e = p.encodes[k];
-      // forced keyframes are in frame numbers of the whole window; each encode counts from its own 0
-      const sink = ffmpegSink(encodeFile(p, e), { fps, crf, tune, keyframes: e.keys, benchmark: !!A.profile });
-      sinks.push(sink);
-      for (let i = e.a; i < e.b && !failed; i++) {
-        const start = performance.now();
-        await draw(i);
-        const drawn = performance.now();
-        // --profile: draw calls are deferred, so make the browser rasterise the frame before it is
-        // captured, and time that apart (one pixel read back through a canvas of its own)
-        if (A.profile) {
-          await page.evaluate(sel => {
-            const probe = window.__kpRaster || (window.__kpRaster = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true }));
-            probe.drawImage(document.querySelector(sel), 0, 0, 1, 1, 0, 0, 1, 1);
-            probe.getImageData(0, 0, 1, 1);
-          }, d.canvasSelector);
-        }
-        const rastered = performance.now();
-        const jpg = dataUrlToBuffer(await page.evaluate(([sel, qq]) => document.querySelector(sel).toDataURL('image/jpeg', qq), [d.canvasSelector, q]));
-        const captured = performance.now();
-        await sink.write(jpg);
-        if (A.profile) {
-          if (!timings.has(p.name)) timings.set(p.name, []);
-          timings.get(p.name).push([i, r3(drawn - start), r3(rastered - drawn), r3(captured - rastered), r3(performance.now() - captured)]);
-        }
-        if (pngFrames.has(i) || i === run.probe) {
-          const buf = await png();
-          if (i === run.probe) probes.set(p.name, sha256(buf));
-          if (pngFrames.has(i)) {
-            const dir = framesDir(p); fs.mkdirSync(dir, { recursive: true });
-            fs.writeFileSync(path.join(dir, `frame_${String(i).padStart(5, '0')}.png`), buf);
+      for (const k of run.encodes) {
+        const e = p.encodes[k];
+        // forced keyframes are in frame numbers of the whole window; each encode counts from its own 0
+        const sink = ffmpegSink(encodeFile(p, e), { fps, crf, tune, keyframes: e.keys, benchmark: !!A.profile });
+        sinks.push(sink);
+        for (let i = e.a; i < e.b && !failed; i++) {
+          let start, drawn, rastered;
+          const jpg = await steady(i, async () => {
+            start = performance.now();
+            await on.draw(i);
+            drawn = performance.now();
+            // --profile: draw calls are deferred, so make the browser rasterise the frame before it is
+            // captured, and time that apart (one pixel read back through a canvas of its own)
+            if (A.profile) {
+              await on.page.evaluate(sel => {
+                const probe = window.__kpRaster || (window.__kpRaster = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true }));
+                probe.drawImage(document.querySelector(sel), 0, 0, 1, 1, 0, 0, 1, 1);
+                probe.getImageData(0, 0, 1, 1);
+              }, d.canvasSelector);
+            }
+            rastered = performance.now();
+            return await on.jpeg();
+          });
+          const captured = performance.now();
+          await sink.write(jpg);
+          if (A.profile) {
+            if (!timings.has(p.name)) timings.set(p.name, []);
+            timings.get(p.name).push([i, r3(drawn - start), r3(rastered - drawn), r3(captured - rastered), r3(performance.now() - captured)]);
           }
+          if (pngFrames.has(i) || i === run.probe) {
+            const buf = await steady(i, async again => { if (again) await on.draw(i); return await on.png(); });
+            if (i === run.probe) probes.set(p.name, sha256(buf));
+            if (pngFrames.has(i)) {
+              const dir = framesDir(p); fs.mkdirSync(dir, { recursive: true });
+              fs.writeFileSync(path.join(dir, `frame_${String(i).padStart(5, '0')}.png`), buf);
+            }
+          }
+          if (++done % 120 === 0) { const el = (Date.now() - T) / 1000; console.log(`${done}/${total} frames  ${(done / el).toFixed(1)} fps  eta ${((total - done) / (done / el)).toFixed(0)}s`); }
         }
-        if (++done % 120 === 0) { const el = (Date.now() - T) / 1000; console.log(`${done}/${total} frames  ${(done / el).toFixed(1)} fps  eta ${((total - done) / (done / el)).toFixed(0)}s`); }
+        await sink.end();
+        if (A.profile) {
+          const used = sink.cpu();
+          if (!encoderCpu.has(p.name)) encoderCpu.set(p.name, []);
+          encoderCpu.get(p.name).push(used && { ...used, frames: e.b - e.a });
+        }
       }
-      await sink.end();
-      if (A.profile) {
-        const used = sink.cpu();
-        if (!encoderCpu.has(p.name)) encoderCpu.set(p.name, []);
-        encoderCpu.get(p.name).push(used && { ...used, frames: e.b - e.a });
-      }
-    }
-    await page.close();
+      await on.page.close();
+    } finally { giveBack(); held.delete(giveBack); }
   }
 
   // `lanes` pages at a time, each taking the next run
@@ -344,7 +386,7 @@ await main(async () => {
   }
 
   const encode = { codec: 'libx264', crf, tune, preset: 'medium', pix_fmt: 'yuv420p', color: { ...RENDER_COLOR, icc: 'dropped' }, capture: `jpeg q${q}` };
-  const tools = { 'kaleidophone-canvas': toolVersion(), chromium, ffmpeg: ffmpegVersion, ...ffmpegRecord(), node: process.version, node_arch: process.arch, ...(webgl ? { browser: kind, webgl } : {}) };
+  const tools = { 'kaleidophone-canvas': toolVersion(), chromium, ffmpeg: ffmpegVersion, ...ffmpegRecord(), node: process.version, node_arch: process.arch, ...(webgl ? { browser: kind, webgl, resets } : {}) };
   const sidecar = p => ({
     kaleidophone: 'canvas-render/1',
     piece: id,
@@ -367,6 +409,8 @@ await main(async () => {
     stateful: !!drv.stateful,
     warmup: drv.stateful ? (drv.warmup || 0) : null,
     mode: opts.mode, card: opts.card, flags, seed: opts.seed ?? null,
+    // a scene piece: the loop it was drawn from, and from how many looks
+    ...(loop ? { scene: { bar: loop.bar, bars: loop.bars, t0: r6(loop.t0), dur: r6(loop.dur), samples } } : {}),
     // a piece with "variants": the option drawn on every axis, and the joins inside this file (the
     // encoder starts again at each, on a keyframe)
     ...(variants ? {

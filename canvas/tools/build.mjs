@@ -23,6 +23,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { pathToFileURL } from 'node:url';
 import { DIST, CANVAS, RunError, UsageError, main, parseArgs, helpText, loadPiece, listPieces, loadSong, checkVariants } from './lib/common.mjs';
+import { sceneBake } from './lib/scene.mjs';
 import { songPath, synthFor } from './synth.mjs';
 
 export class BuildError extends RunError {
@@ -43,6 +44,7 @@ export const LIB_DEPS = {
   viewfinder: ['core'],
   gl: ['core', 'live'],
   photo: ['core', 'live'],
+  scene: ['core'],   // the other stage: in live's place, for a piece that draws on the graphics chip itself
 };
 export const LIB_ORDER = Object.keys(LIB_DEPS);
 const LIB_DIR = path.join(CANVAS, 'lib');
@@ -314,6 +316,15 @@ export function buildPiece(id, { song, pack, out, dir, quiet = false, photo } = 
     }
     bakes.push({ name: '(baked PHOTO)', lib: false, header: 0, src: `const PHOTO = ${JSON.stringify(url)};`, code: `const PHOTO = ${JSON.stringify(url)};` });
   } else if (photo) throw new BuildError(`${id}: --photo, but piece.json doesn't say "photo": true (a photo piece lists "photo" in "lib")`);
+  // A scene piece ("scene": {"bar", "bars"}, lib scene.js) gets its bars of the song as SCENE: the window, its
+  // hits and the envelopes it asks for. The page needs no other pack, so it can only be drawn to the one it was built with.
+  if (s.scene) {
+    if (!libList.includes('scene')) throw new BuildError(`${id}: piece.json has "scene" but doesn't list "scene" in "lib"`);
+    if (!P) throw new BuildError(`${id}: a scene piece is built to a song: give --song pack.json, or --synthetic for its twin`);
+    let baked;
+    try { baked = sceneBake(id, s.scene, P); } catch (e) { throw new BuildError(e.message.startsWith(id) ? e.message : `${id}: ${e.message}`); }
+    bakes.push({ name: '(baked SCENE)', lib: false, header: 0, src: `const SCENE = ${JSON.stringify(baked)};`, code: `const SCENE = ${JSON.stringify(baked)};` });
+  }
   // = [bakes..., libs..., modules...].join('\n'): byte for byte what the shipped builds were
   const js = compileCheck(id, [...bakes, ...libs, ...mods]);
   overrideCheck(id, libs, mods);

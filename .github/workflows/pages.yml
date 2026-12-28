@@ -38,7 +38,8 @@ jobs:
     # that became 26.04 ("Playwright does not support chromium on ubuntu26.04-x64"), and the gallery
     # should render on the image the golden frames are checked on.
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # eleven pieces and four templates on software rendering: about 15 minutes, twice that on a slow day
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: canvas

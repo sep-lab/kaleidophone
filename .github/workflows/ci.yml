@@ -328,7 +328,9 @@ jobs:
     name: Canvas engine (node tests, build, smoke render)
     # The image the frozen job checks golden frames on: every Chromium render in CI sees the same fonts.
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # The renders take a few minutes. The rest is for a slow package mirror: on 2026-12-01 installing ffmpeg
+    # took 18 of the 20 minutes this was, and two runs on main were cancelled for it.
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: canvas
@@ -351,14 +353,17 @@ jobs:
           # Two workers and a keyframe forced inside the second part, so the split, the concat and
           # -force_key_frames all run (a stateful piece renders in one worker). A page error, or any
           # request that isn't file:/data:/blob:, fails the render -- none of these may pass it.
+          # A scene piece draws on software WebGL here: one look per picture, and smaller.
           set -euo pipefail
           mkdir -p out/smoke
           for dir in pieces/*/; do
             p=$(basename "$dir")
             [ -f "pieces/$p/piece.json" ] || continue
             t0=$(node -e "console.log(require('./pieces/$p/piece.json').gallery.t0)")
+            looks=() size=(--w 270 --h 480)
+            if node -e "process.exit(require('./pieces/$p/piece.json').scene ? 0 : 1)"; then looks=(--samples 1) size=(--w 180 --h 320); fi
             node tools/render.mjs "$p" --song "out/songs/$p.songpack.json" --t0 "$t0" --dur 1 \
-              --w 270 --h 480 --fps 12 --workers 2 --keys 0,9 --crf 28 --out "out/smoke/$p.mp4"
+              "${size[@]}" "${looks[@]}" --fps 12 --workers 2 --keys 0,9 --crf 28 --out "out/smoke/$p.mp4"
             frames=$(ffprobe -v error -count_packets -select_streams v:0 -show_entries stream=nb_read_packets -of csv=p=0 "out/smoke/$p.mp4")
             keys=$(ffprobe -v error -select_streams v:0 -show_entries frame=key_frame -of csv=p=0 "out/smoke/$p.mp4" \
               | awk -F, '$1 == 1 { printf "%s%d", (n++ ? "," : ""), NR - 1 }')
@@ -367,9 +372,9 @@ jobs:
             for k in 0 9; do
               case ",$keys," in *",$k,"*) ;; *) echo "::error::$p: --keys 0,9 but frame $k is not a keyframe (keyframes: $keys)"; exit 1 ;; esac
             done
-            node -e "const s = require('./out/smoke/$p.mp4.json'); process.exit(s.frames.rendered === 12 && s.keys.length === 2 && !/[\\\\/]/.test(s.song) ? 0 : 1)" \
+            node -e "const s = require('./out/smoke/$p.mp4.json'); process.exit(s.frames.rendered === 12 && s.keys.filter(k => k.frame === 0 || k.frame === 9).length === 2 && !/[\\\\/]/.test(s.song) ? 0 : 1)" \
               || { echo "::error::$p: its sidecar out/smoke/$p.mp4.json is missing, wrong, or names a path"; exit 1; }
-            node tools/still.mjs "$p" --song "out/songs/$p.songpack.json" --cover all --size 400 --out out/smoke
+            node tools/still.mjs "$p" --song "out/songs/$p.songpack.json" --cover all --size "$([ ${#looks[@]} -gt 0 ] && echo 180 || echo 400)" "${looks[@]}" --out out/smoke
           done
           ls -la out/smoke
 
@@ -433,6 +438,13 @@ jobs:
           KP_BROWSER_TESTS: "1"
         run: node --test test/workers.test.mjs
 
+      - name: Scene pieces - a reset graphics chip, a film in parts, a loop with two openings
+        # The browser half of canvas/lib/scene.js, tools/film.mjs, tools/doors.mjs and render.mjs's recovery,
+        # on pieces small enough for software WebGL (canvas/test/scene-render.test.mjs).
+        env:
+          KP_BROWSER_TESTS: "1"
+        run: node --test test/scene-render.test.mjs
+
       - name: A page that reaches for the network fails its render
         run: |
           # The guard the step above relies on, shown working in a real Chromium: a built piece that
@@ -460,9 +472,9 @@ jobs:
     # The released pieces stay what they shipped as. Each frozen piece builds, from its synthetic
     # twin, into the page its release shipped, byte for byte (the artist site vendors those pages by
     # sha256: canvas/test/contract.test.mjs), and that page draws its golden frames pixel for pixel
-    # (canvas/tools/golden.mjs). Exact pixels only repeat on one environment, so this job and
-    # golden-update share it (.github/actions/canvas-env) on one image. It stays green before any
-    # change to canvas/lib lands.
+    # (canvas/tools/golden.mjs; a scene piece its thumbs, within a level of sixteen). Exact pixels
+    # only repeat on one environment, so this job and golden-update share it
+    # (.github/actions/canvas-env) on one image. It stays green before any change to canvas/lib lands.
     name: Frozen pieces (pages byte for byte, golden frames pixel for pixel)
     runs-on: ubuntu-24.04
     timeout-minutes: 20

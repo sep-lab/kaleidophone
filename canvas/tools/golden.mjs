@@ -27,6 +27,12 @@
 //              refuses without --force: hashes from another machine would only ever match that machine.
 //   --dir      read and write the files in another folder (a local experiment; default test/golden).
 //
+// A scene piece (piece.json "scene": WebGL) is the exception: no two graphics chips round alike, so its
+// pixels can't be held to a hash anywhere. What it is held to is the picture: test/golden/<piece>.thumbs keeps
+// each still as 9 x 16 cells, the mean colour of each as three levels of sixteen, and --check compares them
+// within one level, on any machine, software or chip. A light that is off, a figure out of its place, a cue
+// that moved by a beat or a black frame all show in it; a rounding difference doesn't.
+//
 // The stills land in canvas/out/golden/<piece>/ (git ignores canvas/out/), so a failed check can be
 // looked at; CI uploads them.
 import fs from 'node:fs';
@@ -39,6 +45,7 @@ import { pathToFileURL } from 'node:url';
 import { CANVAS, PIECES, RunError, UsageError, main, onCleanup, parseArgs, helpText, firstLine, listPieces, loadPiece, launch, loadSong } from './lib/common.mjs';
 import { buildPiece, retitle } from './build.mjs';
 import { synthFor } from './synth.mjs';
+import { sceneWindow } from './lib/scene.mjs';
 
 export const GOLDEN = path.join(CANVAS, 'test', 'golden');
 const STILLS = path.join(CANVAS, 'out', 'golden');
@@ -176,6 +183,70 @@ export function defaultStills(id, spec, pack) {
   return [...times.map(t => ({ t })), ...covers.map(cover => ({ cover, w: COVER_W }))];
 }
 
+// ---------------------------------------------------------------- scene pieces: thumbs instead of hashes
+export const CELLS = [9, 16];
+const SCENE = { w: 270, h: 480, samples: 2 }; // what software WebGL draws in seconds
+export const isScene = spec => !!(spec && spec.scene);
+
+// A PNG as its cells, row by row: each cell's mean red, green and blue as one hex digit, 0 to f.
+export function thumb(png, [cols, rows] = CELLS) {
+  const { w, h, rgba } = decodePng(png);
+  let out = '';
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const x0 = Math.floor(c * w / cols), x1 = Math.max(x0 + 1, Math.floor((c + 1) * w / cols)), y0 = Math.floor(r * h / rows), y1 = Math.max(y0 + 1, Math.floor((r + 1) * h / rows));
+      const sum = [0, 0, 0];
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) for (let k = 0; k < 3; k++) sum[k] += rgba[(y * w + x) * 4 + k];
+      out += sum.map(v => Math.round(v / ((x1 - x0) * (y1 - y0)) / 17).toString(16)).join('');
+    }
+  }
+  return out;
+}
+
+// How far apart two thumbs are: the worst cell and the average one, in levels. The same picture: no cell more
+// than one level away (a mean that lies between two levels may round either way), and few of them that far.
+export function thumbApart(a, b) {
+  if (a.length !== b.length) return { worst: 15, mean: 15, same: false };
+  let worst = 0, sum = 0;
+  for (let i = 0; i < a.length; i++) { const d = Math.abs(parseInt(a[i], 16) - parseInt(b[i], 16)); worst = Math.max(worst, d); sum += d; }
+  const mean = sum / (a.length || 1);
+  return { worst, mean, same: worst <= 1 && mean <= 0.25 };
+}
+
+// Six moments of the loop, on the frame grid and off the bar lines, and two covers.
+export function sceneStills(spec, pack) {
+  const w = sceneWindow('a scene piece', spec.scene, pack), fps = spec.render.fps, n = Math.round(w.dur * fps);
+  const names = [...new Set([(spec.gallery || {}).cover, ...spec.covers.variants.map(v => v.name)])].filter(Boolean).slice(0, COVERS);
+  return [...Array.from({ length: FRAMES }, (_, k) => ({ t: +(w.t0 + Math.round((k + 0.4) * n / FRAMES) / fps).toFixed(3) })), ...names.map(cover => ({ cover, w: SCENE.w }))];
+}
+
+const THUMB_HEAD = id => [
+  `# kaleidophone golden thumbs: ${id}, from its synthetic twin. Each line is one still (canvas/tools/golden.mjs,`,
+  '# "scene pieces"): its cells row by row, each one\'s mean red, green and blue as a hex digit. Drawn from the page',
+  '# with the "html" sha256 below. Compared within one level, on any graphics chip or none; never edit by hand.',
+];
+export function formatThumbs({ id, html, size, samples, cells = CELLS, stills }) {
+  return [...THUMB_HEAD(id), `# html ${html}`, `# size ${size.w}x${size.h} samples ${samples} cells ${cells.join('x')}`, ...stills.map(s => `${s.thumb}  ${stillName(id, s)}`)].join('\n') + '\n';
+}
+export function parseThumbs(id, text, where = `test/golden/${id}.thumbs`) {
+  const g = { id, html: null, size: null, samples: null, cells: null, stills: [] };
+  for (const [i, line] of text.split('\n').entries()) {
+    if (!line.trim()) continue;
+    const bad = why => { throw new RunError(`${where}:${i + 1}: ${why}`); };
+    let m;
+    if ((m = /^# html ([0-9a-f]{64})$/.exec(line))) g.html = m[1];
+    else if ((m = /^# size (\d+)x(\d+) samples (\d+) cells (\d+)x(\d+)$/.exec(line))) { g.size = { w: +m[1], h: +m[2] }; g.samples = +m[3]; g.cells = [+m[4], +m[5]]; }
+    else if (line.startsWith('#')) continue;
+    else if ((m = /^([0-9a-f]+) {2}(\S+)$/.exec(line))) {
+      const s = parseStill(id, m[2]) || bad(`"${m[2]}" is not a still of ${id}`);
+      if (!g.cells || m[1].length !== g.cells[0] * g.cells[1] * 3) bad(`${m[1].length} digits, not three for each of ${g.cells ? g.cells.join(' x ') : '?'} cells`);
+      g.stills.push({ ...s, thumb: m[1] });
+    } else bad(`not a "<cells>  <still>.png" line: ${JSON.stringify(line.slice(0, 80))}`);
+  }
+  if (!g.html || !g.size) throw new RunError(`${where} is missing its ${!g.html ? 'html' : 'size'} line`);
+  return g;
+}
+
 // ---------------------------------------------------------------- the machine
 const UNAVAILABLE = 'unavailable';
 // What a still's pixels depend on besides the piece: the OS and CPU family, the Chromium build, and the
@@ -221,20 +292,21 @@ function still(args) {
 }
 
 // Render a piece's stills from `html` with still.mjs (the tool every QA still comes from) into
-// out/golden/<id>/, and hash them.
-export function renderStills(id, html, song, stills, size) {
+// out/golden/<id>/, and hash them (a scene piece's, drawn with its own `extra` flags: their thumbs).
+export function renderStills(id, html, song, stills, size, extra = []) {
   const dir = path.join(STILLS, id);
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
   const times = stills.filter(s => !s.cover), covers = stills.filter(s => s.cover);
-  if (times.length) still([id, '--song', song, '--html', html, '--t', times.map(s => s.t.toFixed(3)).join(','), '--w', String(size.w), '--h', String(size.h), '--out', dir]);
+  if (times.length) still([id, '--song', song, '--html', html, '--t', times.map(s => s.t.toFixed(3)).join(','), '--w', String(size.w), '--h', String(size.h), '--out', dir, ...extra]);
   for (const w of [...new Set(covers.map(s => s.w))]) {
-    still([id, '--song', song, '--html', html, '--cover', covers.filter(s => s.w === w).map(s => s.cover).join(','), '--size', String(w), '--out', dir]);
+    still([id, '--song', song, '--html', html, '--cover', covers.filter(s => s.w === w).map(s => s.cover).join(','), '--size', String(w), '--out', dir, ...extra]);
   }
   return stills.map(s => {
     const f = path.join(dir, stillName(id, s));
     if (!fs.existsSync(f)) throw new RunError(`${id}: still.mjs wrote no ${path.basename(f)}`);
-    return { ...s, sha256: pixelHash(fs.readFileSync(f)), file: f };
+    const png = fs.readFileSync(f);
+    return extra.length ? { ...s, thumb: thumb(png), file: f } : { ...s, sha256: pixelHash(png), file: f };
   });
 }
 
@@ -243,7 +315,7 @@ const SPEC = {
   usage: 'node tools/golden.mjs --check [piece...] [--strict]  |  --update [piece...] [--force]',
   positional: [0, Infinity],
   flags: {
-    check: { type: 'bool', help: 'render each frozen piece\'s stills and compare them with test/golden/<piece>.sha256' },
+    check: { type: 'bool', help: 'render each frozen piece\'s stills and compare them with test/golden/<piece>.sha256 (a scene piece\'s: .thumbs)' },
     update: { type: 'bool', help: 'render them and rewrite the files (the golden-update job does this on CI)' },
     strict: { type: 'bool', help: '--check: a machine other than the one the files were recorded on fails instead of skipping (CI)' },
     force: { type: 'bool', help: '--update: write hashes anywhere but Linux too (they only match the machine that made them)' },
@@ -266,26 +338,45 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
       if (!frozen.includes(id)) throw new UsageError(`${id} is a template: it is versioned, not frozen, and has no golden frames`);
     }
     const ids = A._.length ? A._ : frozen;
-    const fileOf = id => path.join(dir, `${id}.sha256`);
+    const fileOf = id => path.join(dir, `${id}.${isScene(loadPiece(id).spec) ? 'thumbs' : 'sha256'}`);
     const shown = f => (path.relative(process.cwd(), f).startsWith('..') ? f : path.relative(process.cwd(), f));
     // golden frames of a piece that is gone, or a template now: --check refuses them, --update (all) removes them
     const stray = !A._.length && fs.existsSync(dir)
-      ? fs.readdirSync(dir).filter(f => f.endsWith('.sha256')).map(f => f.slice(0, -7)).filter(id => !frozen.includes(id)) : [];
-    if (A.check && stray.length) throw new RunError(`${shown(dir)} has golden frames for ${stray.join(', ')}, which ${stray.length > 1 ? 'are' : 'is'} not a frozen piece here: remove ${stray.length > 1 ? 'them' : 'it'} or put the piece back`);
+      ? fs.readdirSync(dir).filter(f => /\.(sha256|thumbs)$/.test(f)).filter(f => !frozen.some(id => path.basename(fileOf(id)) === f)) : [];
+    if (A.check && stray.length) throw new RunError(`${shown(dir)} has ${stray.join(', ')}, which ${stray.length > 1 ? 'are' : 'is'} not a frozen piece's here: remove ${stray.length > 1 ? 'them' : 'it'} or put the piece back`);
     const env = await environment();
     console.log(`on ${env} | cpu ${cpu()}`);
     const chromium = env.split(' | ')[1];
     if ((A.update || A.strict) && chromium.startsWith(`chromium ${UNAVAILABLE}`)) {
       throw new RunError(`Chromium didn't start, so no frame can be drawn: ${chromium.slice(9)}. Install it (\`npx playwright-core install chromium\` in canvas/) or set KALEIDOPHONE_CHROMIUM`);
     }
-    if (A.update && process.platform !== 'linux' && !A.force) {
+    if (A.update && process.platform !== 'linux' && !A.force && !ids.every(id => isScene(loadPiece(id).spec))) {
       throw new UsageError(`golden frames are recorded on Linux CI (this is ${env.split(' | ')[0]}): run the golden-update job (Actions -> CI -> Run workflow, golden_update) and commit what it uploads. --force writes hashes that only this machine will match`);
     }
     const work = fs.mkdtempSync(path.join(os.tmpdir(), 'kp-golden-'));
     onCleanup(() => fs.rmSync(work, { recursive: true, force: true }));
     const problems = [];
     let skipped = 0;
+    // a scene piece: the same page check, then its stills as thumbs, on whatever chip there is
+    const scene = id => {
+      const T = Date.now(), took = () => `(${((Date.now() - T) / 1000).toFixed(1)} s)`, file = fileOf(id);
+      const old = fs.existsSync(file) ? parseThumbs(id, fs.readFileSync(file, 'utf8'), shown(file)) : null;
+      if (A.check && !old) return problems.push(`${id}: no golden thumbs (${shown(file)}): node tools/golden.mjs --update ${id} writes them (any machine)`);
+      const page = releasePage(id, path.join(work, `${id}.html`)), song = synthFor(id);
+      if (A.check && page.sha256 !== old.html) return problems.push(`${id}: its page is no longer the one its golden thumbs were drawn from (sha256 ${page.sha256.slice(0, 12)}…, the thumbs: ${old.html.slice(0, 12)}…)`);
+      const size = old ? old.size : SCENE, samples = old ? old.samples : SCENE.samples;
+      const got = renderStills(id, page.file, song, old ? old.stills : sceneStills(loadPiece(id).spec, loadSong(song)), size, ['--samples', String(samples)]);
+      if (A.update) {
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(file, formatThumbs({ id, html: page.sha256, size, samples, stills: got }));
+        return console.log(`${id}: ${got.length} thumbs -> ${shown(file)}  ${took()}`);
+      }
+      const apart = got.map((s, i) => ({ s, ...thumbApart(s.thumb, old.stills[i].thumb) }));
+      for (const { s, worst, mean } of apart.filter(d => !d.same)) problems.push(`${id}: ${stillName(id, s)} is another picture (a cell is ${worst} levels of 16 off, ${mean.toFixed(2)} on average) -- ${shown(s.file)}`);
+      return console.log(`${id}: ${apart.filter(d => d.same).length} of ${got.length} stills are the picture they were (at most ${Math.max(...apart.map(d => d.mean)).toFixed(3)} levels off on average)  ${took()}`);
+    };
     for (const id of ids) {
+      if (isScene(loadPiece(id).spec)) { scene(id); continue; }
       const T = Date.now();
       const old = fs.existsSync(fileOf(id)) ? parseGolden(id, fs.readFileSync(fileOf(id), 'utf8'), shown(fileOf(id))) : null;
       if (A.check && !old) {
@@ -328,7 +419,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
       console.log(`${id}: ${differ ? `${differ} of ${got.length} stills differ` : `${got.length} stills match`}  (${((Date.now() - T) / 1000).toFixed(1)} s)`);
     }
     if (A.update) {
-      for (const id of stray) { fs.rmSync(fileOf(id)); console.log(`${id}: no longer a frozen piece -- removed ${shown(fileOf(id))}`); }
+      for (const f of stray) { fs.rmSync(path.join(dir, f)); console.log(`${f}: no longer a frozen piece's -- removed`); }
     }
     if (problems.length) {
       // the CPU isn't part of "env" (it would fail runs whose pixels match), but Skia picks its code paths by

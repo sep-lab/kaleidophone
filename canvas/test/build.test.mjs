@@ -115,7 +115,7 @@ test('the lib loads in dependency order, or the build says which comes first', (
   assert.throws(() => build('missing', ['core', 'ink'], 'const a = 1;\n'), fails(/has ink without live -- ink\.js needs core\.js, live\.js/));
   assert.throws(() => build('twice', ['core', 'core'], 'const a = 1;\n'), fails(/lists core twice/));
   assert.throws(() => build('nolib', ['core', 'nope'], 'const a = 1;\n'), fails(/canvas\/lib\/nope\.js does not exist/));
-  assert.deepEqual(LIB_ORDER, ['core', 'live', 'ink', 'rig', 'recursion', 'viewfinder', 'gl', 'photo']);
+  assert.deepEqual(LIB_ORDER, ['core', 'live', 'ink', 'rig', 'recursion', 'viewfinder', 'gl', 'photo', 'scene']);
 });
 
 // ---------------------------------------------------------------- the lib pin
@@ -202,6 +202,8 @@ test('every piece\'s covers are at least 3000 px a side: what Spotify and Apple 
   for (const id of pieces) {
     const spec = JSON.parse(fs.readFileSync(path.join(CANVAS, 'pieces', id, 'piece.json'), 'utf8'));
     if (!spec.covers) continue;
+    // a scene piece's covers are pictures of its film (the cover a reel is given), not release art: the film's own size
+    if (spec.scene) { assert.deepEqual(spec.covers.size, [spec.render.w, spec.render.h], id); continue; }
     assert.ok(Math.min(...spec.covers.size) >= 3000, `${id}: covers.size is ${spec.covers.size.join('x')}`);
   }
 });

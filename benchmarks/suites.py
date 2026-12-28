@@ -49,7 +49,10 @@ from kaleidophone.render._ffmpeg_util import probe_stream, run_measure
 HERE = Path(__file__).resolve().parent
 FROZEN = ("hamechi-manzor-dare", "minus", "same-as-you", "should-i", "setareh", "autumn-leaf")
 TEMPLATES = ("template", "template-shader", "template-photo")  # 2D lib, WebGL, photograph
-PIECES = (*FROZEN, *TEMPLATES)
+# Scenes on the graphics chip: seconds a picture, and pages wait for each other there (canvas/tools/lib/gpu.mjs),
+# so they have no knee worth a night of the default run. Ask for one by name: --pieces emrooz-pad
+SCENES = ("emrooz-pad", "naboodam-salt", "farda-carpet", "shayad-dots", "nabasham-bulbs", "template-scene")
+PIECES = (*FROZEN, *TEMPLATES, *SCENES)
 DEMO_STATIONS = {"amber-room": 0.08, "fire-leak": 0.02, "gold-hour": 0.12}
 KNEE_SHARE = 0.95  # the knee: the fewest workers within 5% of the best fps
 RESULT_MARK = "KP_BENCH_RESULT "  # the line a helper process answers on, whatever else it prints
@@ -178,7 +181,7 @@ def _render(b, piece: str, pack: Path, out: Path, *, t0: float, dur: float, work
 
 def canvas_knee(b) -> None:
     suite = "canvas-knee"
-    pieces = b.args.pieces.split(",") if b.args.pieces else (["template"] if b.quick else list(PIECES))
+    pieces = b.args.pieces.split(",") if b.args.pieces else (["template"] if b.quick else [*FROZEN, *TEMPLATES])
     problem = b.canvas_problem()
     if problem:
         for piece in pieces:

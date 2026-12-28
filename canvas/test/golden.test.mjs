@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import zlib from 'node:zlib';
 
 delete process.env.KALEIDOPHONE_PIECES;
-const { decodePng, pixelHash, formatGolden, parseGolden, parseStill, stillName, defaultStills, frozenPieces, isTemplate, FRAMES, COVERS, COVER_W } = await import('../tools/golden.mjs');
+const { decodePng, pixelHash, formatGolden, parseGolden, parseStill, stillName, defaultStills, frozenPieces, isTemplate, FRAMES, COVERS, COVER_W,
+  thumb, thumbApart, formatThumbs, parseThumbs, sceneStills, isScene, CELLS } = await import('../tools/golden.mjs');
 const { loadPiece, loadSong } = await import('../tools/lib/common.mjs');
 const { synthFor } = await import('../tools/synth.mjs');
 
@@ -128,5 +129,48 @@ test(`a new piece's stills: its gallery poster and ${FRAMES - 1} more through th
     assert.equal(covers[0].cover, spec.gallery.cover, `${id}: the gallery's cover first`);
     assert.ok(covers.every(c => c.w === COVER_W));
     assert.deepEqual(defaultStills(id, spec, pack), stills, `${id}: the same every time`);
+  }
+});
+
+// ---------------------------------------------------------------- thumbs: a scene piece's stills
+const flat = (w, h, at) => encodePng(w, h, 3, Buffer.from(Array.from({ length: w * h }, (_, i) => at(i % w, Math.floor(i / w))).flat()));
+test('thumb: the mean colour of every cell, in sixteen levels', () => {
+  const t = thumb(flat(90, 160, () => [255, 0, 128]));
+  assert.equal(t.length, CELLS[0] * CELLS[1] * 3); assert.match(t, /^(f08)+$/);
+  // left half black, right half white, two cells
+  assert.equal(thumb(flat(8, 4, x => (x < 4 ? [0, 0, 0] : [255, 255, 255])), [2, 1]), '000fff');
+  assert.equal(thumb(flat(8, 4, x => (x < 4 ? [0, 0, 0] : [255, 255, 255])), [1, 1]), '888', 'their mean');
+});
+
+test('thumbApart: a rounding difference is the same picture; a figure out of place, a dimmer light or a black frame is not', () => {
+  const scene = (dx = 0, gain = 1, noise = 0) => thumb(flat(90, 160, (x, y) => {
+    const ball = Math.hypot(x - 45 - dx, y - 80) < 18, v = (ball ? 230 : 40 + y / 4) * gain + noise * ((x * 7 + y * 13) % 5 - 2);
+    return [v, v * 0.8, v * 0.6].map(c => Math.max(0, Math.min(255, Math.round(c))));
+  }));
+  const a = scene();
+  assert.equal(thumbApart(a, a).worst, 0); assert.ok(thumbApart(a, scene(0, 1, 3)).same, 'noise'); assert.ok(thumbApart(a, scene(0, 1.01)).same, 'one per cent');
+  assert.ok(!thumbApart(a, scene(10)).same, 'the ball a cell to the right'); assert.ok(!thumbApart(a, scene(0, 0.8)).same, 'a fifth darker');
+  assert.ok(!thumbApart(a, '0'.repeat(a.length)).same, 'black'); assert.ok(!thumbApart(a, a.slice(3)).same, 'another size');
+});
+
+test('the thumbs file: what is written is read back, and what can\'t be is said with its line', () => {
+  const g = { id: 'x-y', html: 'a'.repeat(64), size: { w: 270, h: 480 }, samples: 2, cells: [2, 1], stills: [{ t: 8.5, thumb: '000fff' }, { cover: 'helix', w: 270, thumb: '123456' }] };
+  const text = formatThumbs(g), back = parseThumbs('x-y', text);
+  assert.deepEqual(back, g); assert.match(text, /^# kaleidophone golden thumbs: x-y/);
+  assert.throws(() => parseThumbs('x-y', text.replace('000fff', '000ff')), /:6: 5 digits, not three for each of 2 x 1 cells/);
+  assert.throws(() => parseThumbs('x-y', text.replace('x-y_8.500', 'z_8.500')), /is not a still of x-y/);
+  assert.throws(() => parseThumbs('x-y', text.replace(/# html.*\n/, '')), /missing its html line/);
+  assert.throws(() => parseThumbs('x-y', text + 'what\n'), /not a "<cells>/);
+});
+
+test('a scene piece\'s stills: six moments inside its loop, on its frame grid, off the bar lines, and two covers', () => {
+  const scenes = frozenPieces().filter(id => isScene(loadPiece(id).spec));
+  assert.ok(scenes.length >= 5, scenes.join(', '));
+  for (const id of scenes) {
+    const { spec } = loadPiece(id), song = loadSong(synthFor(id)), stills = sceneStills(spec, song), times = stills.filter(s => !s.cover).map(s => s.t);
+    const bar = 240 / song.bpm, t0 = song.downbeat + spec.scene.bar * bar, dur = spec.scene.bars * bar;
+    assert.equal(times.length, FRAMES); assert.equal(stills.length, FRAMES + COVERS);
+    assert.ok(times.every((t, k) => t > t0 && t < t0 + dur && (!k || t > times[k - 1])), `${id}: ${times}`);
+    assert.equal(stills[FRAMES].cover, spec.gallery.cover, `${id}: the gallery's cover first`);
   }
 });
