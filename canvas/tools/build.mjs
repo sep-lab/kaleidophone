@@ -235,7 +235,7 @@ export function fontCredit(f) {
     break;
   }
   if (/^OFL$/i.test(license) && /Version 1\.1/.test(text)) license = 'OFL-1.1';
-  const credit = [`${f.family} ${f.weight}`, license, copyright || 'copyright: see the package', `${pj.name || pkgName} ${pj.version || ''}`.trim()];
+  const credit = [`${f.family} ${f.weight}${f.style ? ` ${f.style}` : ''}`, license, copyright || 'copyright: see the package', `${pj.name || pkgName} ${pj.version || ''}`.trim()];
   return `/*! font: ${credit.join(' | ').replace(/\*\//g, '* /')} */`;
 }
 
@@ -246,6 +246,27 @@ function readPiece(id, dir) {
   const file = path.join(dir, 'piece.json');
   if (!fs.existsSync(file)) throw new BuildError(`${id}: no piece.json in ${dir}`);
   return { id, dir, spec: JSON.parse(fs.readFileSync(file, 'utf8')) };
+}
+
+// "uses": ["emrooz-pad", ...]: scene pieces this scene piece is made of (a join of several: pieces/sep-mix), each put
+// into the page whole. Its modules are closed in a function, so no two pieces' names can meet, and the `scene(...)` they
+// end in is that function's argument: it hands the piece to USES[id] instead of starting it (lib/scene.js, scenePart).
+function usedPieces(id, s) {
+  if (s.uses === undefined) return [];
+  if (!s.scene || !Array.isArray(s.uses) || !s.uses.length) throw new BuildError(`${id}: piece.json "uses" is a scene piece's list of the scene pieces it is made of`);
+  return s.uses.map((name, k) => {
+    const { dir, spec } = loadPiece(name), src = path.join(dir, spec.src || 'src');
+    if (!spec.scene || spec.uses) throw new BuildError(`${id}: "uses" lists ${name}, which is ${spec.uses ? 'a join itself' : 'not a scene piece'}`);
+    if (spec.libVersion !== s.libVersion) throw new BuildError(`${id}: it is built with lib ${s.libVersion ?? 'as it is now'}, and ${name}, which it uses, with ${spec.libVersion ?? 'the lib as it is now'}: one page has one lib`);
+    const own = { bars: spec.scene.bars, samples: (spec.render || {}).samples || 8, ...(spec.scene.calm ? { calm: spec.scene.calm } : {}) };
+    const chunk = code => ({ name: `(${name})`, lib: false, header: 0, src: code, code });
+    return {
+      env: spec.scene.env || [], fonts: spec.fonts || [],
+      chunks: [chunk(`${k ? '' : 'const USES = {};\n'}// ---- uses ${name}\nUSES[${JSON.stringify(name)}] = ${JSON.stringify(own)};\n(scene => {`),
+        ...fs.readdirSync(src).filter(f => f.endsWith('.js')).sort().map(f => { const body = fs.readFileSync(path.join(src, f), 'utf8'); return { name: `${name}/${f}`, lib: false, header: 1, src: body, code: `// ---- ${name}/${f}\n${body}` }; }),
+        chunk(`})(piece => Object.assign(USES[${JSON.stringify(name)}], piece));`)],
+    };
+  });
 }
 
 // buildPiece(id, { song | pack, out, dir, quiet }) -> the file written. Throws BuildError.
@@ -291,6 +312,8 @@ export function buildPiece(id, { song, pack, out, dir, quiet = false, photo } = 
     return { name: f, lib: false, header, src: body, code: header ? `// ---- ${f}\n${body}` : body };
   });
 
+  const uses = usedPieces(id, s);
+
   // Values baked in from the song pack: `const NAME = <json>;` lines ahead of the modules.
   const bakes = [];
   const P = pack || (song ? loadSong(song) : null);
@@ -322,18 +345,19 @@ export function buildPiece(id, { song, pack, out, dir, quiet = false, photo } = 
     if (!libList.includes('scene')) throw new BuildError(`${id}: piece.json has "scene" but doesn't list "scene" in "lib"`);
     if (!P) throw new BuildError(`${id}: a scene piece is built to a song: give --song pack.json, or --synthetic for its twin`);
     let baked;
-    try { baked = sceneBake(id, s.scene, P); } catch (e) { throw new BuildError(e.message.startsWith(id) ? e.message : `${id}: ${e.message}`); }
+    const env = [...new Set([...(s.scene.env || []), ...uses.flatMap(u => u.env)])];
+    try { baked = sceneBake(id, { ...s.scene, ...(env.length ? { env } : {}) }, P); } catch (e) { throw new BuildError(e.message.startsWith(id) ? e.message : `${id}: ${e.message}`); }
     bakes.push({ name: '(baked SCENE)', lib: false, header: 0, src: `const SCENE = ${JSON.stringify(baked)};`, code: `const SCENE = ${JSON.stringify(baked)};` });
   }
   // = [bakes..., libs..., modules...].join('\n'): byte for byte what the shipped builds were
-  const js = compileCheck(id, [...bakes, ...libs, ...mods]);
+  const js = compileCheck(id, [...bakes, ...libs, ...uses.flatMap(u => u.chunks), ...mods]);
   overrideCheck(id, libs, mods);
 
-  const fonts = (s.fonts || []).map(f => {
+  const fonts = [...(s.fonts || []), ...uses.flatMap(u => u.fonts)].filter((f, i, all) => all.findIndex(g => g.file === f.file) === i).map(f => {
     const file = path.join(CANVAS, 'node_modules', f.file);
     if (!fs.existsSync(file)) throw new BuildError(`font file missing: node_modules/${f.file} -- run \`npm ci\` in canvas/ first`);
     const b64 = fs.readFileSync(file).toString('base64');
-    return `${fontCredit(f)}@font-face{font-family:'${f.family}';font-weight:${f.weight};src:url(data:font/woff2;base64,${b64}) format('woff2');}`;
+    return `${fontCredit(f)}@font-face{font-family:'${f.family}';font-weight:${f.weight};${f.style ? `font-style:${f.style};` : ''}src:url(data:font/woff2;base64,${b64}) format('woff2');}`;
   });
 
   if (!html.includes('/*__JS__*/')) throw new BuildError(`${tplFile} has no /*__JS__*/ placeholder`);

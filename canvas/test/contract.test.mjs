@@ -44,11 +44,12 @@ const FROZEN = {
   'autumn-leaf': { release: '0.5.0', bytes: 222563, sha256: 'b111a1e6f9e1ff57d3ebcd218e1c1a18bfc7bab2e3328f6a9b705767807b00b8' },
   // ---- end of the W1 additions
   // ---- S(EP) (v0.6.0): scene pieces, frozen as ported to a score clock and an invented song
-  'emrooz-pad': { release: '0.6.0', bytes: 240656, sha256: 'abe043c54011123798e2e3b5bde13006a059d49b026035c17c09e8798583adcf' },
-  'naboodam-salt': { release: '0.6.0', bytes: 202803, sha256: 'f6bbfc6cfa87553dbfef0ce7b09b6f47cc0c7c6f710458ed8e3ce8852c452340' },
-  'farda-carpet': { release: '0.6.0', bytes: 193135, sha256: 'a562582eb81a653e655688f967a64c75f37feb10526118ad07953f616910e9cb' },
-  'shayad-dots': { release: '0.6.0', bytes: 304181, sha256: '19dd5ed5da5df6e11d8277005b840a1029b1e7be3d927f856cfe2c4726be317c' },
-  'nabasham-bulbs': { release: '0.6.0', bytes: 191557, sha256: 'c2a3465ed214b0062c8c5ba97a4852cd39dc5f90850aaae6a09a1f31fdec4272' },
+  'emrooz-pad': { release: '0.6.0', bytes: 242904, sha256: 'd048f805dd1e5be683bb2b80e34196a8e557bd7cdabecebcde7c8612427aa8ab' },
+  'naboodam-salt': { release: '0.6.0', bytes: 203756, sha256: 'ec7f0a05b67fe42aafc985826765d1b08784a4d25e64fe417cceaf139e407a17' },
+  'farda-carpet': { release: '0.6.0', bytes: 194113, sha256: '11743abc4e9b67aed7626075c835b4f28fe0d734003b6aebc4e173da94a157ce' },
+  'shayad-dots': { release: '0.6.0', bytes: 305134, sha256: '1459aad0aa6d8724a5b59c7b2a56b5bc488cfe921298c00a6754f3c753ca2c1a' },
+  'nabasham-bulbs': { release: '0.6.0', bytes: 192510, sha256: 'c83a9aafed67b81f4280d4b457dc867ff63267dc531aecebf3a7760f17e97953' },
+  'sep-mix': { release: '0.6.0', bytes: 791453, sha256: 'b2f7f296a1554b8f73da4c3ef47096a34aba98fb77946691cefee40845e4d8c4' },
   // ---- end of S(EP)
 };
 
@@ -69,6 +70,7 @@ const TWINS = {
   'farda-carpet': { spec: 'c648681223f8977882af60e5d797d1dffbdb98cb17cf86ac4a368581b6e1dd6b', pack: '5ca92705ac144029ed1deae4ea6a85f0330b1c671d9947ee617eb52d0504b0b7' },
   'shayad-dots': { spec: '5d4c8d5df925cee55f382b91468fbab209d6221422759945b17a725b93b3abcd', pack: 'cb4cf0f262be5db35278ae2a34f75883914c821a62de6433a029ec9aa566f53d' },
   'nabasham-bulbs': { spec: '83629ffbfb123a4f76a8d396b4c10b1b7d4129967ece8d4c35a4defa46934bbb', pack: '85f766906086932be4d4c482178fff3795d31405fcc832b8ddbcc0f0990fa603' },
+  'sep-mix': { spec: 'cb2de31fc497e4becdd8a5b842f23f23deec8e93de276986432254131c137eba', pack: 'b167c5aab254c95c579e902f28f49c444ab208457a44f34b84409a30d0ecbd5d' },
   // ---- end of S(EP)
 };
 
@@ -86,7 +88,7 @@ const PINNED = {
   '0.6.0': {
     // a scene piece's whole lib: the stage and what it stands on
     'core.js': 'c24b06d7f537cdd8d5a1a0d4c7c45f917ea2e5db113bc9138ad43a0ea48cd145',
-    'scene.js': 'd46ababac0ba8ecf04832dc19e686caafef4190fd4f89d278645246859bfcd03',
+    'scene.js': '5621e2d58ed438fdb17958c66b6614fc2b3235dfa3b02b0b1ccc7631b863b50d',
   },
 };
 

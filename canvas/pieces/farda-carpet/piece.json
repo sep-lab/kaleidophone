@@ -17,6 +17,7 @@
     {
       "family": "Playfair Display",
       "weight": 400,
+      "style": "italic",
       "file": "@fontsource/playfair-display/files/playfair-display-latin-400-italic.woff2"
     }
   ],

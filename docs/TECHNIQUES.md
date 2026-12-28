@@ -39,7 +39,7 @@ Numbers are measured on the release named unless marked otherwise, per
 | Shaders | [86](#86-a-raymarcher-on-the-macs-gpu) · [87](#87-two-passes-from-one-source) · [88](#88-sub-frame-motion-blur) · [89](#89-the-droste-before-the-march) · [90](#90-a-one-take-camera) · [91](#91-a-title-pulled-like-taffy) · [92](#92-a-looped-overlay-keeps-its-last-frame) · [93](#93-capped-crf-for-grain) |
 | Clips and lip-sync | [94](#94-lip-sync-on-headphones) · [95](#95-a-layer-compositor-for-clips) |
 | Covers that go to a distributor | [96](#96-a-cover-that-doesnt-wrap) · [97](#97-one-script-on-the-artwork) · [98](#98-no-provenance-manifest-in-delivered-media) |
-| Scenes on the graphics chip | [99](#99-a-score-clock) · [100](#100-one-loop-for-the-pixel-the-lens-the-lamp-and-the-shutter) · [101](#101-nothing-jumps-on-a-hit) · [102](#102-a-longer-shutter-where-it-flickers) · [103](#103-two-openings-from-one-loop) · [104](#104-a-line-for-the-graphics-chip) · [105](#105-thumbs-where-a-hash-cant-hold) · [106](#106-a-loop-that-physics-closes) · [107](#107-half-a-million-grains-no-simulation) · [108](#108-paper-that-was-simulated-yesterday) · [109](#109-the-far-end-of-a-pattern) |
+| Scenes on the graphics chip | [99](#99-a-score-clock) · [100](#100-one-loop-for-the-pixel-the-lens-the-lamp-and-the-shutter) · [101](#101-nothing-jumps-on-a-hit) · [102](#102-a-longer-shutter-where-it-flickers) · [103](#103-two-openings-from-one-loop) · [104](#104-a-line-for-the-graphics-chip) · [105](#105-thumbs-where-a-hash-cant-hold) · [106](#106-a-loop-that-physics-closes) · [107](#107-half-a-million-grains-no-simulation) · [108](#108-paper-that-was-simulated-yesterday) · [109](#109-the-far-end-of-a-pattern) · [110](#110-the-last-picture-is-the-first) |
 
 Three more came from the reference project before this numbering started —
 `scope_overlay`, `feedback_echo` and `punch_zoom` ([love.md](case-studies/love.md),
@@ -1114,3 +1114,13 @@ is then one of the hands played back from its hit, mirrored or turned, and thirt
 Knots, dots and thin lines far away are smaller than a pixel and sparkle as they move, however many looks
 a picture gets. Before one shrinks under a pixel, fade it into the mean colour of what it is part of (the
 row, the ball's own shade): the eye reads a surface, and only up close a thing.
+
+### 110. The last picture is the first
+*From:* the mix of S(EP). *Where:* `canvas/pieces/sep-mix/src/10_joins.js`, `90_main.js`; `"uses"` and `scenePart` in `canvas/lib/scene.js`.
+Five films in a row need no cut and no cross-fade if each last picture already contains the next first one. Look
+for the thing both have: a hole in a paper wall can show anything; red ink and a red knot are the same when nothing
+else is in the picture; three white knots are three dots; a dot that begins to glow is a light bulb. Then go there
+with the camera, or with the light, faster than the eye can say what it is seeing (a third of a second in, a third
+out), and land on the bar line. What comes into view before its film has begun can be that film's own first beat,
+played backwards. The films stay as they are: their cues are on a score clock ([99](#99-a-score-clock)), so
+five films made to five songs play to a sixth.

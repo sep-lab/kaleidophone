@@ -49,11 +49,13 @@
     <td align="center"><a href="https://sep-lab.github.io/kaleidophone/pieces/farda-carpet.html"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://sep-lab.github.io/kaleidophone/gallery/farda-carpet.jpg"><img src="https://sep-lab.github.io/kaleidophone/gallery/farda-carpet.webp" width="176" height="313" alt="A carpet on a loom, so close that every knot is a loop of red, blue, yellow or white wool. The view pulls back until the knots are a picture with a road, a lake and white goats; a small knitted man with dark curls and a red scarf stands up out of it and walks along the road to the last row, where only bare threads go on."></picture></a></td>
     <td align="center"><a href="https://sep-lab.github.io/kaleidophone/pieces/shayad-dots.html"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://sep-lab.github.io/kaleidophone/gallery/shayad-dots.jpg"><img src="https://sep-lab.github.io/kaleidophone/gallery/shayad-dots.webp" width="176" height="313" alt="A dark chat window, nobody's name in the header, three dots typing. The dots grow into thousands of red, bone and black balls: a tunnel, then a rolling sea under three moons that bounce like drums, then they fall back into the bubble and the chat is as calm as before."></picture></a></td>
     <td align="center"><a href="https://sep-lab.github.io/kaleidophone/pieces/nabasham-bulbs.html"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://sep-lab.github.io/kaleidophone/gallery/nabasham-bulbs.jpg"><img src="https://sep-lab.github.io/kaleidophone/gallery/nabasham-bulbs.webp" width="176" height="313" alt="A dark, peeling room with a green dado and wet concrete. A row of glowing light bulbs swings from the ceiling, each a little out of step with the next: the row splits into rows, winds into a glowing helix with trails of light and its reflection in the puddles, beside an empty bentwood chair."></picture></a></td>
+    <td align="center"><a href="https://sep-lab.github.io/kaleidophone/pieces/sep-mix.html"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://sep-lab.github.io/kaleidophone/gallery/sep-mix.jpg"><img src="https://sep-lab.github.io/kaleidophone/gallery/sep-mix.webp" width="176" height="313" alt="A sunlit wall with a faded Persian word where a calendar used to hang. Something rips through it from behind, and through the torn hole there is brown skin and white salt. The view falls through; it is the skin of a round drum, and as it pulls back the salt lies on it in a figure of circles."></picture></a></td>
   </tr>
   <tr>
     <td align="center"><sub><b>FARDA</b><br>the world ends at the last row</sub></td>
     <td align="center"><sub><b>SHAYAD</b><br>somebody is typing</sub></td>
     <td align="center"><sub><b>(NA)BASHAM</b><br>eighteen wires, seventeen bulbs</sub></td>
+    <td align="center"><sub><b>S(EP)</b><br>five films, no cut</sub></td>
   </tr>
 </table>
 
@@ -331,7 +333,7 @@ are the evidence:
 | [→](docs/case-studies/wake-me-up.md) | WAKE ME UP BEFORE I CHANGE AGAIN | canvas (photo) | one photograph as the material: the strip, the melt, the window |
 | [→](docs/case-studies/covers-and-canvases.md) | NEMIKHAM KE NABASHI, NATHANIEL, BEMON, SEKANS-E BA'D | covers + Canvases | covers from a photograph; every Canvas checked before upload |
 | [→](docs/case-studies/dir-shode.md) | DIR SHODE | canvas (WebGL) | a raymarched world on the Mac's GPU; one source, two passes |
-| [→](docs/case-studies/s-ep.md) | S(EP), five songs | canvas (scenes) | whole scenes on the graphics chip: a score clock, many looks per picture, a line for the chip |
+| [→](docs/case-studies/s-ep.md) | S(EP), five songs and their mix | canvas (scenes) | whole scenes on the graphics chip: a score clock, many looks per picture, a line for the chip, films joined picture to picture |
 
 The music: **[Sep The Concept on SoundCloud](https://soundcloud.com/septheconcept)**.
 The videos: **[The Analog Guys in Digital Worlds on YouTube](https://www.youtube.com/@theanalogguysindigitalworlds)**.

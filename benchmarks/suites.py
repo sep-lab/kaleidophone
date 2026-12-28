@@ -51,7 +51,7 @@ FROZEN = ("hamechi-manzor-dare", "minus", "same-as-you", "should-i", "setareh", 
 TEMPLATES = ("template", "template-shader", "template-photo")  # 2D lib, WebGL, photograph
 # Scenes on the graphics chip: seconds a picture, and pages wait for each other there (canvas/tools/lib/gpu.mjs),
 # so they have no knee worth a night of the default run. Ask for one by name: --pieces emrooz-pad
-SCENES = ("emrooz-pad", "naboodam-salt", "farda-carpet", "shayad-dots", "nabasham-bulbs", "template-scene")
+SCENES = ("emrooz-pad", "naboodam-salt", "farda-carpet", "shayad-dots", "nabasham-bulbs", "sep-mix", "template-scene")
 PIECES = (*FROZEN, *TEMPLATES, *SCENES)
 DEMO_STATIONS = {"amber-room": 0.08, "fire-leak": 0.02, "gold-hour": 0.12}
 KNEE_SHARE = 0.95  # the knee: the fewest workers within 5% of the best fps

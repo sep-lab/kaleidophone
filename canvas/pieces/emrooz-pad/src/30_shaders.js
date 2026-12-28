@@ -44,12 +44,12 @@ float cutPaper(vec2 u,vec3 p){ if(p.y>uClip) discard; float t=1.; if(uKind==2&&u
   if(uHoleF.z>0.&&uKind!=4&&uKind!=3){ float d=holeD(q); if(d<0.) discard; t=min(t,d); } return t; }`;
 const PAPER_SH = `in vec2 vU; in vec3 vP,vT,vB; out vec4 o; ${PAPER_CUT} void main(){ cutPaper(vU,vP); o=vec4(1); }`;
 const PAPER_F = `in vec2 vU; in vec3 vP,vT,vB; out vec4 o; ${PAPER_CUT} ${LIGHT}
-uniform sampler2D uWord,uPap,uHgt,uHeadB,uWorld,uIn; uniform sampler2DArray uHeadA; uniform vec4 uRel,uHead,uWorldM; uniform vec3 uPaper,uC1,uC2,uMis,uIrr; uniform float uPose,uBig,uSeed,uWordA,uFlat,uSpec,uPaperK; uniform vec2 uRes;
+uniform sampler2D uWord,uPap,uHgt,uHeadB,uWorld,uIn; uniform sampler2DArray uHeadA; uniform vec4 uRel,uHead,uWorldM; uniform vec3 uPaper,uC1,uC2,uMis,uIrr; uniform float uPose,uBig,uSeed,uWordA,uFlat,uSpec,uPaperK,uNext; uniform vec2 uRes;
 vec4 pap(vec2 q){ return texture(uPap,q*1.45+vec2(uSeed*.37,uSeed*.71)); }
 float ink(float m,float w,vec4 g,float r){ float e=max(w,fwidth(m)*.7); float k=smoothstep(.5-e,.5+e,m+(g.a-.5)*r); return k; }
 vec3 press(vec3 c,float k,float d){ return mix(vec3(1),c,k*d); }
 void main(){ float tear=cutPaper(vU,vP); vec2 q=vec2(vU.x-.5,vU.y*1.5); vec4 g=pap(q); vec3 T=vT,B=vB; float lt=length(T),lb=length(B); T/=lt; B/=lb; vec3 n=normalize(cross(B,T)); if(uKind==4){ vec2 ux=dFdx(vU),uy=dFdy(vU); n=-normalize(cross(dFdx(vP),dFdy(vP)))*sign(ux.x*uy.y-ux.y*uy.x); n=normalize(n+.22*(vec3(vn(q*17.),vn(q*17.+5.),.5)-.5)+.12*(vec3(vn(q*43.),vn(q*43.+5.),.5)-.5)); }
-  if(uKind==3){ vec3 c=texelFetch(uIn,ivec2(gl_FragCoord.xy),0).rgb; float d=-holeD(vec2(q.x,-q.y)); o=vec4(c*mix(1.,mix(.30,1.,smoothstep(-.005,.075,d)),uSpec),1.); return; }
+  if(uKind==3){ vec3 c=texelFetch(uIn,ivec2(gl_FragCoord.xy),0).rgb; float d=-holeD(vec2(q.x,-q.y)),sh=mix(1.,mix(.30,1.,smoothstep(-.005,.075,d)),uSpec); if(uNext>.5){ o=vec4(0.,0.,0.,(1.-sh)*.85); return; } o=vec4(c*sh,1.); return; }
   if(uRel.w>0.){ vec2 h=(vec2(q.x,-q.y)-uRel.xy)/(2.*uRel.z)+.5; float e=1.6/512.; float k=uRel.w/(4.*uRel.z*e); float dx=(texture(uHgt,h+vec2(e,0)).r-texture(uHgt,h-vec2(e,0)).r)*k, dy=(texture(uHgt,h+vec2(0,e)).r-texture(uHgt,h-vec2(0,e)).r)*k; n=normalize(n-T*dx+B*dy); 
     // pulled paper: fine folds running out from the head
     vec2 c=vec2(q.x,-q.y)-uRel.xy; float an=atan(c.y,c.x),r=length(c)/uRel.z; float f=sin(an*23.+4.*vn(vec2(an*3.,uSeed)))*smoothstep(.55,.85,r)*smoothstep(1.7,.9,r)*.20*min(1.,uRel.w*2.2); vec2 tn=vec2(-sin(an),cos(an)); n=normalize(n+T*tn.x*f-B*tn.y*f); }
@@ -115,11 +115,12 @@ void main(){ float e=1./1024.; float h=H(v),a=H(v+vec2(e,0)),b=H(v+vec2(0,e)); o
 // ---------- blur for the relief, final look ----------
 const BLUR = `in vec2 v; out vec4 o; uniform sampler2D x; uniform vec2 d; uniform float first; void main(){ float s=0.,w=0.; for(int i=-14;i<=14;i++){ float g=exp(-float(i*i)/72.); vec4 t=texture(x,v+d*float(i)); float h= first>.5 ? (t.w>.5?clamp((t.z+.42)/1.25,0.,1.2):0.) : t.r; s+=g*h; w+=g; } float r=s/w; if(first<.5) r=r*smoothstep(-.90,-.60,v.y*2.-1.); o=vec4(r,0,0,1); }`;
 const BRIGHT = `in vec2 v; out vec4 o; uniform sampler2D x; uniform vec2 d; uniform float th; void main(){ vec3 s=vec3(0); float w=0.; for(int i=-10;i<=10;i++){ float g=exp(-float(i*i)/40.); vec3 c=texture(x,v+d*float(i)).rgb; s+=g*max(c-th,0.); w+=g; } o=vec4(s/w,1); }`;
-const POST = `in vec2 v; out vec4 o; uniform sampler2D x,hal; uniform float fr,ex,res; uniform vec2 px; ${NOISE}
+// useN: through the last hole somebody else's picture is seen (nx), which has had its own finish already
+const POST = `in vec2 v; out vec4 o; uniform sampler2D x,hal,nx; uniform float fr,ex,res,useN; uniform vec2 px; ${NOISE}
 vec3 tone(vec3 c){ c*=ex; c=max(c,0.); vec3 a=c*(2.35*c+.06),b=c*(2.25*c+.62)+.10; return clamp(a/b,0.,1.); }
-void main(){ vec2 r=v-.5; vec3 c=texture(x,v).rgb*.52; c+=.12*(texture(x,v+vec2(px.x,0)).rgb+texture(x,v-vec2(px.x,0)).rgb+texture(x,v+vec2(0,px.y)).rgb+texture(x,v-vec2(0,px.y)).rgb);
+void main(){ vec2 r=v-.5; float cov=mix(1.,clamp(texture(x,v).a,0.,1.),useN),inv=1./max(cov,.02); vec3 c=texture(x,v).rgb*.52; c+=.12*(texture(x,v+vec2(px.x,0)).rgb+texture(x,v-vec2(px.x,0)).rgb+texture(x,v+vec2(0,px.y)).rgb+texture(x,v-vec2(0,px.y)).rgb);
   c+=texture(hal,v).rgb*vec3(.55,.20,.07)*.55; c*=1.-.42*smoothstep(.32,.86,length(r*vec2(.86,1.)));
-  c=tone(c); c=pow(c,vec3(1./2.2)); float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,1.06); c=mix(c,c*vec3(.96,1.0,1.03)+vec3(.012,.016,.022),1.-smoothstep(.0,.45,l)); 
-  vec2 gp=v*vec2(res,res*16./9.); float s=fract(fr*.7548)*911.+3.; float g=(vn(mat2(.80,.60,-.60,.80)*gp*.71+s)*1.1+vn(mat2(.39,.92,-.92,.39)*gp*1.13+s*1.7)*.9+vn(mat2(.96,-.28,.28,.96)*gp*.37+s*2.3)*.45+h21(gp+s)*.35)/2.8-.5; c+=g*mix(.125,.055,smoothstep(.1,.9,l)); o=vec4(clamp(c,0.,1.),1.); }`;
+  c=tone(c*inv); c=pow(c,vec3(1./2.2)); float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,1.06); c=mix(c,c*vec3(.96,1.0,1.03)+vec3(.012,.016,.022),1.-smoothstep(.0,.45,l)); 
+  vec2 gp=v*vec2(res,res*16./9.); float s=fract(fr*.7548)*911.+3.; float g=(vn(mat2(.80,.60,-.60,.80)*gp*.71+s)*1.1+vn(mat2(.39,.92,-.92,.39)*gp*1.13+s*1.7)*.9+vn(mat2(.96,-.28,.28,.96)*gp*.37+s*2.3)*.45+h21(gp+s)*.35)/2.8-.5; c+=g*mix(.125,.055,smoothstep(.1,.9,l)); c=clamp(c,0.,1.); if(useN>.5){ vec3 n=texture(nx,vec2(v.x,1.-v.y)).rgb; c=pow(mix(pow(n,vec3(2.2)),pow(c,vec3(2.2)),cov),vec3(1./2.2)); } o=vec4(c,1.); }`;
 return { LIGHT, PAPER_V, PAPER_CUT, PAPER_SH, PAPER_F, WALLTEX, WALL_V, WALL_F, SOLID_V, SOLID_CUT, SOLID_SH, SOLID_F, PAPTEX, BLUR, BRIGHT, POST };
 })();

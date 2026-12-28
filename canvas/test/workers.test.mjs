@@ -7,8 +7,13 @@
 //
 // It needs Chromium and ffmpeg, so `npm test` skips it; CI runs it with KP_BROWSER_TESTS=1. The worker
 // counts compared are KP_WORKER_COUNTS (default 2,4,8). A stateful piece always renders in one worker,
-// so only stateless pieces are compared. A scene piece is far more work per picture on software WebGL, and
-// every page of it sets its whole world up first: half a second at 180x320 from one look, by 1 and by 3 pages.
+// so only stateless pieces are compared.
+//
+// A scene piece is far more work per picture on software WebGL, and every page of it sets its whole world up first:
+// half a second at 180x320 from one look, by 1 and by 3 pages. And its pictures are compared as pictures, not as
+// bytes: software WebGL isn't exact from one run to the next (measured with Chromium 141, EMROOZ rendered eight
+// times: 1 of 48 pictures differed, in a few pixels, by at most 3 of 255). A page's history would show as something
+// that moved or changed its light.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -35,6 +40,15 @@ const run = (cmd, args) => execFileSync(cmd, args, { cwd: CANVAS, encoding: 'utf
 // the decoded frames, one md5 per frame, in order
 const framemd5 = file => run('ffmpeg', ['-v', 'error', '-i', file, '-f', 'framemd5', '-']).split('\n').filter(l => l && !l.startsWith('#')).map(l => l.split(',').pop().trim());
 
+// how far two renders of a scene are apart: the mean difference of all samples, 0 to 255, and the worst picture's
+function apart(a, b, w, h) {
+  const raw = f => execFileSync('ffmpeg', ['-v', 'error', '-i', f, '-pix_fmt', 'yuv420p', '-f', 'rawvideo', '-'], { maxBuffer: 256 << 20 });
+  const x = raw(a), y = raw(b), size = w * h * 3 / 2, each = [];
+  assert.equal(x.length, y.length);
+  for (let o = 0; o < x.length; o += size) { let s = 0; for (let i = o; i < o + size; i++) s += Math.abs(x[i] - y[i]); each.push(s / size); }
+  return { mean: each.reduce((p, v) => p + v, 0) / each.length, worst: Math.max(...each), each: each.map(v => +v.toFixed(3)) };
+}
+
 const stateless = [];
 for (const id of listPieces()) if (!(await loadDriver(loadPiece(id))).stateful) stateless.push(id);
 
@@ -60,6 +74,11 @@ for (const id of stateless) {
       assert.ok(new Set(md5).size > 1, `${id}: every frame alike would prove nothing`);
       return md5;
     });
+    if (isScene(id)) {
+      const d = apart(...counts.map(n => path.join(tmp, `${id}.w${n}.mp4`)), w, h);
+      assert.ok(d.worst < 0.1, `${id}: ${counts.join(' and ')} pages draw different pictures (mean difference per picture, of 255: ${d.each.join(', ')}): a page's frame depends on what that page drew before it`);
+      return;
+    }
     for (const [i, n] of counts.entries()) {
       const first = hashes[i].findIndex((h, k) => h !== hashes[0][k]);
       assert.equal(first, -1, `${id}: frame ${first} differs between ${counts[0]} and ${n} workers: a page's frame depends on what that page drew before it`);

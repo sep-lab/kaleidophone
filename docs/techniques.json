@@ -16,7 +16,7 @@
     "shaders": {"name": "Shaders", "numbers": [86, 87, 88, 89, 90, 91, 92, 93]},
     "clips-and-lip-sync": {"name": "Clips and lip-sync", "numbers": [94, 95]},
     "covers-that-go-to-a-distributor": {"name": "Covers that go to a distributor", "numbers": [96, 97, 98]},
-    "scenes-on-the-graphics-chip": {"name": "Scenes on the graphics chip", "numbers": [99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109]}
+    "scenes-on-the-graphics-chip": {"name": "Scenes on the graphics chip", "numbers": [99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110]}
   },
   "techniques": [
     {"n": 1, "title": "Window reveal", "kinds": ["framing-and-text"], "from": "THE NIGHT TRACK TALKS", "where": "`sections[].framing: {mode: window}` (since 0.2.0)", "lines": [56, 60]},
@@ -127,6 +127,7 @@
     {"n": 106, "title": "A loop that physics closes", "kinds": ["scenes-on-the-graphics-chip"], "from": "(NA)BASHAM", "where": "`canvas/pieces/nabasham-bulbs/src/90_main.js`", "lines": [1088, 1095]},
     {"n": 107, "title": "Half a million grains, no simulation", "kinds": ["scenes-on-the-graphics-chip"], "from": "(NA)BOODAM", "where": "`canvas/pieces/naboodam-salt/src/20_figures.js`, `10_shaders.js`", "lines": [1097, 1104]},
     {"n": 108, "title": "Paper that was simulated yesterday", "kinds": ["scenes-on-the-graphics-chip"], "from": "EMROOZ", "where": "`canvas/pieces/emrooz-pad/src/40_sheets.js`", "lines": [1106, 1110]},
-    {"n": 109, "title": "The far end of a pattern", "kinds": ["scenes-on-the-graphics-chip"], "from": "FARDA, SHAYAD", "where": "`canvas/pieces/farda-carpet/src/30_loom.js`, `canvas/pieces/shayad-dots/src/20_tracer.js`", "lines": [1112, 1116]}
+    {"n": 109, "title": "The far end of a pattern", "kinds": ["scenes-on-the-graphics-chip"], "from": "FARDA, SHAYAD", "where": "`canvas/pieces/farda-carpet/src/30_loom.js`, `canvas/pieces/shayad-dots/src/20_tracer.js`", "lines": [1112, 1116]},
+    {"n": 110, "title": "The last picture is the first", "kinds": ["scenes-on-the-graphics-chip"], "from": "the mix of S(EP)", "where": "`canvas/pieces/sep-mix/src/10_joins.js`, `90_main.js`; `\"uses\"` and `scenePart` in `canvas/lib/scene.js`", "lines": [1118, 1126]}
   ]
 }

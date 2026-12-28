@@ -1,7 +1,7 @@
 # Case study: S(EP)
 
 **EMROOZ** · **(NA)BOODAM** · **FARDA** · **SHAYAD** · **(NA)BASHAM** · Sep The Concept · December 2026 ·
-one vertical film for each song of an EP, some twenty seconds each, each a loop · WebGL2
+one vertical film for each song of an EP, some twenty seconds each, each a loop, and a mix of all five · WebGL2
 
 Five songs, five films, and one rule for the set: **no two share a material, a palette or a light.** A
 paper calendar in the sun. Salt on the skin of a drum. A carpet on its loom. A chat window full of balls.
@@ -42,6 +42,19 @@ moments, and not frame-exact copies of what was posted. Numbers are **measured o
   neighbour in the same time, the row winds into a helix and comes back to a line, and where the line has a
   gap there is an empty chair ([#106](../TECHNIQUES.md#106-a-loop-that-physics-closes)).
 
+## The mix
+
+All five in one film, and nothing is cut: the last picture of each is the first picture of the next
+([#110](../TECHNIQUES.md#110-the-last-picture-is-the-first)). The wall behind the last page is paper too, and
+through the hole there is salt. The view falls into the red ink of the title and comes out of a red knot. The light
+goes down until three white knots are left, and they are the three dots. The third dot begins to glow and rises, and
+is the first bulb. At the end the five words hang side by side, one on every beat.
+
+`canvas/pieces/sep-mix` is this film rebuilt, not the released one: there the joins were laid over finished renders,
+and three of the pieces had versions of their own for it. Here one page holds all five pieces as they are, and a
+conductor of a hundred lines draws the joins from their pictures. It also shows what the score clock is for: five
+films made to five songs at five tempos play, untouched, to a sixth.
+
 ## The chip
 
 Several films were rendered on one Mac at the same time, and that taught more than any one of them. Too
@@ -80,6 +93,6 @@ being drawn on the same chip: upper bounds, not a benchmark.
 
 ## What it contributed
 
-[#99](../TECHNIQUES.md#99-a-score-clock)–[#109](../TECHNIQUES.md#109-the-far-end-of-a-pattern), and in the
-canvas engine: `lib/scene.js`, `template-scene`, `tools/film.mjs`, `tools/doors.mjs`, `tools/lib/gpu.mjs`, thumbs in
+[#99](../TECHNIQUES.md#99-a-score-clock)–[#110](../TECHNIQUES.md#110-the-last-picture-is-the-first), and in the
+canvas engine: `lib/scene.js`, pieces made of pieces (`"uses"`), `template-scene`, `tools/film.mjs`, `tools/doors.mjs`, `tools/lib/gpu.mjs`, thumbs in
 `tools/golden.mjs`, and `--samples` on the render and still tools.

@@ -1,0 +1,38 @@
+{
+  "title": "S(EP)",
+  "artist": "Sep The Concept",
+  "year": 2026,
+  "medium": "WebGL2, five scenes and four joins",
+  "rule": "Nothing is cut. The last picture of one film is the first picture of the next: the wall is paper and behind it is the salt, the ink is red and so is a knot, three white knots are three dots, and a dot that begins to glow is a light bulb.",
+  "summary": "The five films of S(EP) in one: EMROOZ, (NA)BOODAM, FARDA, SHAYAD and (NA)BASHAM, whole, with a join between each two where one thing turns out to be another. At the end the five words hang side by side, one on every beat. Each film was made to a song of its own at a tempo of its own; here all five play to one invented song, untouched, because their cues are written on a score clock.",
+  "template": "template.html",
+  "src": "src",
+  "lib": ["core", "scene"],
+  "libVersion": "0.6.0",
+  "uses": ["emrooz-pad", "naboodam-salt", "farda-carpet", "shayad-dots", "nabasham-bulbs"],
+  "scene": {"bar": 2, "bars": 49},
+  "grid": {"bpm": 120, "downbeat": 0.0, "beatsPerBar": 4, "dur": 104.0},
+  "render": {"webgl": true, "fps": 30, "w": 1080, "h": 1920, "crf": 15, "tune": "film", "workers": 2, "samples": 30},
+  "cuts": [
+    {"name": "loop", "bars": [2, 51], "note": "49 bars: 8, 11, 8, 10 and 10 for the films, and two for the words"}
+  ],
+  "covers": {
+    "mode": "render",
+    "size": [1080, 1920],
+    "variants": [
+      {"name": "words", "beat": 194},
+      {"name": "hole", "beat": 31.3}
+    ]
+  },
+  "gallery": {
+    "order": 12,
+    "t0": 18.6,
+    "dur": 5,
+    "fps": 10,
+    "samples": 3,
+    "poster": 1.1,
+    "quality": 55,
+    "cover": "words",
+    "alt": "A sunlit wall with a faded Persian word where a calendar used to hang. Something rips through it from behind, and through the torn hole there is brown skin and white salt. The view falls through; it is the skin of a round drum, and as it pulls back the salt lies on it in a figure of circles."
+  }
+}

@@ -11,7 +11,7 @@ follows [Keep a Changelog](https://keepachangelog.com/).
 picture on the GPU, from many looks per picture, and stay what every piece is, one HTML file that is a pure
 function of time and a song pack. With it come the five films of S(EP), a template to start from, and what
 rendering several of them at once on one Mac taught. Techniques
-[#99–#109](docs/TECHNIQUES.md#99-a-score-clock).
+[#99–#110](docs/TECHNIQUES.md#99-a-score-clock).
 
 ### Added — scene pieces (S(EP))
 
@@ -23,6 +23,8 @@ rendering several of them at once on one Mac taught. Techniques
   [canvas/README.md, "Scene pieces"](canvas/README.md#scene-pieces).
 - **Five pieces**, frozen: EMROOZ, (NA)BOODAM, FARDA, SHAYAD and (NA)BASHAM, with invented songs at invented
   tempos as their twins, and [a case study](docs/case-studies/s-ep.md).
+- **`canvas/pieces/sep-mix`**: the mix of all five, one page and no cut, and **`"uses"`** in `piece.json`, which
+  puts scene pieces into another one whole (`scenePart` in `lib/scene.js` opens them).
 - **`canvas/pieces/template-scene`**: four balls, each in the air before the kick it lands on.
 - **`--samples n`** on `render.mjs` and `still.mjs`: looks per picture, the one quality dial. Without `--t0` and
   `--dur`, a scene piece renders its loop, with a keyframe at every bar line.

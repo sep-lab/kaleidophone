@@ -10,7 +10,7 @@
 
      scene({
        beat: 0.5,                     optional: the piece's own clock (below)
-       async init({ canvas, song, dur, W, H, fps, samples, set }) { ... },
+       async init({ canvas, song, dur, W, H, fps, samples, set, live }) { ... },
        frame(t, i, n, open) { ... },  draw the picture of loop time t: frame number i, from n looks
      });
 
@@ -101,16 +101,33 @@ function sceneShutter(S, t) {
   for (const [a, b, times] of S.calm || []) { const x = t / S.period; open = Math.max(open, 1 + (times - 1) * smooth(0, 0.25, Math.min(x - a, b - x))); }
   return open;
 }
-function sceneOpen(piece, S, canvas, { W, H, fps, samples, set = {} }) {
+function sceneOpen(piece, S, canvas, { W, H, fps, samples, set = {}, live = false }) {
   const rate = piece.beat ? piece.beat / S.period : 1, song = sceneSong(S, rate), dur = song.dur;
   canvas.width = W; canvas.height = H;
   return {
     canvas, song, dur, rate, t0: S.t0,
     // fps goes in as pictures per second of the piece's own clock, so "half a frame of shutter" stays half a frame
-    init: () => piece.init({ canvas, song, dur, W, H, fps: fps / rate, samples, set }),
+    init: () => piece.init({ canvas, song, dur, W, H, fps: fps / rate, samples, set, live }),
     // seconds of the loop (not wrapped), the frame number, the looks
-    draw: (t, i, n = samples) => { const open = sceneShutter(S, t); return piece.frame(t * rate, i, Math.max(1, Math.round(n * open)), open); },
+    async draw(t, i, n = samples) {
+      const open = sceneShutter(S, t);
+      await piece.frame(t * rate, i, Math.max(1, Math.round(n * open)), open);
+      // the system may take the chip back (several films at once): never show a picture that wasn't drawn.
+      // tools/render.mjs knows this message, and draws the picture again on a fresh page
+      const gl = canvas.getContext('webgl2');
+      if (gl && gl.isContextLost()) throw new Error('the graphics chip was reset');
+    },
   };
+}
+// A piece inside a piece: the join of several (piece.json "uses", pieces/sep-mix). The build puts each piece it
+// uses into the page whole, closed in a function of its own; USES[id] is what that piece handed to scene(), with
+// its bars and its looks. This opens one on a canvas of its own, to play from bar `bar` of this loop on. It gets
+// this song's hits at this song's tempo, and its score clock does the rest.
+/* global USES */
+function scenePart(id, bar, { W, H, fps, samples, set }) {
+  const u = USES[id], at = SCENE.t0 + bar * 4 * SCENE.period;
+  if (!u) throw new Error(`scenePart("${id}"): list it in piece.json "uses" (there: ${Object.keys(USES).join(', ')})`);
+  return sceneOpen(u, { ...SCENE, t0: at, dur: u.bars * 4 * SCENE.period, bar: SCENE.bar + bar, bars: u.bars, calm: u.calm }, document.createElement('canvas'), { W, H, fps, samples: samples || u.samples, set });
 }
 
 function scene(piece) {
@@ -131,10 +148,6 @@ function scene(piece) {
     if (!stage) throw new Error('__frame before __init');
     const t = wrap(p.beat !== undefined ? p.beat * SCENE.period : p.t - SCENE.t0);
     await stage.draw(t, p.i || 0, p.n);
-    // the system may take the chip back (several films at once): never show a picture that wasn't drawn.
-    // tools/render.mjs knows this message, and draws the picture again on a fresh page
-    const gl = canvas.getContext('webgl2');
-    if (gl && gl.isContextLost()) throw new Error('the graphics chip was reset');
   };
   window.__ready = true;
 }
@@ -148,7 +161,7 @@ function scenePlay(piece, canvas) {
   const boot = async () => {
     say(`${title}  drawing the scene…`);
     await new Promise(r => setTimeout(r, 30));
-    try { stage = sceneOpen(piece, SCENE, canvas, { W: w, H: h, fps: 30, samples: n }); await stage.init(); await stage.draw(((piece.idle || 0) * SCENE.period) % SCENE.dur, 0, 4); say(`${title}  click to play`); } catch (e) { say(`${title}  this browser could not draw it: ${e.message.slice(0, 120)}`); throw e; }
+    try { stage = sceneOpen(piece, SCENE, canvas, { W: w, H: h, fps: 30, samples: n, live: true }); await stage.init(); await stage.draw(((piece.idle || 0) * SCENE.period) % SCENE.dur, 0, 4); say(`${title}  click to play`); } catch (e) { say(`${title}  this browser could not draw it: ${e.message.slice(0, 120)}`); throw e; }
   };
   const loop = async () => {
     if (!on) return;
