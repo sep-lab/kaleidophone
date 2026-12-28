@@ -37,7 +37,7 @@ and one live-mode fix aside, below) plus a driver and a synthetic song.
 | [SETAREH](pieces/setareh/) | each cut is one long exposure developing live: the sky turns a step on every snare, 32 to a turn, and a figure is kept as much as it stayed. Six covers in three formats: `node pieces/setareh/covers.mjs <built.html> <pack.json> <outdir>` | [→](../docs/case-studies/setareh.md) |
 | [AUTUMN LEAF](pieces/autumn-leaf/) | (Project 5) one building at dusk: a man talking upstairs, a man at the piano downstairs with his eyes closed, and a street that dances only when nobody is looking -- a freeze game on his looks, two locks where it doesn't stop, the cigarette as the clock; 3D two-bone IK drawn in perspective, crowds blended like particles. The synthetic twin carries the choreography as a `schedule` (`tools/synth.mjs`) | [→](../docs/case-studies/autumn-leaf.md) |
 | [EMROOZ](pieces/emrooz-pad/) | a scene: a wall calendar on which every page is today. Paper simulated once when the page opens and played back on the hits, an engraved head that comes out of the print and bursts into its own pigeons | [→](../docs/case-studies/s-ep.md) |
-| [(NA)BOODAM](pieces/naboodam-salt/) | a scene: half a million grains of salt on the skin of a frame drum; every hit is a figure of standing waves, and somebody is the place where there is no salt | [→](../docs/case-studies/s-ep.md) |
+| [(NA)BOODAM](pieces/naboodam-salt/) | a scene: some 450,000 grains of salt on the skin of a frame drum; every hit is a figure of standing waves, and somebody is the place where there is no salt | [→](../docs/case-studies/s-ep.md) |
 | [FARDA](pieces/farda-carpet/) | a scene: a carpet on its loom, every knot a loop of yarn; the man woven into it walks to the last row that has been tied, and one step further | [→](../docs/case-studies/s-ep.md) |
 | [SHAYAD](pieces/shayad-dots/) | a scene: somebody is typing. A ray tracer for thousands of balls inside a chat window; three dots are the kick, the snare and the hat | [→](../docs/case-studies/s-ep.md) |
 | [(NA)BASHAM](pieces/nabasham-bulbs/) | a scene: a real pendulum wave of light bulbs in an empty room, eighteen wires and seventeen bulbs | [→](../docs/case-studies/s-ep.md) |
@@ -517,7 +517,7 @@ site vendors each one by sha256), so CI holds each frozen piece to two things on
   A scene piece can't be held to exact pixels, since no two graphics chips round alike: its stills (270x480, two
   looks) are kept as [thumbs](../docs/TECHNIQUES.md#105-thumbs-where-a-hash-cant-hold), 9 x 16 cells of mean
   colour in `test/golden/<piece>.thumbs`, and compared within one level of sixteen, on any machine. Recorded on
-  software WebGL and checked on an M1 Pro's GPU, 40 of 40 stills matched, at most 0.06 of a level off on
+  software WebGL and checked on an M1 Pro's GPU, 48 of 48 stills matched, at most 0.08 of a level off on
   average (measured 2026-12-29).
 
 ```bash

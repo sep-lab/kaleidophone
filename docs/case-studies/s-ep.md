@@ -26,21 +26,21 @@ moments, and not frame-exact copies of what was posted. Numbers are **measured o
 
 - **EMROOZ** — a wall calendar whose every page says today. The hits tear pages off; the engraved head on
   them turns like a flip book, comes out of the paper and bursts into its own pigeons, and the hole shows
-  another wall with another calendar. Cloth physics can't be a pure function of time, so a few tears are
+  another wall with another calendar. Cloth physics can't be a pure function of time, so fourteen tears are
   simulated once and played back ([#108](../TECHNIQUES.md#108-paper-that-was-simulated-yesterday)).
-- **(NA)BOODAM** — half a million grains of salt on a frame drum. Every hit is a figure: the lines where
+- **(NA)BOODAM** — some 450,000 grains of salt on a frame drum. Every hit is a figure: the lines where
   the skin stands still, from Bessel functions, or from the wave equation when somebody stands in the way
-  ([#107](../TECHNIQUES.md#107-half-a-million-grains-no-simulation)).
+  ([#107](../TECHNIQUES.md#107-salt-without-a-simulation)).
 - **FARDA** — a carpet that is still being knotted. The camera pulls back from one knot until the knots
   are a land, and a small man woven into it gets up and walks to the last row. Its two borders are the drum
-  score of the eight bars. Far away a knot has to become the colour of its row, or the wool sparkles
-  ([#109](../TECHNIQUES.md#109-the-far-end-of-a-pattern)).
+  score of the eight bars. A knot in front of the lens is 190 fibres and a knot far away is none
+  ([#109](../TECHNIQUES.md#109-wool-near-and-far)).
 - **SHAYAD** — the three dots of "typing" are the kick, the snare and the hi-hat, and out of them come a
   tunnel, a sea, a flood, rings of planets and an eye with the same chat in its pupil. The header and the
   input bar never move. That calm is what makes the rest fall.
 - **(NA)BASHAM** — a real pendulum wave. Nobody animates it: every wire makes one swing more than its
   neighbour in the same time, the row winds into a helix and comes back to a line, and where the line has a
-  gap there is an empty chair ([#106](../TECHNIQUES.md#106-a-loop-that-physics-closes)).
+  gap there is an empty chair ([#106](../TECHNIQUES.md#106-a-pattern-nobody-animates)).
 
 ## The mix
 
@@ -64,8 +64,8 @@ chip before it is written ([#104](../TECHNIQUES.md#104-a-line-for-the-graphics-c
 
 The same scenes run on Chromium's software WebGL, which is what CI has. Below 900 pixels of height each
 builds a smaller world (fewer grains, smaller textures), so a still is a matter of seconds there. Drawn on
-software and on an M1 Pro's GPU, 40 stills of the five films are at most 0.06 of a level of sixteen apart on
-average over 9 x 16 cells ([#105](../TECHNIQUES.md#105-thumbs-where-a-hash-cant-hold)).
+software and on an M1 Pro's GPU, 48 stills of the five films and the mix are at most 0.08 of a level of sixteen
+apart on average over 9 x 16 cells ([#105](../TECHNIQUES.md#105-thumbs-where-a-hash-cant-hold)).
 
 | 1080×1920, one page | Looks per picture | A picture |
 |---|---|---|
@@ -80,7 +80,7 @@ being drawn on the same chip: upper bounds, not a benchmark.
 
 ## What went wrong
 
-- **A black cover, and no error.** One of forty stills came back black from the GPU: the chip had been
+- **A black cover, and no error.** One of the first forty stills came back black from the GPU: the chip had been
   reset while it was drawn, and the page learned of it some milliseconds after the empty picture had been
   read. The tools now wait for that news before they believe a picture.
 - **A contact sheet that hung up.** Sixteen full-size stills went to the browser in one message of more than

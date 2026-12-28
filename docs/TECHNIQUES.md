@@ -39,7 +39,7 @@ Numbers are measured on the release named unless marked otherwise, per
 | Shaders | [86](#86-a-raymarcher-on-the-macs-gpu) · [87](#87-two-passes-from-one-source) · [88](#88-sub-frame-motion-blur) · [89](#89-the-droste-before-the-march) · [90](#90-a-one-take-camera) · [91](#91-a-title-pulled-like-taffy) · [92](#92-a-looped-overlay-keeps-its-last-frame) · [93](#93-capped-crf-for-grain) |
 | Clips and lip-sync | [94](#94-lip-sync-on-headphones) · [95](#95-a-layer-compositor-for-clips) |
 | Covers that go to a distributor | [96](#96-a-cover-that-doesnt-wrap) · [97](#97-one-script-on-the-artwork) · [98](#98-no-provenance-manifest-in-delivered-media) |
-| Scenes on the graphics chip | [99](#99-a-score-clock) · [100](#100-one-loop-for-the-pixel-the-lens-the-lamp-and-the-shutter) · [101](#101-nothing-jumps-on-a-hit) · [102](#102-a-longer-shutter-where-it-flickers) · [103](#103-two-openings-from-one-loop) · [104](#104-a-line-for-the-graphics-chip) · [105](#105-thumbs-where-a-hash-cant-hold) · [106](#106-a-loop-that-physics-closes) · [107](#107-half-a-million-grains-no-simulation) · [108](#108-paper-that-was-simulated-yesterday) · [109](#109-the-far-end-of-a-pattern) · [110](#110-the-last-picture-is-the-first) |
+| Scenes on the graphics chip | [99](#99-a-score-clock) · [100](#100-one-loop-for-the-pixel-the-lens-the-lamp-and-the-shutter) · [101](#101-nothing-jumps-on-a-hit) · [102](#102-a-longer-shutter-where-it-flickers) · [103](#103-two-openings-from-one-loop) · [104](#104-a-line-for-the-graphics-chip) · [105](#105-thumbs-where-a-hash-cant-hold) · [106](#106-a-pattern-nobody-animates) · [107](#107-salt-without-a-simulation) · [108](#108-paper-that-was-simulated-yesterday) · [109](#109-wool-near-and-far) · [110](#110-the-last-picture-is-the-first) |
 
 Three more came from the reference project before this numbering started —
 `scope_overlay`, `feedback_echo` and `punch_zoom` ([love.md](case-studies/love.md),
@@ -1083,22 +1083,23 @@ pure function of time ([30](#30-pure-function-of-time)) loses nothing else.
 No two graphics chips round alike, so a scene can't be held to exact pixels. Keep each still as 9 x 16
 cells, the mean colour of each in sixteen levels, and compare within one level. A wrong light, a figure out
 of place, a cue that moved or a black frame all show; a rounding difference doesn't. Recorded on Chromium's software WebGL
-and checked on an M1 Pro's GPU, the five films were at most 0.06 of a level off on average (measured, 39 stills).
+and checked on an M1 Pro's GPU, the five films and
+their mix were at most 0.08 of a level off on average (measured, 48 stills).
 
-### 106. A loop that physics closes
+### 106. A pattern nobody animates
 *From:* (NA)BASHAM. *Where:* `canvas/pieces/nabasham-bulbs/src/90_main.js`.
-A pendulum wave: wire k swings 20 + k times in the loop, so the row falls apart into two rows, three, a
-helix, and comes back to one line by itself, and the end is the beginning because every wire has made a
-whole number of swings. Nobody animates the pattern. Two details keep it true: the lengths come from
-the frequencies with the first amplitude term (a wide swing is slower than the small-angle formula says),
-and the strongest hit lies where every bulb is at its turning point, at rest, so the picture can hold its
-breath there without a jump.
+A pendulum wave: eighteen wires, and in the same time each makes one swing more than its neighbour. Let go in one
+line, the row falls apart into two rows, three, a helix, and comes back to one line, all by itself. Two details keep
+it true. The lengths come from the frequencies with the first amplitude term, because a wide swing is slower than
+the small-angle formula says. And the strongest hit lies where every bulb is at its turning point, at rest, so the
+picture can hold its breath there without a jump. The loop closes in the dark: the bulbs go out one by one, and the
+one that comes on again hangs at its turning point exactly where the film found it.
 
-### 107. Half a million grains, no simulation
+### 107. Salt without a simulation
 *From:* (NA)BOODAM. *Where:* `canvas/pieces/naboodam-salt/src/20_figures.js`, `10_shaders.js`.
 Salt on a drum lies where the skin doesn't move, so a figure is the zero lines of a standing wave: sums of
 Bessel functions, or, with somebody in the way, the wave equation solved once around his outline. Every
-state is a density, turned into the same number of grains. To go from one to the next, split both sets
+state is a density, turned into the same number of grains (458,752). To go from one to the next, split both sets
 again and again at their medians, along the same axis, until each grain has a partner: neighbours stay
 neighbours, and the flight of each is a formula between two places. The whole film is then a few textures
 and a vertex shader, and any picture of it can be drawn alone.
@@ -1106,14 +1107,16 @@ and a vertex shader, and any picture of it can be drawn alone.
 ### 108. Paper that was simulated yesterday
 *From:* EMROOZ. *Where:* `canvas/pieces/emrooz-pad/src/40_sheets.js`.
 A page torn off a pad needs real cloth physics, and a pure function of time can't have any. Run it once,
-when the page opens: a few hands, each tearing one sheet, kept as positions over time. A tear in the film
-is then one of the hands played back from its hit, mirrored or turned, and thirty tears cost what four do.
+when the page opens: fourteen hands, each tearing one sheet its own way, kept as positions over time. A tear in the
+film is then one of them played back from its hit, faster or slower or mirrored: 33 tears for the price of 14.
 
-### 109. The far end of a pattern
-*From:* FARDA, SHAYAD. *Where:* `canvas/pieces/farda-carpet/src/30_loom.js`, `canvas/pieces/shayad-dots/src/20_tracer.js`.
-Knots, dots and thin lines far away are smaller than a pixel and sparkle as they move, however many looks
-a picture gets. Before one shrinks under a pixel, fade it into the mean colour of what it is part of (the
-row, the ball's own shade): the eye reads a surface, and only up close a thing.
+### 109. Wool, near and far
+*From:* FARDA. *Where:* `canvas/pieces/farda-carpet/src/30_loom.js` (`LOD`, and `w` in the yarn's vertex shader), `90_main.js` (`lodOf`).
+The film starts with one knot in front of the lens and pulls back to a whole carpet of them. A knot has five
+versions, chosen by how big it is on screen: 190 fibres up close, then 66, 22 and 7, each time thicker, so it keeps
+its bulk, and at last none, only the twisted plies. Which version a knot takes near a border is hashed per knot, so
+no line runs over the carpet where the wool changes. And a fibre is never drawn thinner than three quarters of a
+pixel: a thinner one falls between the looks, and a field of them sparkles as the camera moves.
 
 ### 110. The last picture is the first
 *From:* the mix of S(EP). *Where:* `canvas/pieces/sep-mix/src/10_joins.js`, `90_main.js`; `"uses"` and `scenePart` in `canvas/lib/scene.js`.
