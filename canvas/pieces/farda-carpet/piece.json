@@ -1,0 +1,88 @@
+{
+  "title": "FARDA",
+  "titleFa": "فردا",
+  "artist": "Sep The Concept",
+  "year": 2026,
+  "medium": "WebGL2 scene: a carpet of yarn, knot by knot, on a loom",
+  "rule": "The world ends at the last row that has been tied. The song ties the rows, the comb beats them down on the hits, and the man woven into the picture walks to the edge of what exists and takes one step further.",
+  "summary": "A knotted carpet on its loom, every knot a loop of yarn with fibres that catch the light. It starts with one red knot tied right in front of the lens, and the comb beats the row down on the hit. Pull back and the knots are a picture: a road, a lake, goats, a small man who is walking. He stands up out of the wool, the land folds under him like a shaken rug, and he reaches the last row. Beyond it there are only bare threads. He tries one with his foot, twice, and steps, and the rows shoot up under him and turn out to be the word tomorrow. The two borders are the drum score of the eight bars.",
+  "template": "template.html",
+  "src": "src",
+  "fonts": [
+    {
+      "family": "Vazirmatn",
+      "weight": 900,
+      "file": "vazirmatn/fonts/webfonts/Vazirmatn-Black.woff2"
+    },
+    {
+      "family": "Playfair Display",
+      "weight": 400,
+      "file": "@fontsource/playfair-display/files/playfair-display-latin-400-italic.woff2"
+    }
+  ],
+  "lib": [
+    "core",
+    "scene"
+  ],
+  "libVersion": "0.6.0",
+  "scene": {
+    "bar": 4,
+    "bars": 8,
+    "env": [
+      "rms"
+    ]
+  },
+  "grid": {
+    "bpm": 100,
+    "downbeat": 0.0,
+    "beatsPerBar": 4,
+    "dur": 43.2
+  },
+  "render": {
+    "webgl": true,
+    "fps": 30,
+    "w": 1080,
+    "h": 1920,
+    "crf": 15,
+    "tune": "film",
+    "workers": 3,
+    "samples": 20
+  },
+  "cuts": [
+    {
+      "name": "loop",
+      "bars": [
+        4,
+        12
+      ],
+      "note": "eight bars: from one knot to the same knot, one carpet later"
+    }
+  ],
+  "covers": {
+    "mode": "render",
+    "size": [
+      1080,
+      1920
+    ],
+    "variants": [
+      {
+        "name": "loom",
+        "beat": 29.5
+      },
+      {
+        "name": "edge",
+        "beat": 17
+      }
+    ]
+  },
+  "gallery": {
+    "order": 9,
+    "t0": 13.4,
+    "dur": 6,
+    "fps": 8,
+    "poster": 3.4,
+    "quality": 50,
+    "cover": "loom",
+    "alt": "A carpet on a loom, so close that every knot is a loop of red, blue, yellow or white wool. The view pulls back until the knots are a picture with a road, a lake and white goats; a small knitted man with dark curls and a red scarf stands up out of it and walks along the road to the last row, where only bare threads go on."
+  }
+}

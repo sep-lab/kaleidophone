@@ -1,0 +1,85 @@
+{
+  "title": "(NA)BOODAM",
+  "titleFa": "(ن)بودم",
+  "artist": "Sep The Concept",
+  "year": 2026,
+  "medium": "WebGL2 scene: half a million grains of salt on the skin of a frame drum, every figure a standing wave",
+  "rule": "Salt on a drum lies still where the skin does not move, so every hit draws the shape of its own note. Where somebody stood, there is no salt: the only figure of him is the one he leaves out.",
+  "summary": "A daf, a Persian frame drum with rings inside its rim, seen from very near: a few crystals of salt on skin. The drum is hit and half a million grains jump and land on the lines that stay still, a figure for every hit. Then the salt makes a window with light in it and somebody standing there, but he is a gap: bare skin with salt all around. He leaves, and the figures of the drum, which he had bent out of their symmetry, heal. The figures are sums of Bessel functions, the bent ones a wave equation solved with him in the way, and the flight of every grain is a formula of time, so any picture can be drawn alone.",
+  "template": "template.html",
+  "src": "src",
+  "fonts": [
+    {
+      "family": "Vazirmatn",
+      "weight": 900,
+      "file": "vazirmatn/fonts/webfonts/Vazirmatn-Black.woff2"
+    },
+    {
+      "family": "Playfair Display",
+      "weight": 400,
+      "file": "@fontsource/playfair-display/files/playfair-display-latin-400-normal.woff2"
+    }
+  ],
+  "lib": [
+    "core",
+    "scene"
+  ],
+  "libVersion": "0.6.0",
+  "scene": {
+    "bar": 4,
+    "bars": 11
+  },
+  "grid": {
+    "bpm": 132,
+    "downbeat": 0.0,
+    "beatsPerBar": 4,
+    "dur": 36.4
+  },
+  "render": {
+    "webgl": true,
+    "fps": 30,
+    "w": 1080,
+    "h": 1920,
+    "crf": 15,
+    "tune": "film",
+    "workers": 3,
+    "samples": 40
+  },
+  "cuts": [
+    {
+      "name": "loop",
+      "bars": [
+        4,
+        15
+      ],
+      "note": "eleven bars: from a few crystals to the empty skin, and one last grain falls"
+    }
+  ],
+  "covers": {
+    "mode": "render",
+    "size": [
+      1080,
+      1920
+    ],
+    "variants": [
+      {
+        "name": "window",
+        "beat": 17.6
+      },
+      {
+        "name": "figure",
+        "beat": 26.9
+      }
+    ]
+  },
+  "gallery": {
+    "order": 8,
+    "t0": 10.6,
+    "dur": 6,
+    "fps": 8,
+    "poster": 3.6,
+    "quality": 50,
+    "cover": "window",
+    "alt": "White salt on the brown skin of a round frame drum. With every hit the grains jump and land in a new figure of circles and stars; then they leave out the shape of a man standing in an arched window, and later his head in profile, so that he is only the place without salt."
+  }
+}

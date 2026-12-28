@@ -1,0 +1,90 @@
+{
+  "title": "(NA)BASHAM",
+  "titleFa": "(ن)باشم",
+  "artist": "Sep The Concept",
+  "year": 2026,
+  "medium": "WebGL2 scene: a ray tracer for one room, clear bulbs and a bentwood chair",
+  "rule": "Eighteen wires, seventeen bulbs: a real pendulum wave, every wire one swing faster than the one before, so the row falls apart into a helix and comes back to a line, and where the line has a gap an empty chair is.",
+  "summary": "Seventeen light bulbs hang in a row in an empty room, each wire a little shorter than the one before, so each makes one swing more in the same time. The row falls apart into two, three, four rows and a helix that writes itself on the film, and on one downbeat every bulb is at rest in one line, with a gap where a wire has no bulb. Then they go out, near to far, one on every sixteenth, until a single bulb hangs under an empty chair and the title is on the wall in its light. The periods are the pendulum's own, with the first amplitude term, so the pattern is physics and not animation.",
+  "template": "template.html",
+  "src": "src",
+  "fonts": [
+    {
+      "family": "Barlow Condensed",
+      "weight": 500,
+      "file": "@fontsource/barlow-condensed/files/barlow-condensed-latin-500-normal.woff2"
+    },
+    {
+      "family": "Barlow Condensed",
+      "weight": 700,
+      "file": "@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2"
+    },
+    {
+      "family": "Vazirmatn",
+      "weight": 900,
+      "file": "vazirmatn/fonts/webfonts/Vazirmatn-Black.woff2"
+    }
+  ],
+  "lib": [
+    "core",
+    "scene"
+  ],
+  "libVersion": "0.6.0",
+  "scene": {
+    "bar": 4,
+    "bars": 10
+  },
+  "grid": {
+    "bpm": 115.2,
+    "downbeat": 0.0,
+    "beatsPerBar": 4,
+    "dur": 45.0
+  },
+  "render": {
+    "webgl": true,
+    "fps": 30,
+    "w": 1080,
+    "h": 1920,
+    "crf": 15,
+    "tune": "film",
+    "workers": 3,
+    "samples": 14
+  },
+  "cuts": [
+    {
+      "name": "loop",
+      "bars": [
+        4,
+        14
+      ],
+      "note": "ten bars; the picture at the end is the picture at the start, in the dark between the last bulb and the first"
+    }
+  ],
+  "covers": {
+    "mode": "render",
+    "size": [
+      1080,
+      1920
+    ],
+    "variants": [
+      {
+        "name": "helix",
+        "beat": 19
+      },
+      {
+        "name": "chair",
+        "beat": 36.6
+      }
+    ]
+  },
+  "gallery": {
+    "order": 11,
+    "t0": 12.5,
+    "dur": 6,
+    "fps": 8,
+    "poster": 3.0,
+    "quality": 55,
+    "cover": "helix",
+    "alt": "A dark, peeling room with a green dado and wet concrete. A row of glowing light bulbs swings from the ceiling, each a little out of step with the next: the row splits into rows, winds into a glowing helix with trails of light and its reflection in the puddles, beside an empty bentwood chair."
+  }
+}
