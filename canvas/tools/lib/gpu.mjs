@@ -28,11 +28,12 @@ let asked = 0;
 const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 const drop = file => fs.rmSync(file, { recursive: true, force: true });
 const age = file => { try { return Date.now() - fs.statSync(file).mtimeMs; } catch { return 0; } };
-// is the owner of this ticket or slot gone? (a file that names nobody yet is being written)
+// is the owner of this ticket or slot gone? (a file that names nobody yet is being written; one from before the
+// machine was last started names somebody else by now)
 function gone(file) {
   let pid = 0;
   try { pid = parseInt(fs.readFileSync(file, 'utf8'), 10) || 0; } catch { return true; }
-  return pid ? !alive(pid) : age(file) > STUCK_MS;
+  return pid ? !alive(pid) || age(file) > os.uptime() * 1000 : age(file) > STUCK_MS;
 }
 
 export function gpuLine(env = process.env) {
@@ -57,7 +58,11 @@ export async function gpuSlot(label = '', { first, onWait, line = gpuLine(), pol
   fs.writeFileSync(ticket, note);
   // one look at the line, with the door held: a slot's file, or null
   const look = () => {
-    try { fs.mkdirSync(door); } catch { if (age(door) > STUCK_MS) drop(door); return null; }
+    try { fs.mkdirSync(door); } catch (e) {
+      if (e.code === 'ENOENT') fs.mkdirSync(line.dir, { recursive: true }); // the whole folder was tidied away
+      else if (age(door) > STUCK_MS) drop(door);
+      return null;
+    }
     try {
       const here = fs.readdirSync(line.dir).filter(f => /^(ticket|slot)-/.test(f)).filter(f => !gone(path.join(line.dir, f)) || drop(path.join(line.dir, f)));
       const at = here.filter(f => f.startsWith('ticket-')).sort().indexOf(name);

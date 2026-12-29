@@ -64,6 +64,31 @@ test('a render that was killed holds nothing: its slot and its ticket count for 
   assert.deepEqual(fs.readdirSync(line.dir), []);
 });
 
+test('while somebody else looks, nobody takes a slot: the door is what keeps two from taking the same one', async () => {
+  const line = newLine(1), door = path.join(line.dir, 'door'); fs.mkdirSync(door, { recursive: true });
+  let mine = null; const wait = gpuSlot('a', { line, poll: 5 }).then(b => { mine = b; });
+  await sleep(150); assert.equal(mine, null, 'it went past a shut door');
+  fs.rmdirSync(door); await wait; mine();
+  assert.deepEqual(fs.readdirSync(line.dir), []);
+});
+
+// what waits for ever must fail, not hang: wait three seconds, then clear the way by hand
+async function within(wait, clear) { let back = null; const done = wait.then(b => { back = b; }); await Promise.race([done, new Promise(r => setTimeout(r, 3000).unref())]); const inTime = !!back; clear(); await done; back(); return inTime; }
+
+test('the line outlives a tidy-up: its folder may go while somebody waits', async () => {
+  const line = newLine(1), back = await gpuSlot('a', { line, poll: 5 }), wait = gpuSlot('b', { line, poll: 5 });
+  await sleep(40); fs.rmSync(line.dir, { recursive: true }); back();
+  assert.ok(await within(wait, () => fs.mkdirSync(line.dir, { recursive: true })), 'every slot is free, and it waits for ever');
+  assert.deepEqual(fs.readdirSync(line.dir), []);
+});
+
+test('a slot from before the machine was started is nobody\'s, though its number is in use again', async () => {
+  const line = newLine(1), slot = path.join(line.dir, 'slot-0'), old = new Date(Date.now() - os.uptime() * 1000 - 60000);
+  fs.mkdirSync(line.dir, { recursive: true }); fs.writeFileSync(slot, `${process.pid} a film\n`); fs.utimesSync(slot, old, old);
+  assert.ok(await within(gpuSlot('a', { line, poll: 5 }), () => fs.rmSync(slot, { force: true })), 'it waits for a render of another day');
+  assert.deepEqual(fs.readdirSync(line.dir), []);
+});
+
 test('a door left shut by a crash opens again', async () => {
   const line = newLine(1); fs.mkdirSync(path.join(line.dir, 'door'), { recursive: true });
   const old = new Date(Date.now() - 60000); fs.utimesSync(path.join(line.dir, 'door'), old, old);

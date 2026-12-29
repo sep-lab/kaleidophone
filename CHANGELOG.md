@@ -53,6 +53,8 @@ rendering several of them at once on one Mac taught. Techniques
   change the parts still to come.
 - `film.mjs` takes `--variant` more than once, as `render.mjs` does (only the last one counted), and refuses a
   `--redo` past the film's end instead of drawing nothing.
+- A render waits for the graphics chip no longer than it has to: not for ever when the line's folder was tidied
+  away, and not for a render from before the machine was last started.
 
 ### Changed — scene pieces
 
