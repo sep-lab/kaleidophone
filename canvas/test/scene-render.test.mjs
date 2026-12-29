@@ -100,6 +100,14 @@ test('a film drawn in parts is the film; stopped, it goes on; a loop opens at an
   // another quality is another film, unless it is asked for
   const other = [...small]; other[other.indexOf('--samples') + 1] = '2';
   r = tool('film.mjs', ['template-scene', '--song', song, ...other, '--part', '3', '--out', film]); assert.equal(r.code, 2); assert.match(r.err, /has changed since 3 of the 3 parts were drawn/);
+  // --redo 4: the part with second 4 in it is drawn again as it is now, and the other two stay
+  r = tool('film.mjs', ['template-scene', '--song', song, ...other, '--part', '3', '--out', film, '--redo', '4']); assert.equal(r.code, 0, r.err); assert.match(r.out, /3 parts, 1 to draw/);
+  const mended = framemd5(film); assert.equal(side(film).film.versions, 2);
+  assert.deepEqual([...mended.slice(0, 36), ...mended.slice(72)], [...want.slice(0, 36), ...want.slice(72)]);
+  assert.ok(mended.slice(36, 72).every((h, i) => h !== want[36 + i]), 'every picture of that part is from two looks now');
+  // at another size it would be two films in one file
+  other[other.indexOf('--w') + 1] = '108';
+  r = tool('film.mjs', ['template-scene', '--song', song, ...other, '--part', '3', '--out', film, '--redo', '4']); assert.equal(r.code, 2); assert.match(r.err, /the parts that would stay are 96x160 and this command draws 108x160/);
 
   const second = path.join(tmp, 'scene_b.mp4');
   r = tool('doors.mjs', [whole]); assert.equal(r.code, 0, r.err); assert.equal(r.out.trim().split('\n').length, 5, 'a head and four bars');

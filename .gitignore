@@ -79,8 +79,8 @@ local/
 renders/
 *_out/
 .kaleidophone-cache/
-# canvas/tools/film.mjs keeps a film's parts beside it, with the page they were drawn from: built with a real
-# song's pack, that page holds a slice of it
+# canvas/tools/film.mjs keeps a film's parts beside it and, while it draws, the page it draws them from: built
+# with a real song's pack, that page holds a slice of it
 *.parts/
 *.parts-*/
 

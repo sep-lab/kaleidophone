@@ -11,9 +11,9 @@
 // Between two parts the graphics chip is free for whoever waits for it (tools/lib/gpu.mjs). When all are
 // there they are joined by stream copy, and the film is checked: every frame, once, one frame apart.
 //
-// A film is of one piece, one song and one setting. The parts remember the page they were drawn from: if it
-// has changed since, the command stops and says so, and --redo is how you say which seconds the change
-// touches. The rest stays as it was drawn.
+// A film is of one piece, one song and one setting. The parts remember what they were drawn from -- the page, the
+// song, piece.json's settings, the flags (versionOf): if any of it has changed since, the command stops and says
+// so, and --redo is how you say which seconds the change touches. The rest stays as it was drawn.
 //
 // Stateless pieces only: a stateful one would replay its whole history for every part (render it in one go).
 import fs from 'node:fs';
@@ -40,7 +40,7 @@ const SPEC = {
     dur: { type: 'number', arg: 's', help: 'its length (default: to the song\'s end, a scene piece: its loop)' },
     part: { type: 'number', arg: 's', help: 'seconds per part (default 10)' },
     redo: { type: 'string', arg: 'a-b,...|all', help: 'draw these seconds of the film again (whole parts), keep the rest' },
-    ...Object.fromEntries(PASSED.map(k => [k, { type: 'string', help: 'as render.mjs --' + k }])),
+    ...Object.fromEntries(PASSED.map(k => [k, { type: k === 'variant' ? 'list' : 'string', repeat: k === 'variant', help: 'as render.mjs --' + k }])),
   },
 };
 
@@ -55,12 +55,23 @@ export function filmParts(frames, size) {
 // "40-60,120" -> which parts have a frame in those seconds of the film (120: the part that second is in)
 export function partsIn(ranges, parts, fps) {
   if (ranges === 'all') return parts.map(p => p.k);
+  const end = parts.at(-1).b;
   const spans = String(ranges).split(',').map(r => {
     const m = /^\s*(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?\s*$/.exec(r), a = m && +m[1], b = m && (m[2] === undefined ? a + 1 / fps : +m[2]);
     need(m && b > a, `--redo takes seconds of the film, a-b, or all (got "${r}")`);
+    need(a * fps < end, `--redo ${r.trim()} is past the end: the film is ${r6(end / fps)} s long, and --redo counts from its first picture, not the song's`);
     return [a * fps, b * fps];
   });
   return parts.filter(p => spans.some(([a, b]) => a < p.b && b > p.a)).map(p => p.k);
+}
+
+// What a part was drawn from, as one hash: the page, the flags, and what neither of them holds -- the song of a piece
+// that isn't a scene (it is told the music picture by picture), piece.json's settings, a driver of the piece's own.
+// Not the number of workers: it changes how a part is encoded, not what is on it.
+export function versionOf({ page, song, piece, flags }) {
+  const own = path.join(piece.dir, 'driver.mjs'), { scene, render, variants } = piece.spec, h = crypto.createHash('sha256');
+  for (const x of [fs.readFileSync(page), scene ? '' : fs.readFileSync(song), JSON.stringify([{ ...render, workers: 0 }, variants ?? null]), fs.existsSync(own) ? fs.readFileSync(own) : '', JSON.stringify(flags)]) h.update(x).update('\0');
+  return h.digest('hex');
 }
 
 async function film() {
@@ -84,11 +95,13 @@ async function film() {
   const out = path.resolve(A.out), stem = out.slice(0, out.length - path.extname(out).length), dir = `${stem}.parts`, book = path.join(dir, 'film.json');
   need(!fs.existsSync(dir) || fs.statSync(dir).isDirectory(), `${dir} is in the way: the parts go into a folder of that name`);
   fs.mkdirSync(dir, { recursive: true });
-  // one page for all the parts, so a file changed halfway can't get into the second half alone
-  const page = path.join(dir, 'page.html');
+  // one page for all the parts, so a file changed halfway can't get into the second half alone; and it is this run's
+  // own, so the same command given again meanwhile can't change it either
+  const page = path.join(dir, `page.${process.pid}.html`);
+  onCleanup(() => fs.rmSync(page, { force: true }));
   buildPiece(id, { song: A.song, out: page, quiet: true });
   const flags = PASSED.filter(k => A[k] !== undefined).flatMap(k => [`--${k}`, String(A[k])]);
-  const drawn = crypto.createHash('sha256').update(fs.readFileSync(page)).update(JSON.stringify(PASSED.filter(k => k !== 'workers').map(k => A[k] ?? null))).digest('hex');
+  const version = () => versionOf({ page, song: A.song, piece: loadPiece(id), flags: PASSED.filter(k => k !== 'workers').map(k => A[k] ?? null) }), drawn = version();
   const plan = { piece: id, t0: r6(t0), fps, frames, size };
   const old = fs.existsSync(book) ? JSON.parse(fs.readFileSync(book, 'utf8')) : { ...plan, parts: {} };
   need(Object.keys(plan).every(k => old[k] === plan[k]), `${path.basename(dir)} holds the parts of another film (${old.piece}, ${old.frames} frames at ${old.fps} fps from ${old.t0} s, ${old.size} a part): give --out another name`);
@@ -97,6 +110,10 @@ async function film() {
   const other = parts.filter(p => has(p) && note.parts[p.k] !== drawn && !again.includes(p.k));
   need(!other.length || A.redo !== undefined, `the piece, the song or a setting has changed since ${other.length} of the ${parts.length} parts were drawn: --redo all, or --redo 40-60 for the seconds the change touches (the rest stays as it is)`);
   const todo = parts.filter(p => again.includes(p.k) || !has(p)), T = Date.now();
+  // the parts are joined as they are, so those that stay must have the size this command draws
+  const { w = 1080, h = 1920 } = piece.spec.render || {}, now = `${+(A.w ?? w)}x${+(A.h ?? h)}`;
+  const stay = parts.filter(p => !todo.includes(p)).map(p => `${fileOf(p)}.json`).filter(f => fs.existsSync(f)).map(f => JSON.parse(fs.readFileSync(f, 'utf8')).size).map(s => `${s.w}x${s.h}`).find(s => s !== now);
+  need(!stay, `the parts that would stay are ${stay} and this command draws ${now}: a film has one size (--redo all draws it all again)`);
   console.log(`${id}: ${(frames / fps).toFixed(2)} s, ${frames} frames in ${parts.length} parts, ${todo.length} to draw`);
 
   let child = null;
@@ -119,9 +136,12 @@ async function film() {
         await new Promise(r => setTimeout(r, 5000 * go));
       }
     }
-    note.parts[p.k] = drawn;
+    // render.mjs reads the song, piece.json and the driver for every part: did one of them change since the first?
+    const same = version() === drawn;
+    if (same) note.parts[p.k] = drawn; else delete note.parts[p.k];
     fs.writeFileSync(`${book}.new`, JSON.stringify(note, null, 1) + '\n');
     fs.renameSync(`${book}.new`, book);
+    if (!same) throw new RunError(`the song, piece.json or the driver changed while part ${p.k + 1} was drawn, so it doesn't count: run the command again`);
     const each = (Date.now() - T) / 1000 / (n + 1), left = todo.length - n - 1;
     console.log(`part ${p.k + 1} of ${parts.length} (${(p.a / fps).toFixed(1)} to ${(p.b / fps).toFixed(1)} s)${left ? `, ${left} to go, about ${Math.ceil(each * left / 60)} min` : ''}`);
   }

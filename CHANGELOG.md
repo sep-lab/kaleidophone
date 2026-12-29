@@ -48,6 +48,11 @@ rendering several of them at once on one Mac taught. Techniques
   frame was the loop's last picture: in the mix, the five closing words before the calendar.
 - A live scene plays the hit on its loop's first beat on every lap. In four of the five films it was silent
   from the second lap on.
+- `film.mjs` never mixes versions, the older pieces' films included: beside the page, it now asks about the song,
+  piece.json's settings, the driver and the size. The same command given again while a film is being drawn can't
+  change the parts still to come.
+- `film.mjs` takes `--variant` more than once, as `render.mjs` does (only the last one counted), and refuses a
+  `--redo` past the film's end instead of drawing nothing.
 
 ### Changed — scene pieces
 
