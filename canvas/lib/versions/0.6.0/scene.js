@@ -191,6 +191,7 @@ function sceneDrums(ac, S) {
     kick(at, v) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(130, at); o.frequency.exponentialRampToValueAtTime(44, at + 0.1); g.gain.setValueAtTime(v, at); g.gain.exponentialRampToValueAtTime(0.0008, at + 0.32); o.connect(g).connect(out); o.start(at); o.stop(at + 0.34); },
     snare(at, v) { burst(at, v * 0.55, 'bandpass', 1900, 0.7, 0.17); }, hat(at, v) { burst(at, v * 0.16, 'highpass', 7500, 0.7, 0.05); }, crash(at, v) { burst(at, v * 0.2, 'highpass', 4200, 0.5, 1.1); },
   };
-  // schedules every hit of the 50 ms slice of the loop that starts `slice` seconds after `start`
-  return (slice, start) => { const lap = Math.floor((slice + 1e-9) / S.dur) * S.dur, a = slice - lap; for (const k in play) for (const [t, v] of S.hits[k] || []) { const u = t - S.t0; if (u >= a - 1e-9 && u < a + 0.05 - 1e-9 && u < S.dur - 1e-6) play[k](start + lap + u, v); } };
+  // schedules every hit of the 50 ms slice that starts `slice` seconds after `start`: this lap's, and where the slice
+  // goes over the seam, the next lap's first ones
+  return (slice, start) => { const lap = Math.floor((slice + 1e-9) / S.dur) * S.dur, a = slice - lap; for (const k in play) for (const [t, v] of S.hits[k] || []) { const u = t - S.t0; if (u > -1e-6 && u < S.dur - 1e-6) for (const at of [u, u + S.dur]) if (at >= a - 1e-9 && at < a + 0.05 - 1e-9) play[k](start + lap + at, v); } };
 }

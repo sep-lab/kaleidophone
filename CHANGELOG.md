@@ -44,6 +44,10 @@ rendering several of them at once on one Mac taught. Techniques
   and pieces like it would have written blank frames without an error.
 - `still.mjs --sheet` with many full-size stills no longer closes the browser: they went to it in one message
   of over 100 MB.
+- A scene's film begins with its loop's first picture at any tempo. On about half of all song grids the first
+  frame was the loop's last picture: in the mix, the five closing words before the calendar.
+- A live scene plays the hit on its loop's first beat on every lap. In four of the five films it was silent
+  from the second lap on.
 
 ### Changed — scene pieces
 

@@ -44,12 +44,12 @@ const FROZEN = {
   'autumn-leaf': { release: '0.5.0', bytes: 222563, sha256: 'b111a1e6f9e1ff57d3ebcd218e1c1a18bfc7bab2e3328f6a9b705767807b00b8' },
   // ---- end of the W1 additions
   // ---- S(EP) (v0.6.0): scene pieces, frozen as ported to a score clock and an invented song
-  'emrooz-pad': { release: '0.6.0', bytes: 242904, sha256: 'd048f805dd1e5be683bb2b80e34196a8e557bd7cdabecebcde7c8612427aa8ab' },
-  'naboodam-salt': { release: '0.6.0', bytes: 203756, sha256: 'ec7f0a05b67fe42aafc985826765d1b08784a4d25e64fe417cceaf139e407a17' },
-  'farda-carpet': { release: '0.6.0', bytes: 194113, sha256: '11743abc4e9b67aed7626075c835b4f28fe0d734003b6aebc4e173da94a157ce' },
-  'shayad-dots': { release: '0.6.0', bytes: 305134, sha256: '1459aad0aa6d8724a5b59c7b2a56b5bc488cfe921298c00a6754f3c753ca2c1a' },
-  'nabasham-bulbs': { release: '0.6.0', bytes: 192510, sha256: 'c83a9aafed67b81f4280d4b457dc867ff63267dc531aecebf3a7760f17e97953' },
-  'sep-mix': { release: '0.6.0', bytes: 791466, sha256: 'b1b23cf56d2e23e00234ab08dac615e7137b565de03f5acbcf6148c48e89b946' },
+  'emrooz-pad': { release: '0.6.0', bytes: 243027, sha256: 'b596e81f8f661828a8920fd75e3cd644b7e0714d9cf9a8ac4ef0cb4624e97cbd' },
+  'naboodam-salt': { release: '0.6.0', bytes: 203879, sha256: 'f7b4b781960955c03d4d77c5a0625d9830f4459291e87762e56e87e860210523' },
+  'farda-carpet': { release: '0.6.0', bytes: 194236, sha256: '11a0cfa6c8582d9deaecdda1b4b91f544cd13a5d5c9da5db4ef3e1db67176b8c' },
+  'shayad-dots': { release: '0.6.0', bytes: 305257, sha256: '4c6e4b659e50ebbff9050aa600a30de9a29f2ee3e16e96bce3c735c9bf7d1b39' },
+  'nabasham-bulbs': { release: '0.6.0', bytes: 192633, sha256: 'fd6ba7004f73cc396c2664e82f43888478a8c0d62221731d9d123e28afcd13be' },
+  'sep-mix': { release: '0.6.0', bytes: 791589, sha256: '16ca465440dc52dc98d10869bf9a90a9957d9df86dc67e275ff1093eea706b99' },
   // ---- end of S(EP)
 };
 
@@ -88,7 +88,7 @@ const PINNED = {
   '0.6.0': {
     // a scene piece's whole lib: the stage and what it stands on
     'core.js': 'c24b06d7f537cdd8d5a1a0d4c7c45f917ea2e5db113bc9138ad43a0ea48cd145',
-    'scene.js': '5621e2d58ed438fdb17958c66b6614fc2b3235dfa3b02b0b1ccc7631b863b50d',
+    'scene.js': 'daf86f6df5e24639beaa3f75400b0e38be21363b1e9e8f31db2114a26cb84eae',
   },
 };
 

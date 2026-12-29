@@ -11,7 +11,7 @@ delete process.env.KALEIDOPHONE_PIECES;
 const { sceneWindow, sceneHits, sceneBake, DRUMS } = await import('../tools/lib/scene.mjs');
 const { listPieces, loadPiece, loadDriver, loadSong, RunError } = await import('../tools/lib/common.mjs');
 const { synthFor, synthesize } = await import('../tools/synth.mjs');
-const L = loadLibWith(['core', 'scene'], ['hashOf', 'rng', 'sceneLook', 'sceneSong', 'sceneShutter', 'outBack', 'outCubic', 'inOut', 'outExpo']);
+const L = loadLibWith(['core', 'scene'], ['hashOf', 'rng', 'sceneLook', 'sceneSong', 'sceneShutter', 'sceneDrums', 'outBack', 'outCubic', 'inOut', 'outExpo']);
 const near = (a, b, e = 1e-9, m = '') => assert.ok(Math.abs(a - b) <= e, `${m} ${a} is not ${b}`);
 
 const pack = (over = {}) => ({
@@ -74,6 +74,18 @@ test('the shutter: open longer in the beats scene.calm lists, softly at both end
   const soft = L.sceneShutter(S, 8.1 * 0.5); assert.ok(soft > 1 && soft < 4, `half open at first (${soft})`);
 });
 
+test('the live drums: every lap plays the loop\'s own hits, the one on its first beat too', () => {
+  const at = [], param = { setValueAtTime() {}, exponentialRampToValueAtTime() {} };
+  const node = () => ({ gain: param, frequency: param, Q: {}, connect: x => x, start(t) { at.push(t); }, stop() {} });
+  const ac = { sampleRate: 8, createGain: node, createOscillator: node, createBiquadFilter: node, createBufferSource: node, createBuffer: () => ({ getChannelData: () => [] }) };
+  // a loop that is no whole number of the slices the page schedules, and a kick on either side of it
+  const S = { t0: 3, dur: 4.1667, hits: { kick: [[2.9, 1], [3, 1], [3.03, 1], [5, 1], [7.16, 1], [7.1667, 1]] } }, drums = L.sceneDrums(ac, S);
+  for (let k = 0; k * 0.05 < 3 * S.dur; k++) drums(k * 0.05, 100);
+  const played = at.filter(t => t < 100 + 3 * S.dur - 1e-6), want = [0, 1, 2].flatMap(lap => [0, 0.03, 2, 4.16].map(u => 100 + lap * S.dur + u));
+  assert.equal(played.length, want.length, `${played.map(t => (t - 100).toFixed(3)).join(' ')}`);
+  played.sort((a, b) => a - b).forEach((t, i) => near(t, want[i], 1e-6, `hit ${i}:`));
+});
+
 // ---------------------------------------------------------------- the song pack
 test('sceneWindow: whole bars on the song\'s grid; anything else is said in one line', () => {
   assert.deepEqual(sceneWindow('x', { bar: 4, bars: 8 }, pack()), { t0: 8.5, dur: 16, period: 0.5, bpm: 120, bar: 4, bars: 8 });
@@ -83,6 +95,16 @@ test('sceneWindow: whole bars on the song\'s grid; anything else is said in one 
   bad({ bar: 18, bars: 4 }, /bars 18 to 22 end at 44\.50 s, after the song \(40\.00 s\)/);
   bad({ bars: 2 }, /no grid/, pack({ bpm: undefined }));
   bad({ bars: 2, calm: [[4, 2, 3]] }, /"calm" lists \[from, to, times\]: beats of the loop \(0 to 8\)/); bad({ bars: 2, calm: [[0, 9, 3]] }, /"calm"/); bad({ bars: 2, calm: [[0, 4]] }, /"calm"/);
+});
+
+test('a scene starts on its first picture at any tempo: the tools\' first moment is the page\'s', async () => {
+  const piece = loadPiece('template-scene'), drv = await loadDriver(piece); let up = 0;
+  for (const bpm of [83, 97.3, 100, 113.7, 117, 120, 128.4, 133]) {
+    const song = pack({ bpm }), page = sceneBake('x', piece.spec.scene, song), first = +drv.window(song).t0.toFixed(6);   // render.mjs's --t0
+    assert.equal(first, page.t0, `${bpm} BPM: the first picture is ${(first - page.t0).toExponential(1)} s off the loop's start, and before it is the loop's end`);
+    if (sceneWindow('x', piece.spec.scene, song).t0 < page.t0 - 1e-6) up++;
+  }
+  assert.ok(up >= 2, 'some of these grids start between two of the page\'s decimals, nearer to the later one');
 });
 
 test('sceneHits: the pack\'s drum parts; a song without any gets them from its flux, on the sixteenths', () => {

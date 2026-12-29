@@ -989,8 +989,9 @@ async function sceneDriver(piece) {
   return {
     keys: [],
     canvasSelector: '#c',
-    // the loop, in song seconds: what render.mjs renders when it isn't told otherwise
-    window(pack) { return sceneWindow(piece.id, piece.spec.scene, pack); },
+    // the loop, in song seconds: what render.mjs renders when it isn't told otherwise. It starts where the page says it
+    // does, to the digit (sceneBake keeps four decimals): a hair before the page's first moment is the loop's last picture
+    window(pack) { const w = sceneWindow(piece.id, piece.spec.scene, pack); return { ...w, t0: +w.t0.toFixed(4) }; },
     async init(page, pack, opts) { await page.evaluate(o => window.__init(o), { fps: opts.fps, samples: opts.samples, set: opts.flags || {} }); },
     frame(t, pack, opts) { return { t, i: Math.round((t - this.window(pack).t0) * opts.fps), n: opts.samples }; },
     async draw(page, p) { await page.evaluate(q => window.__frame(q), p); },
