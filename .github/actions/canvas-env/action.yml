@@ -57,6 +57,7 @@ runs:
       if: inputs.ffmpeg == 'true'
       shell: bash
       run: |
-        # apt's lists were refreshed by the step above
-        sudo apt-get install -y ffmpeg
+        # apt's lists were refreshed by the step above. Without what ffmpeg only recommends (GPU video drivers
+        # and their LLVM): nothing here uses it, and on a slow mirror it took 16 to 18 minutes (2026-12-01)
+        sudo apt-get install -y --no-install-recommends ffmpeg
         ffmpeg -version | head -n 1

@@ -198,6 +198,20 @@ Ticked items landed in [pull request 95](https://github.com/sep-lab/kaleidophone
 - [ ] **P3** WebGPU: extend `gl.js` for now; a compute lane only after a two-backend hash spike, with a live fallback; it brings no determinism gain.
 - [ ] **P3** Fluid and reaction-diffusion only after a determinism spike.
 
+### Scene pieces (0.6.0)
+
+What the review of [pull request 101](https://github.com/sep-lab/kaleidophone/pull/101) left for later. What could spoil a film is fixed there.
+
+- [ ] **P2** The line for the graphics chip: a machine that sleeps while a page looks for a slot can let one page too many draw; after waking, check that the door is still one's own.
+- [ ] **P2** The same line: a slot is given back by its name, so after a tidy-up it can be another render's; remove it only while it names this process.
+- [ ] **P2** `film.mjs --redo all`, stopped, starts again from the first part; it should go on with the parts that aren't of this version yet.
+- [ ] **P2** `film.mjs --out` with the name of a folder fails after the last part is drawn; refuse it before the first, as `render.mjs` does.
+- [ ] **P2** Two `film.mjs` runs on one film draw every part twice and write over each other's `film.json`; one of them should be refused.
+- [ ] **P2** `film.mjs` passes on neither `--keys`, `--key-times` nor `--photo`, and its sidecar counts the first part's chip resets only.
+- [ ] **P2** `doors.mjs` takes a render as long as the loop for the loop, wherever it starts (`--t0`), and names the wrong `sound` for it; of an `--out-fps` film it measures the wrong pictures. Refuse both.
+- [ ] **P2** No command reads the `sound` list of a film opened at another door: `deliver` takes one `silent_start`.
+- [ ] **P2** `render.mjs --endings` draws its check pages without standing in line for the graphics chip.
+
 ## Rules a Persian lyric video must follow
 
 No lyric engine exists yet; these are what it will be checked against. Netflix

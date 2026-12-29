@@ -18,7 +18,8 @@ import { CANVAS } from './helpers.mjs';
 // The contract is about this repository's pieces: KALEIDOPHONE_PIECES (private pieces) must not stand in
 // for them, and the tools read it when they load.
 delete process.env.KALEIDOPHONE_PIECES;
-const { releasePage, frozenPieces, parseGolden, GOLDEN, FRAMES, COVERS } = await import('../tools/golden.mjs');
+const { releasePage, frozenPieces, parseGolden, parseThumbs, isScene, GOLDEN, FRAMES, COVERS } = await import('../tools/golden.mjs');
+const { loadPiece } = await import('../tools/lib/common.mjs');
 const { synthesize } = await import('../tools/synth.mjs');
 
 const sha256 = buf => crypto.createHash('sha256').update(buf).digest('hex');
@@ -42,6 +43,14 @@ const FROZEN = {
   // AUTUMN LEAF: the page as shipped but for two comments that named a real city (scrubbed), built from its twin
   'autumn-leaf': { release: '0.5.0', bytes: 222563, sha256: 'b111a1e6f9e1ff57d3ebcd218e1c1a18bfc7bab2e3328f6a9b705767807b00b8' },
   // ---- end of the W1 additions
+  // ---- S(EP) (v0.6.0): scene pieces, frozen as ported to a score clock and an invented song
+  'emrooz-pad': { release: '0.6.0', bytes: 243027, sha256: 'b596e81f8f661828a8920fd75e3cd644b7e0714d9cf9a8ac4ef0cb4624e97cbd' },
+  'naboodam-salt': { release: '0.6.0', bytes: 203879, sha256: 'f7b4b781960955c03d4d77c5a0625d9830f4459291e87762e56e87e860210523' },
+  'farda-carpet': { release: '0.6.0', bytes: 194236, sha256: '11a0cfa6c8582d9deaecdda1b4b91f544cd13a5d5c9da5db4ef3e1db67176b8c' },
+  'shayad-dots': { release: '0.6.0', bytes: 305257, sha256: '4c6e4b659e50ebbff9050aa600a30de9a29f2ee3e16e96bce3c735c9bf7d1b39' },
+  'nabasham-bulbs': { release: '0.6.0', bytes: 192633, sha256: 'fd6ba7004f73cc396c2664e82f43888478a8c0d62221731d9d123e28afcd13be' },
+  'sep-mix': { release: '0.6.0', bytes: 791589, sha256: '16ca465440dc52dc98d10869bf9a90a9957d9df86dc67e275ff1093eea706b99' },
+  // ---- end of S(EP)
 };
 
 // Each frozen piece's twin: its synthetic.json as committed, and the pack tools/synth.mjs makes from it
@@ -55,6 +64,14 @@ const TWINS = {
   setareh: { spec: '53072f50e10bdf61264325dfa2c0fcec1144416f318fbb5faae21fcabbed5b9f', pack: '93ab66bc277e7eed7393d1d7ff3832b397c4ce44ea98374739c1d8614d59fe72' },
   'autumn-leaf': { spec: 'fad1d86ba7f08a9ad4fb658c1e96fcf36f4aef9411e89b5dd08b9bc224016379', pack: '25548dda02bb6265103c5b996805ae28a8f90714da7331d7bfd98d79da6fa257' },
   // ---- W1: Setareh's (L3) and STORM's (L4) twins go here, in the same form
+  // ---- S(EP) (v0.6.0): scene pieces, frozen as ported to a score clock and an invented song
+  'emrooz-pad': { spec: 'd29bf3f146c6832e96a3b8f243df4441e0c30fa0055ca02e8a36c656e3b8c9b9', pack: '00c79dd965c61a9f9fa7f445a6be77fc8934512ee742bb88a8211805191bf352' },
+  'naboodam-salt': { spec: 'cf9f777f894766d492c99da86deb09a5ec6334459b575ee3196b3800ef02190b', pack: 'cc2d5e43b6286810b6fe2310dedfdd3e83fcc3a58e851dd2c6895804071c400c' },
+  'farda-carpet': { spec: 'c648681223f8977882af60e5d797d1dffbdb98cb17cf86ac4a368581b6e1dd6b', pack: '5ca92705ac144029ed1deae4ea6a85f0330b1c671d9947ee617eb52d0504b0b7' },
+  'shayad-dots': { spec: '5d4c8d5df925cee55f382b91468fbab209d6221422759945b17a725b93b3abcd', pack: 'cb4cf0f262be5db35278ae2a34f75883914c821a62de6433a029ec9aa566f53d' },
+  'nabasham-bulbs': { spec: '83629ffbfb123a4f76a8d396b4c10b1b7d4129967ece8d4c35a4defa46934bbb', pack: '85f766906086932be4d4c482178fff3795d31405fcc832b8ddbcc0f0990fa603' },
+  'sep-mix': { spec: 'cb2de31fc497e4becdd8a5b842f23f23deec8e93de276986432254131c137eba', pack: 'b167c5aab254c95c579e902f28f49c444ab208457a44f34b84409a30d0ecbd5d' },
+  // ---- end of S(EP)
 };
 
 // The pinned lib (tools/build.mjs, "the lib pin"): byte copies of the lib as a release had it. A version
@@ -67,6 +84,11 @@ const PINNED = {
     // which that piece shipped built on -- the folder gained files; none it had changed
     'ink.js': '3e0cf567df2588b49eefebd234c8d02a77307972b820bb1873b506979e02fd03',
     'rig.js': '93d1642a265a7d4a01109a736a76258468d5c49c1b504f6edafb50e677de96fe',
+  },
+  '0.6.0': {
+    // a scene piece's whole lib: the stage and what it stands on
+    'core.js': 'c24b06d7f537cdd8d5a1a0d4c7c45f917ea2e5db113bc9138ad43a0ea48cd145',
+    'scene.js': 'daf86f6df5e24639beaa3f75400b0e38be21363b1e9e8f31db2114a26cb84eae',
   },
 };
 
@@ -102,7 +124,15 @@ test('every frozen piece has a twin pinned above', () => {
 
 for (const id of Object.keys(FROZEN)) {
   test(`${id}: its golden frames were drawn from this page, ${FRAMES} frames and ${COVERS} covers`, () => {
-    const file = path.join(GOLDEN, `${id}.sha256`);
+    // a scene piece's stills are kept as thumbs, from any machine: no graphics chip draws another's exact pixels
+    const scene = isScene(loadPiece(id).spec), file = path.join(GOLDEN, `${id}.${scene ? 'thumbs' : 'sha256'}`);
+    if (scene) {
+      assert.ok(fs.existsSync(file), `no test/golden/${id}.thumbs: node tools/golden.mjs --update ${id} writes them`);
+      const g = parseThumbs(id, fs.readFileSync(file, 'utf8'));
+      assert.equal(g.html, FROZEN[id].sha256, `test/golden/${id}.thumbs was drawn from another page than the one ${id} ships: node tools/golden.mjs --update ${id}`);
+      assert.deepEqual([g.stills.filter(s => !s.cover).length, g.stills.filter(s => s.cover).length], [FRAMES, COVERS], 'frames and covers');
+      return;
+    }
     assert.ok(fs.existsSync(file), `no test/golden/${id}.sha256: run the golden-update job (Actions -> CI -> Run workflow, golden_update) and commit what it uploads`);
     const g = parseGolden(id, fs.readFileSync(file, 'utf8'));
     assert.equal(g.html, FROZEN[id].sha256, `test/golden/${id}.sha256 was drawn from another page than the one ${id} ships: regenerate it with the golden-update job`);

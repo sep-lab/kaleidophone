@@ -1,0 +1,13 @@
+{
+  "_comment": "The template's song is synthetic by definition: 120 BPM, eight bars, a kick on every beat and a snare on two and four in the loop's four bars (2 to 6).",
+  "seed": 11,
+  "fps": 100,
+  "dur": 16.0,
+  "bpm": 120,
+  "downbeat": 0,
+  "sections": [
+    {"from": 0, "kick": "1-3", "bass": 0.3, "mid": 0.35, "high": 0.3, "air": 0.25, "rms": 0.35},
+    {"from": 4, "kick": "all", "bass": 0.4, "mid": 0.45, "high": 0.4, "air": 0.35, "rms": 0.55},
+    {"from": 12, "kick": "1-3", "bass": 0.3, "mid": 0.35, "high": 0.3, "air": 0.25, "rms": 0.35}
+  ]
+}

@@ -14,7 +14,7 @@ edit-and-render framework with three engines** (ADR-0007):
 |---|---|---|
 | filter graphs | `src/kaleidophone/render/` | footage, cut and graded by ffmpeg (the default) |
 | frame programs | `src/kaleidophone/frames/` | footage needing per-pixel, stateful effects (numpy, resumable); several clips in one frame (`frames/layers.py`) |
-| canvas pieces | `canvas/` (Node) | no footage: one self-contained HTML file per piece — 2D, WebGL (`lib/gl.js`), or made of one photograph (`lib/photo.js`) |
+| canvas pieces | `canvas/` (Node) | no footage: one self-contained HTML file per piece — 2D, WebGL (`lib/gl.js`), a whole scene on the graphics chip (`lib/scene.js`), or made of one photograph (`lib/photo.js`) |
 
 It is not a generative-video product and not a hosting/publishing platform.
 If a task seems to require either of those, stop and ask.
@@ -109,8 +109,9 @@ For `canvas/` specifically:
   is documented). New work goes in `canvas/lib/` or a new piece started from
   `canvas/pieces/template`. CI holds each frozen piece to its release: its
   page byte for byte (`canvas/test/contract.test.mjs`) and what it draws
-  pixel for pixel (golden frames), and a piece built on the lib pins the
-  version it shipped with (`"libVersion"`) —
+  pixel for pixel (golden frames; a scene piece within a level of sixteen, its
+  thumbs, because no two graphics chips round alike), and a piece built on the
+  lib pins the version it shipped with (`"libVersion"`) —
   [canvas/README.md, "Frozen pieces"](canvas/README.md#frozen-pieces).
 - **Prefer a pure function of time.** State carried between frames means
   warm-ups, one worker, and renders that can't be split (TECHNIQUES #30).
@@ -123,6 +124,8 @@ For `canvas/` specifically:
   downbeat, rounded section levels and peaks, and, for a piece that needs them,
   the timing windows it is choreographed to (SHOULD I ?'s vocal and stutter
   windows, to the millisecond). Nothing else derived from the audio goes in.
+  Less is better: a scene piece's cues are grid positions in its source, so its
+  twin needs nothing of the song at all, and S(EP)'s have invented tempos.
   The pack `synth.mjs` makes from a twin plays its own drums, written as MIDI
   (`events.midi`), and, when the twin asks, a chord progression
   (`events.chords`) and stems — all invented for the twin, never the song's
@@ -136,7 +139,12 @@ For `canvas/` specifically:
   second of every piece and compares the frozen pieces' golden frames.
 - **A WebGL piece** (`"render": {"webgl": true}`) renders on the GPU with
   `--browser gpu` on a Mac and on SwiftShader in CI; never `isnan()`/`isinf()` in
-  its shaders. **A photo piece** (`"photo": true`) is built with `--photo`: that
+  its shaders. **A scene piece** (`"scene"` in piece.json, start from
+  `pieces/template-scene`) is a loop of whole bars and a pure function of time,
+  with its song baked in by the build. Render it with `render.mjs`, `film.mjs`
+  and `still.mjs` only: they stand in line for the chip with every other render
+  on the machine and refuse a picture whose WebGL context was lost, which comes
+  out blank and without an error. **A photo piece** (`"photo": true`) is built with `--photo`: that
   page holds a real photograph and is a render — never commit `dist/` or `out/`.
 - **Every render is limited-range BT.709, tagged** (`RENDER_COLOR`); a render
   that comes out otherwise fails. Don't post-process the colour of a render.

@@ -19,25 +19,28 @@ export function sheetLayout(n, w, h, cols) {
   return { width: PAD + across * (cw + PAD), height: PAD + rows * (ch + LABEL + PAD), cw, ch, label: LABEL, cells };
 }
 
-// The sheet as a PNG buffer, drawn in a blank page of `browser`. `stills` are {label, png: Buffer}.
+// The sheet as a PNG buffer, drawn in a blank page of `browser`. `stills` are {label, png: Buffer}. They
+// go to the page one at a time: sixteen 1080x1920 stills in one message are over 100 MB, and the browser
+// closes the connection on that.
 export async function drawSheet(browser, stills, w, h, cols) {
   const layout = sheetLayout(stills.length, w, h, cols);
   const page = await browser.newPage();
   try {
-    const url = await page.evaluate(async ({ layout, stills }) => {
-      const c = document.createElement('canvas');
-      c.width = layout.width; c.height = layout.height;
+    await page.evaluate(({ width, height }) => {
+      const c = window.sheet = document.createElement('canvas');
+      c.width = width; c.height = height;
       const g = c.getContext('2d');
       g.fillStyle = '#222'; g.fillRect(0, 0, c.width, c.height);
       g.font = '16px ui-monospace, Menlo, Consolas, monospace'; g.textBaseline = 'middle';
-      for (let i = 0; i < stills.length; i++) {
-        const img = new Image(); img.src = stills[i].url; await img.decode();
-        const { x, y } = layout.cells[i];
-        g.drawImage(img, x, y, layout.cw, layout.ch);
-        g.fillStyle = '#eee'; g.fillText(stills[i].label, x, y + layout.ch + layout.label / 2, layout.cw);
-      }
-      return c.toDataURL('image/png');
-    }, { layout, stills: stills.map(s => ({ label: s.label, url: `data:image/png;base64,${s.png.toString('base64')}` })) });
+    }, layout);
+    for (let i = 0; i < stills.length; i++) {
+      await page.evaluate(async ({ cell, cw, ch, label, text, url }) => {
+        const g = window.sheet.getContext('2d'), img = new Image(); img.src = url; await img.decode();
+        g.drawImage(img, cell.x, cell.y, cw, ch);
+        g.fillStyle = '#eee'; g.fillText(text, cell.x, cell.y + ch + label / 2, cw);
+      }, { cell: layout.cells[i], cw: layout.cw, ch: layout.ch, label: layout.label, text: stills[i].label, url: `data:image/png;base64,${stills[i].png.toString('base64')}` });
+    }
+    const url = await page.evaluate(() => window.sheet.toDataURL('image/png'));
     return Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
   } finally {
     await page.close();

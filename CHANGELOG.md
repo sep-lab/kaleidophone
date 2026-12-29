@@ -5,6 +5,63 @@ follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-29
+
+**Whole scenes, on the graphics chip.** The canvas engine gets a second stage: a piece can draw its whole
+picture on the GPU, from many looks per picture, and stay what every piece is, one HTML file that is a pure
+function of time and a song pack. With it come the five films of S(EP), a template to start from, and what
+rendering several of them at once on one Mac taught. Techniques
+[#99–#110](docs/TECHNIQUES.md#99-a-score-clock).
+
+### Added — scene pieces (S(EP))
+
+- **`canvas/lib/scene.js`** and **`"scene": {"bar", "bars"}`** in `piece.json`: a loop of whole bars, its song
+  baked in by the build, one call (`scene({ init, frame })`) and no driver. A score clock (`beat`) that
+  stretches the piece's own round tempo onto the song's grid; the points of n looks (`sceneLook`) for the
+  shutter, the pixel, the lens and the lamp; a longer shutter for the beats `calm` lists; the drums of a song
+  without MIDI from its flux; a live page that plays the loop to the pack's own hits.
+  [canvas/README.md, "Scene pieces"](canvas/README.md#scene-pieces).
+- **Five pieces**, frozen: EMROOZ, (NA)BOODAM, FARDA, SHAYAD and (NA)BASHAM, with invented songs at invented
+  tempos as their twins, and [a case study](docs/case-studies/s-ep.md).
+- **`canvas/pieces/sep-mix`**: the mix of all five, one page and no cut, and **`"uses"`** in `piece.json`, which
+  puts scene pieces into another one whole (`scenePart` in `lib/scene.js` opens them).
+- **`canvas/pieces/template-scene`**: four balls, each in the air before the kick it lands on.
+- **`--samples n`** on `render.mjs` and `still.mjs`: looks per picture, the one quality dial. Without `--t0` and
+  `--dur`, a scene piece renders its loop, with a keyframe at every bar line.
+- **`canvas/tools/film.mjs`**: a long film in parts. Stop it, run it again and it goes on; `--redo 40-60` draws
+  those seconds again and keeps the rest; parts of another version of the piece are never mixed in unasked.
+- **`canvas/tools/doors.mjs`**: every bar line of a finished loop measured as an opening, and the film written
+  from another one by stream copy.
+- **A line for the graphics chip** (`canvas/tools/lib/gpu.mjs`): three pages draw at a time, across every render
+  of this user on this machine (`KALEIDOPHONE_GPU_SLOTS`, `KALEIDOPHONE_GPU_FIRST`).
+- **Golden thumbs** (`tools/golden.mjs`, `test/golden/*.thumbs`): a scene's stills as cells of mean colour,
+  compared within one level of sixteen on any graphics chip or none.
+
+### Fixed — scene pieces
+
+- A WebGL render survives the system taking the graphics chip back: the picture is drawn again on a fresh
+  page (and browser, if that went too), and the sidecar's `tools.resets` counts it. Before, `template-shader`
+  and pieces like it would have written blank frames without an error.
+- `still.mjs --sheet` with many full-size stills no longer closes the browser: they went to it in one message
+  of over 100 MB.
+- A scene's film begins with its loop's first picture at any tempo. On about half of all song grids the first
+  frame was the loop's last picture: in the mix, the five closing words before the calendar.
+- A live scene plays the hit on its loop's first beat on every lap. In four of the five films it was silent
+  from the second lap on.
+- `film.mjs` never mixes versions, the older pieces' films included: beside the page, it now asks about the song,
+  piece.json's settings, the driver and the size. The same command given again while a film is being drawn can't
+  change the parts still to come.
+- `film.mjs` takes `--variant` more than once, as `render.mjs` does (only the last one counted), and refuses a
+  `--redo` past the film's end instead of drawing nothing.
+- A render waits for the graphics chip no longer than it has to: not for ever when the line's folder was tidied
+  away, and not for a render from before the machine was last started.
+
+### Changed — scene pieces
+
+- The gallery's link preview shows the six newest works instead of all of them.
+- The rule that covers are at least 3000 px a side is about release art; a scene's covers are pictures of its
+  film, at the film's size.
+
 ### Added — lyric lines, no model (M11a)
 
 - **`kaleidophone lyrics check | tap | snap | propose | cards | proof`** ([docs/LYRICS.md](docs/LYRICS.md)):

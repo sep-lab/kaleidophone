@@ -39,6 +39,7 @@ Numbers are measured on the release named unless marked otherwise, per
 | Shaders | [86](#86-a-raymarcher-on-the-macs-gpu) · [87](#87-two-passes-from-one-source) · [88](#88-sub-frame-motion-blur) · [89](#89-the-droste-before-the-march) · [90](#90-a-one-take-camera) · [91](#91-a-title-pulled-like-taffy) · [92](#92-a-looped-overlay-keeps-its-last-frame) · [93](#93-capped-crf-for-grain) |
 | Clips and lip-sync | [94](#94-lip-sync-on-headphones) · [95](#95-a-layer-compositor-for-clips) |
 | Covers that go to a distributor | [96](#96-a-cover-that-doesnt-wrap) · [97](#97-one-script-on-the-artwork) · [98](#98-no-provenance-manifest-in-delivered-media) |
+| Scenes on the graphics chip | [99](#99-a-score-clock) · [100](#100-one-loop-for-the-pixel-the-lens-the-lamp-and-the-shutter) · [101](#101-nothing-jumps-on-a-hit) · [102](#102-a-longer-shutter-where-it-flickers) · [103](#103-two-openings-from-one-loop) · [104](#104-a-line-for-the-graphics-chip) · [105](#105-thumbs-where-a-hash-cant-hold) · [106](#106-a-pattern-nobody-animates) · [107](#107-salt-without-a-simulation) · [108](#108-paper-that-was-simulated-yesterday) · [109](#109-wool-near-and-far) · [110](#110-the-last-picture-is-the-first) |
 
 Three more came from the reference project before this numbering started —
 `scope_overlay`, `feedback_echo` and `punch_zoom` ([love.md](case-studies/love.md),
@@ -1023,3 +1024,106 @@ that read it — on a film no model drew. Move media as non-media parts (an
 archive split with a few junk bytes in front of each part) and rebuild it there;
 check the delivered file for manifest labels (`c2pa.`), not the bare bytes
 `c2pa`, which turn up by chance in a large grainy video.
+
+## Scenes on the graphics chip (S(EP))
+
+Five films for the five songs of an EP, each a whole scene drawn by the GPU: paper, salt, wool, balls,
+light bulbs. [canvas/README.md](../canvas/README.md#scene-pieces) has the contract they share.
+
+### 99. A score clock
+*From:* S(EP). *Where:* `canvas/lib/scene.js` (`beat`).
+Every cue is written in seconds of the piece's own, on a round beat (0.5 s: a sixteenth is 0.125), and
+the stage stretches that clock onto the song's grid. The cue sheet stays readable, a cue can't fall off
+the grid, and the same film plays to its synthetic twin, to a master at another tempo or to somebody
+else's song with nothing changed. The frame rate is handed over on the same clock: otherwise "half a
+frame of shutter" would change with the tempo.
+
+### 100. One loop for the pixel, the lens, the lamp and the shutter
+*From:* S(EP); [88](#88-sub-frame-motion-blur) was the shutter alone. *Where:* `canvas/lib/scene.js` (`sceneLook`), `canvas/pieces/template-scene`.
+A picture is n looks, added up in a float target and divided once. Each look takes its own moment of the
+open shutter and its own point of the pixel, of the lens and of the lamp, so smooth edges, motion blur,
+depth of field and soft shadows come out of one loop, for the price of one. The points are
+low-discrepancy sequences, so any n is well spread, and n is the only quality dial there is: 1 or 2 in
+CI, 14 to 60 in the films. Turn the points per pixel with noise: with few looks a fast thing is then
+grainy, not drawn four times.
+
+### 101. Nothing jumps on a hit
+*From:* S(EP). *Where:* `canvas/pieces/template-scene/src/90_main.js` (the squash).
+A pose, or a camera, that is somewhere else from one instant to the next is in one open shutter twice,
+before and after, and the picture is double. Let it take 40 to 50 ms. It still lands on the hit, and the
+blur joins the two.
+
+### 102. A longer shutter where it flickers
+*From:* FARDA, whose two fast flights are drawn with a shutter up to five times as long. *Where:* `canvas/lib/scene.js` (`sceneShutter`); piece.json `"scene": {"calm": [[24, 28, 4]]}`.
+More than three flashes a second are refused ([WCAG 2.3.1](PLATFORMS.md)), and dimming them dims the
+film. What flickers is usually something quick close to the lens, caught by too short a shutter: open it
+several times as long for those beats, with as many more looks, softly at both ends. The same light
+arrives, spread over time. It is done while drawing: averaging finished frames costs an encode and
+smears the grain.
+
+### 103. Two openings from one loop
+*From:* the reels of S(EP). *Where:* `canvas/tools/doors.mjs`; `render.mjs` forces a keyframe at every bar line of a scene.
+A film whose last picture is its first has no beginning, so it can be entered anywhere: one opening for
+the people who know you, another for those who don't, without a second render or a second encode (the
+file is split at a keyframe and joined the other way round). The tool measures each bar line as an
+opening, against the film's own middle: how bright its first picture is, how much its first second moves,
+how far the picture has come by the third.
+
+### 104. A line for the graphics chip
+*From:* S(EP), several films rendering on one Mac. *Where:* `canvas/tools/lib/gpu.mjs`; `render.mjs` (`steady`).
+Too many pages drawing at once and macOS takes the chip back: every page loses its WebGL context, and what
+it draws from then on is blank, without an error. So pages take turns, three at a time across every
+render on the machine (a folder of tickets with process ids, so a killed render holds nothing), long
+films are drawn in parts and let the others in between them (`tools/film.mjs`), and a page asks after
+every picture whether its context is still there. If it isn't, a fresh page draws the same picture: a
+pure function of time ([30](#30-pure-function-of-time)) loses nothing else.
+
+### 105. Thumbs where a hash can't hold
+*From:* S(EP). *Where:* `canvas/tools/golden.mjs` (`thumb`, `thumbApart`), `canvas/test/golden/*.thumbs`.
+No two graphics chips round alike, so a scene can't be held to exact pixels. Keep each still as 9 x 16
+cells, the mean colour of each in sixteen levels, and compare within one level. A wrong light, a figure out
+of place, a cue that moved or a black frame all show; a rounding difference doesn't. Recorded on Chromium's software WebGL
+and checked on an M1 Pro's GPU, the five films and
+their mix were at most 0.08 of a level off on average (measured, 48 stills).
+
+### 106. A pattern nobody animates
+*From:* (NA)BASHAM. *Where:* `canvas/pieces/nabasham-bulbs/src/90_main.js`.
+A pendulum wave: eighteen wires, and in the same time each makes one swing more than its neighbour. Let go in one
+line, the row falls apart into two rows, three, a helix, and comes back to one line, all by itself. Two details keep
+it true. The lengths come from the frequencies with the first amplitude term, because a wide swing is slower than
+the small-angle formula says. And the strongest hit lies where every bulb is at its turning point, at rest, so the
+picture can hold its breath there without a jump. The loop closes in the dark: the bulbs go out one by one, and the
+one that comes on again hangs at its turning point exactly where the film found it.
+
+### 107. Salt without a simulation
+*From:* (NA)BOODAM. *Where:* `canvas/pieces/naboodam-salt/src/20_figures.js`, `10_shaders.js`.
+Salt on a drum lies where the skin doesn't move, so a figure is the zero lines of a standing wave: sums of
+Bessel functions, or, with somebody in the way, the wave equation solved once around his outline. Every
+state is a density, turned into the same number of grains (458,752). To go from one to the next, split both sets
+again and again at their medians, along the same axis, until each grain has a partner: neighbours stay
+neighbours, and the flight of each is a formula between two places. The whole film is then a few textures
+and a vertex shader, and any picture of it can be drawn alone.
+
+### 108. Paper that was simulated yesterday
+*From:* EMROOZ. *Where:* `canvas/pieces/emrooz-pad/src/40_sheets.js`.
+A page torn off a pad needs real cloth physics, and a pure function of time can't have any. Run it once,
+when the page opens: fourteen hands, each tearing one sheet its own way, kept as positions over time. A tear in the
+film is then one of them played back from its hit, faster or slower or mirrored: 33 tears for the price of 14.
+
+### 109. Wool, near and far
+*From:* FARDA. *Where:* `canvas/pieces/farda-carpet/src/30_loom.js` (`LOD`, and `w` in the yarn's vertex shader), `90_main.js` (`lodOf`).
+The film starts with one knot in front of the lens and pulls back to a whole carpet of them. A knot has five
+versions, chosen by how big it is on screen: 190 fibres up close, then 66, 22 and 7, each time thicker, so it keeps
+its bulk, and at last none, only the twisted plies. Which version a knot takes near a border is hashed per knot, so
+no line runs over the carpet where the wool changes. And a fibre is never drawn thinner than three quarters of a
+pixel: a thinner one falls between the looks, and a field of them sparkles as the camera moves.
+
+### 110. The last picture is the first
+*From:* the mix of S(EP). *Where:* `canvas/pieces/sep-mix/src/10_joins.js`, `90_main.js`; `"uses"` and `scenePart` in `canvas/lib/scene.js`.
+Five films in a row need no cut and no cross-fade if each last picture already contains the next first one. Look
+for the thing both have: a hole in a paper wall can show anything; red ink and a red knot are the same when nothing
+else is in the picture; three white knots are three dots; a dot that begins to glow is a light bulb. Then go there
+with the camera, or with the light, faster than the eye can say what it is seeing (a third of a second in, a third
+out), and land on the bar line. What comes into view before its film has begun can be that film's own first beat,
+played backwards. The films stay as they are: their cues are on a score clock ([99](#99-a-score-clock)), so
+five films made to five songs play to a sixth.

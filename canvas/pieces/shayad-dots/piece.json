@@ -1,0 +1,90 @@
+{
+  "title": "SHAYAD",
+  "titleFa": "شاید",
+  "artist": "Sep The Concept",
+  "year": 2026,
+  "medium": "WebGL2 scene: a ray tracer for thousands of balls, inside a chat window",
+  "rule": "Somebody is typing. The three dots of the bubble are the kick, the snare and the hi-hat, and everything that happens, a tube, a sea, a flood, a planet system and an eye, is made of three dots waiting for an answer.",
+  "summary": "A chat with no name, and somebody is typing. The three dots are the drums: the middle one swallows the screen, inside it is a tube of thousands of balls that unrolls into a sea with three moons drumming on it; four ticks and it is a chat again. Then the dots flood the bubble, fly off into rings, and stack up into an eye with the same chat in its pupil, still typing. When the answer comes it is one word, maybe, whose own dots are the three balls. Header, input bar and messages never move: the calm part of the screen is what makes the rest fall.",
+  "template": "template.html",
+  "src": "src",
+  "fonts": [
+    {
+      "family": "Vazirmatn",
+      "weight": 400,
+      "file": "vazirmatn/fonts/webfonts/Vazirmatn-Regular.woff2"
+    },
+    {
+      "family": "Vazirmatn",
+      "weight": 700,
+      "file": "vazirmatn/fonts/webfonts/Vazirmatn-Bold.woff2"
+    },
+    {
+      "family": "Vazirmatn",
+      "weight": 900,
+      "file": "vazirmatn/fonts/webfonts/Vazirmatn-Black.woff2"
+    }
+  ],
+  "lib": [
+    "core",
+    "scene"
+  ],
+  "libVersion": "0.6.0",
+  "scene": {
+    "bar": 4,
+    "bars": 10
+  },
+  "grid": {
+    "bpm": 112.5,
+    "downbeat": 0.0,
+    "beatsPerBar": 4,
+    "dur": 46.0
+  },
+  "render": {
+    "webgl": true,
+    "fps": 30,
+    "w": 1080,
+    "h": 1920,
+    "crf": 15,
+    "tune": "film",
+    "workers": 3,
+    "samples": 28
+  },
+  "cuts": [
+    {
+      "name": "loop",
+      "bars": [
+        4,
+        14
+      ],
+      "note": "ten bars: from somebody typing to somebody typing"
+    }
+  ],
+  "covers": {
+    "mode": "render",
+    "size": [
+      1080,
+      1920
+    ],
+    "variants": [
+      {
+        "name": "eye",
+        "beat": 23
+      },
+      {
+        "name": "word",
+        "beat": 35.5
+      }
+    ]
+  },
+  "gallery": {
+    "order": 10,
+    "t0": 9.6,
+    "dur": 6,
+    "fps": 10,
+    "poster": 1.6,
+    "quality": 60,
+    "cover": "eye",
+    "alt": "A dark chat window, nobody's name in the header, three dots typing. The dots grow into thousands of red, bone and black balls: a tunnel, then a rolling sea under three moons that bounce like drums, then they fall back into the bubble and the chat is as calm as before."
+  }
+}

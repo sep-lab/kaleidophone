@@ -169,7 +169,10 @@ function glAccumulate(name, w, h, n, shutter, drawSub, { count = 1 } = {}) {
 }
 
 // The GL canvas onto live.js's 2D stage, pixel for pixel (call it last; afterDraw() adds the QA frame).
+// A context the system took back draws nothing: that is an error, never a blank picture (render.mjs
+// draws it again on a fresh page).
 function glBlit() {
+  if (GLX.gl.isContextLost()) throw new Error('the graphics chip was reset');
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none';
   ctx.imageSmoothingEnabled = false;

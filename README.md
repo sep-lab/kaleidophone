@@ -36,10 +36,26 @@
   <tr>
     <td align="center"><a href="https://sep-lab.github.io/kaleidophone/pieces/setareh.html"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://sep-lab.github.io/kaleidophone/gallery/setareh.jpg"><img src="https://sep-lab.github.io/kaleidophone/gallery/setareh.webp" width="176" height="313" alt="One long-exposure night photograph, developing. The stars have drawn dashed rings round a bright, still pole star, and shooting stars radiate from it like the spokes of a wheel. Two silhouettes sit in armchairs, seen from behind, one leaning toward the other, in front of a city's lights, a snow-capped peak and thin trails of light along its roads. As the rings close the frame dims for an instant, then holds."></picture></a></td>
     <td align="center"><a href="https://sep-lab.github.io/kaleidophone/pieces/autumn-leaf.html"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://sep-lab.github.io/kaleidophone/gallery/autumn-leaf.jpg"><img src="https://sep-lab.github.io/kaleidophone/gallery/autumn-leaf.webp" width="176" height="313" alt="An ochre city building at dusk, seen from across the street: upstairs a man talks into a microphone beside an ashtray with a burning cigarette, downstairs a man plays the piano with his eyes closed. Their parts lock and both look out at once, and the autumn leaves outside keep dancing in a star round the two windows while the people on the crossing move in step."></picture></a></td>
+    <td align="center"><a href="https://sep-lab.github.io/kaleidophone/pieces/emrooz-pad.html"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://sep-lab.github.io/kaleidophone/gallery/emrooz-pad.jpg"><img src="https://sep-lab.github.io/kaleidophone/gallery/emrooz-pad.webp" width="176" height="313" alt="A tear-off wall calendar whose every page shows the same Persian word, today, and an engraved man's head with a moustache. The head bulges out of the page, turns, and bursts into paper pigeons; through the hole there is a green wall with the same calendar on it, and hands nobody sees tear page after page off."></picture></a></td>
+    <td align="center"><a href="https://sep-lab.github.io/kaleidophone/pieces/naboodam-salt.html"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://sep-lab.github.io/kaleidophone/gallery/naboodam-salt.jpg"><img src="https://sep-lab.github.io/kaleidophone/gallery/naboodam-salt.webp" width="176" height="313" alt="White salt on the brown skin of a round frame drum. With every hit the grains jump and land in a new figure of circles and stars; then they leave out the shape of a man standing in an arched window, and later his head in profile, so that he is only the place without salt."></picture></a></td>
   </tr>
   <tr>
     <td align="center"><sub><b>SETAREH</b><br>one exposure, 32 snares to a turn</sub></td>
     <td align="center"><sub><b>AUTUMN LEAF</b><br>the world dances when nobody's looking</sub></td>
+    <td align="center"><sub><b>EMROOZ</b><br>every page is today</sub></td>
+    <td align="center"><sub><b>(NA)BOODAM</b><br>salt, and where he isn't</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="https://sep-lab.github.io/kaleidophone/pieces/farda-carpet.html"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://sep-lab.github.io/kaleidophone/gallery/farda-carpet.jpg"><img src="https://sep-lab.github.io/kaleidophone/gallery/farda-carpet.webp" width="176" height="313" alt="A carpet on a loom, so close that every knot is a loop of red, blue, yellow or white wool. The view pulls back until the knots are a picture with a road, a lake and white goats; a small knitted man with dark curls and a red scarf stands up out of it and walks along the road to the last row, where only bare threads go on."></picture></a></td>
+    <td align="center"><a href="https://sep-lab.github.io/kaleidophone/pieces/shayad-dots.html"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://sep-lab.github.io/kaleidophone/gallery/shayad-dots.jpg"><img src="https://sep-lab.github.io/kaleidophone/gallery/shayad-dots.webp" width="176" height="313" alt="A dark chat window, nobody's name in the header, three dots typing. The dots grow into thousands of red, bone and black balls: a tunnel, then a rolling sea under three moons that bounce like drums, then they fall back into the bubble and the chat is as calm as before."></picture></a></td>
+    <td align="center"><a href="https://sep-lab.github.io/kaleidophone/pieces/nabasham-bulbs.html"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://sep-lab.github.io/kaleidophone/gallery/nabasham-bulbs.jpg"><img src="https://sep-lab.github.io/kaleidophone/gallery/nabasham-bulbs.webp" width="176" height="313" alt="A dark, peeling room with a green dado and wet concrete. A row of glowing light bulbs swings from the ceiling, each a little out of step with the next: the row splits into rows, winds into a glowing helix with trails of light and its reflection in the puddles, beside an empty bentwood chair."></picture></a></td>
+    <td align="center"><a href="https://sep-lab.github.io/kaleidophone/pieces/sep-mix.html"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://sep-lab.github.io/kaleidophone/gallery/sep-mix.jpg"><img src="https://sep-lab.github.io/kaleidophone/gallery/sep-mix.webp" width="176" height="313" alt="A sunlit wall with a faded Persian word where a calendar used to hang. Something rips through it from behind, and through the torn hole there is brown skin and white salt. The view falls through; it is the skin of a round drum, and as it pulls back the salt lies on it in a figure of circles."></picture></a></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>FARDA</b><br>the world ends at the last row</sub></td>
+    <td align="center"><sub><b>SHAYAD</b><br>somebody is typing</sub></td>
+    <td align="center"><sub><b>(NA)BASHAM</b><br>eighteen wires, seventeen bulbs</sub></td>
+    <td align="center"><sub><b>S(EP)</b><br>five films, no cut</sub></td>
   </tr>
 </table>
 
@@ -155,6 +171,7 @@ The canvas engine lives in [`canvas/`](canvas/README.md) (Node 20+):
 cd canvas && npm ci && npx playwright-core install chromium
 node tools/build.mjs --all && open dist/should-i.html                     # play a piece live
 node tools/render.mjs same-as-you --song out/songs/same-as-you.songpack.json --t0 62.255 --dur 10 --out heart.mp4
+node tools/film.mjs naboodam-salt --song out/songs/naboodam-salt.songpack.json --out out/salt.mp4   # a scene, on the GPU on a Mac
 ```
 
 Or the footage pipeline end to end, with nothing of your own:
@@ -180,7 +197,7 @@ they keep one contract ([ADR-0007](docs/decisions/0007-three-engines-one-contrac
 |---|---|---|
 | **Filter graphs** | `src/kaleidophone/render/` | your photos and clips: cut on the beat, graded per section, framed per shot — anything ffmpeg's filter language can say |
 | **Frame programs** | `src/kaleidophone/frames/` | footage that needs per-pixel, stateful effects: a picture that forgets itself block by block, photocopies of photocopies, one colour that refuses to leave |
-| **Canvas pieces** | [`canvas/`](canvas/README.md) | no footage — the picture is drawn: one self-contained HTML file per piece, live / render / cover modes |
+| **Canvas pieces** | [`canvas/`](canvas/README.md) | no footage — the picture is drawn, in ink on a 2D canvas or as a [whole scene on the graphics chip](canvas/README.md#scene-pieces): one self-contained HTML file per piece, live / render / cover modes |
 
 The contract: the song is analysed once into an envelope pack
 (`kaleidophone envelope`); every picture is a deterministic function of time and
@@ -316,6 +333,7 @@ are the evidence:
 | [→](docs/case-studies/wake-me-up.md) | WAKE ME UP BEFORE I CHANGE AGAIN | canvas (photo) | one photograph as the material: the strip, the melt, the window |
 | [→](docs/case-studies/covers-and-canvases.md) | NEMIKHAM KE NABASHI, NATHANIEL, BEMON, SEKANS-E BA'D | covers + Canvases | covers from a photograph; every Canvas checked before upload |
 | [→](docs/case-studies/dir-shode.md) | DIR SHODE | canvas (WebGL) | a raymarched world on the Mac's GPU; one source, two passes |
+| [→](docs/case-studies/s-ep.md) | S(EP), five songs and their mix | canvas (scenes) | whole scenes on the graphics chip: a score clock, many looks per picture, a line for the chip, films joined picture to picture |
 
 The music: **[Sep The Concept on SoundCloud](https://soundcloud.com/septheconcept)**.
 The videos: **[The Analog Guys in Digital Worlds on YouTube](https://www.youtube.com/@theanalogguysindigitalworlds)**.
@@ -465,7 +483,7 @@ tests/          unit tests; synthetic fixtures only; ffmpeg argv asserted, never
 
 ## Status
 
-**v0.4 — the session, every platform, every ending.** Every claim above was
+**v0.6 — whole scenes, on the graphics chip.** Every claim above was
 measured on the machine or the release it names; see [CHANGELOG.md](CHANGELOG.md)
 for what's built, including the real bugs found and fixed rather than documented
 as known issues. Before each release since 0.3, the work has been reviewed from
@@ -497,7 +515,7 @@ Full guide: **[CONTRIBUTING.md](CONTRIBUTING.md)**. The short version:
 
 | | Task |
 |---|---|
-| 🟢 | A canvas piece of your own, from `canvas/pieces/template` — with a synthetic twin, it can live in the repo |
+| 🟢 | A canvas piece of your own, from `canvas/pieces/template` or, for the graphics chip, `template-scene` — with a synthetic twin, it can live in the repo |
 | 🟢 | More effects — `render/effects.py` is small composable filter-string builders; `frames/effects.py` is numpy |
 | 🟢 | A case study from your own release — the single highest-value contribution on the roadmap |
 | 🟡 | Forced keyframes in `kaleidophone silent`, so footage renders can be cut losslessly |

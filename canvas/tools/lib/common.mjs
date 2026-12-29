@@ -219,7 +219,7 @@ export function loadPiece(id) {
 export async function loadDriver(piece) {
   const p = path.join(piece.dir, 'driver.mjs');
   const mod = fs.existsSync(p) ? await import(pathToFileURL(p).href) : {};
-  return { ...DEFAULT_DRIVER, ...(mod.default || {}) };
+  return { ...DEFAULT_DRIVER, ...(piece.spec.scene ? await sceneDriver(piece) : {}), ...(mod.default || {}) };
 }
 
 export function toolVersion() {
@@ -603,6 +603,9 @@ export function chromiumArgs(extra = []) {
 //        DIR SHODE, 2026-11-03: ~20x the software rasteriser for a raymarched frame)
 //   cpu  SwiftShader, Chromium's software GL: slow, the same everywhere, and what CI has
 // `auto` is gpu on macOS and cpu elsewhere. --browser on render.mjs and still.mjs overrides it.
+// The last two gpu switches: a browser whose GPU process the system has ended a few times gives up on
+// the chip, and one whose page lost its context refuses that page's origin a new one. A render wants
+// neither: it opens a fresh page and draws the picture again (render.mjs; the line: gpu.mjs).
 export const BROWSERS = ['auto', 'gpu', 'cpu'];
 export function browserKind(kind = 'auto', webgl = false) {
   if (!webgl) return 'canvas2d';
@@ -611,7 +614,7 @@ export function browserKind(kind = 'auto', webgl = false) {
 }
 export function browserSwitches(kind) {
   const net = ['--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND'];
-  if (kind === 'gpu') return ['--allow-file-access-from-files', '--ignore-gpu-blocklist', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : []), ...net];
+  if (kind === 'gpu') return ['--allow-file-access-from-files', '--ignore-gpu-blocklist', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : []), '--disable-gpu-process-crash-limit', '--disable-domain-blocking-for-3d-apis', ...net];
   if (kind === 'cpu') return ['--allow-file-access-from-files', '--disable-gpu', '--enable-unsafe-swiftshader', ...net];
   return ['--allow-file-access-from-files', '--disable-gpu', ...net];
 }
@@ -650,6 +653,63 @@ export async function rendererString(browser) {
       return String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
     });
   } finally { await page.close().catch(() => {}); }
+}
+
+// What the page's canvas shows, as an image: a Buffer of PNG, or of JPEG at `quality`. A canvas that has
+// lost its WebGL context reads back blank, which is an error and never a picture. The news of the loss comes
+// to the page as a task of its own, some milliseconds after the blank picture did (seen on a Mac: a cover came
+// out black, without an error), so let that task run before asking, and give a picture of one colour longer.
+export async function capture(page, selector, quality = null) {
+  return dataUrlToBuffer(await page.evaluate(async ([sel, q]) => {
+    const c = document.querySelector(sel), url = q === null ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', q);
+    /* global GLX */
+    const gl = c.getContext('webgl2') || (typeof GLX !== 'undefined' && GLX.gl);   // the canvas's own, or lib/gl.js's
+    if (!gl) return url;
+    const wait = ms => new Promise(r => setTimeout(r, ms)), check = () => { if (gl.isContextLost()) throw new Error('the graphics chip was reset'); };
+    await wait(0); check();
+    const tiny = window.__kpTiny ??= Object.assign(document.createElement('canvas'), { width: 8, height: 8 }).getContext('2d', { willReadFrequently: true });
+    tiny.drawImage(c, 0, 0, 8, 8);
+    const px = new Uint32Array(tiny.getImageData(0, 0, 8, 8).data.buffer);
+    if (px.every(x => x === px[0])) { await wait(300); check(); }
+    return url;
+  }, [selector, quality]));
+}
+
+// Did this page fail because it lost the graphics chip -- its WebGL context (gl.js and scene.js say so),
+// or, when the system ended the browser's whole GPU process, the page itself? A piece that throws with
+// its context intact is broken, and drawing it again wouldn't help.
+export async function chipLost(page, selector, error) {
+  if (/the graphics chip was reset/.test(String(error && error.message))) return true;
+  if (!page) return false;
+  try {
+    return await page.evaluate(sel => {
+      const c = document.querySelector(sel), gl = (c && c.getContext('webgl2')) || (typeof GLX !== 'undefined' && GLX.gl);
+      return !!gl && gl.isContextLost();
+    }, selector);
+  } catch { return true; }
+}
+
+// A driver's init on a page just opened. A world that can't be built because the chip was taken back meanwhile
+// fails with whatever its shaders say about that, so ask, and give the real reason (chipLost knows it).
+export async function initPage(drv, page, pack, opts, webgl) {
+  try { await drv.init(page, pack, opts); } catch (e) {
+    throw webgl && await chipLost(page, drv.canvasSelector, e) ? new Error('the graphics chip was reset') : e;
+  }
+}
+
+// fn(false), and as long as `lost(error)` says the graphics chip was taken back under it, fn(true): the same
+// again, on a page the caller opens afresh. Each time it waits a little longer for the system to recover.
+const RESETS = 6;
+export async function throughResets(fn, lost, say = () => {}) {
+  for (let go = 0; ; go++) {
+    try {
+      if (go) await new Promise(r => setTimeout(r, 2000 * go));
+      return await fn(go > 0);
+    } catch (e) {
+      if (go >= RESETS || !(await lost(e))) throw e;
+      say(e);
+    }
+  }
 }
 
 // A file name with "?" in it must go through pathToFileURL, or the "?" starts the query string
@@ -920,3 +980,22 @@ export const DEFAULT_DRIVER = {
     await page.evaluate(q => window.__frame(q), { ...this.frame(t, pack, { flags: arg || {} }), t });
   },
 };
+
+// ---------------------------------------------------------------- the scene driver
+// A piece with "scene" in piece.json (lib/scene.js) needs no driver of its own: its song is baked into the page, so
+// it is told only the time, the frame's number (the grain's seed) and how many looks to draw it from.
+async function sceneDriver(piece) {
+  const { sceneWindow } = await import('./scene.mjs');
+  return {
+    keys: [],
+    canvasSelector: '#c',
+    // the loop, in song seconds: what render.mjs renders when it isn't told otherwise. It starts where the page says it
+    // does, to the digit (sceneBake keeps four decimals): a hair before the page's first moment is the loop's last picture
+    window(pack) { const w = sceneWindow(piece.id, piece.spec.scene, pack); return { ...w, t0: +w.t0.toFixed(4) }; },
+    async init(page, pack, opts) { await page.evaluate(o => window.__init(o), { fps: opts.fps, samples: opts.samples, set: opts.flags || {} }); },
+    frame(t, pack, opts) { return { t, i: Math.round((t - this.window(pack).t0) * opts.fps), n: opts.samples }; },
+    async draw(page, p) { await page.evaluate(q => window.__frame(q), p); },
+    // a cover is a picture of the loop: {"name", "beat"}, beats from the loop's first
+    async cover(page, name, arg, pack, spec, opts = {}) { await page.evaluate(q => window.__frame(q), { beat: +arg.beat || 0, i: 0, n: arg.samples && !opts.asked ? arg.samples : opts.samples }); },
+  };
+}

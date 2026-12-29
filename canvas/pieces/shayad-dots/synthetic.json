@@ -1,0 +1,38 @@
+{
+  "_comment": "An invented song for the loop, not a measurement of the release: a made-up tempo (ten bars are 640 whole frames at 30 a second), a kick on every beat, a snare on two and four and hats on the eighths. The piece's cues are grid positions in its source; the hits only make the balls jump and swell.",
+  "seed": 19,
+  "fps": 100,
+  "dur": 46.0,
+  "bpm": 112.5,
+  "downbeat": 0.0,
+  "sections": [
+    {
+      "from": 0,
+      "kick": "1-3",
+      "bass": 0.3,
+      "mid": 0.35,
+      "high": 0.3,
+      "air": 0.25,
+      "rms": 0.35
+    },
+    {
+      "from": 8.5333,
+      "kick": "all",
+      "bass": 0.45,
+      "mid": 0.45,
+      "high": 0.4,
+      "air": 0.35,
+      "rms": 0.55
+    },
+    {
+      "from": 29.8667,
+      "kick": "none",
+      "snare": false,
+      "bass": 0.1,
+      "mid": 0.25,
+      "high": 0.2,
+      "air": 0.15,
+      "rms": 0.2
+    }
+  ]
+}

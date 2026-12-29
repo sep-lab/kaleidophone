@@ -214,6 +214,8 @@ and M12.
       with its twin, gallery entry and case study; v0.5.0). v0.5.0 also brought
       the engines two releases built for themselves: `lib/gl.js` (shaders, on the
       GPU) and `lib/photo.js` (a photograph as the material), with a template each.
+      v0.6.0 added the five scenes of S(EP) and the stage they share
+      (`lib/scene.js`, `template-scene`), which no piece here had planned.
       ⛈️ STORM waits for its release; the Lib Lab is next
       ([#75](https://github.com/sep-lab/kaleidophone/issues/75)). Lib Lab now
       starts with what `lib/gl.js` cannot do yet: image and 3D-LUT input,
@@ -221,7 +223,7 @@ and M12.
       `canvas/tools/render.mjs` and a repeat check for golden frames on the GPU.
       *Exit:* one `.cube` look shared by a cover, a reel and a Canvas loop.
 - [ ] **M3 · STORM, the whole night** — deliver v2, the full film, no
-      hand-written mux (v0.6.0, [#76](https://github.com/sep-lab/kaleidophone/issues/76)).
+      hand-written mux (planned as v0.6.0, [#76](https://github.com/sep-lab/kaleidophone/issues/76)).
       Added: audio encoded and measured once per cut, parallel reframes, a hook
       for a lyric layer after the reframe, bar-based cuts, gain detection for
       float masters, Apple's AAC encoder measured against ffmpeg's, a contact

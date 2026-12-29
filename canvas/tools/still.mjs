@@ -19,14 +19,16 @@
 // another file), and a page error or a request for anything but a local file fails the run
 // (--allow-page-errors to keep going). A stateful piece has no "frame at t" without its history,
 // so each of its stills gets a fresh page that warms up into t: `--t 60,70` gives the same t=70
-// as `--t 70` alone.
+// as `--t 70` alone. On a graphics chip that renders are using, stills go to the head of the line
+// (tools/lib/gpu.mjs): somebody is waiting for them.
 import fs from 'node:fs';
 import path from 'node:path';
 import {
   CANVAS, UsageError, RunError, main, onCleanup, parseArgs, helpText, firstLine, loadPiece, loadDriver, loadSong,
-  launch, openPiece, assertPageOk, buildForRun, pieceVariants, resolveVariant, variantTag, withVariant, BROWSERS, browserKind,
+  launch, openPiece, assertPageOk, buildForRun, pieceVariants, resolveVariant, variantTag, withVariant, BROWSERS, browserKind, capture, chipLost, throughResets, initPage,
 } from './lib/common.mjs';
 import { drawSheet } from './lib/sheet.mjs';
+import { gpuSlot } from './lib/gpu.mjs';
 
 // where stills go without --out: inside canvas/out/, which git ignores (never the folder the command runs in)
 const STILLS = path.join(CANVAS, 'out', 'stills');
@@ -45,6 +47,7 @@ const SPEC = {
     prefix: { type: 'string', help: 'file name prefix for --t stills (default: the piece id, and the --variant asked for)' },
     sheet: { type: 'bool', help: 'also every still on one labelled PNG, <prefix>_sheet.png; only it is listed' },
     cols: { type: 'int', arg: 'n', help: 'stills across the --sheet (default: up to 4)' },
+    samples: { type: 'int', arg: 'n', help: 'a scene piece: looks per picture (default: piece.json render.samples)' },
     qa: { type: 'bool', help: 'draw the rig\'s contact log on the frame and print the worst contact' },
     flags: { type: 'json', arg: '{...}', help: 'extra per-frame flags, as JSON' },
     variant: { type: 'list', repeat: true, arg: 'axis=option', help: 'a piece with "variants": the option to draw on that axis (default: piece.json\'s)' },
@@ -79,6 +82,9 @@ await main(async () => {
   need(!(A.cover && A.t), 'give --t or --cover, not both');
   need(!(A.cover && (A.variant || []).length), '--variant is for --t stills: a cover is drawn by its name (--cover)');
   const allowPageErrors = !!A['allow-page-errors'];
+  need(A.samples === undefined || (drv.window && A.samples >= 1), drv.window ? `--samples must be at least 1 (got ${A.samples})` : `--samples is a scene piece's quality (piece.json "scene"), and ${id} isn't one`);
+  // a scene piece draws a picture from n looks, inside a shutter that is part of a frame
+  const looks = drv.window ? { samples: A.samples ?? +((piece.spec.render || {}).samples || 8), asked: A.samples !== undefined, fps: A.fps ?? +((piece.spec.render || {}).fps || 30), flags } : {};
   need(A.cols === undefined || (A.sheet && A.cols > 0), '--cols is how many stills go across a --sheet: a positive number');
   const sheet = [];                                               // {label, png, w, h} per still, for --sheet
 
@@ -100,7 +106,7 @@ await main(async () => {
     const fps = A.fps ?? +((piece.spec.render || {}).fps || 24);
     need(fps > 0, `--fps must be positive (got ${fps})`);
     need((A.t0 ?? 0) >= 0, `--t0 is song time and can't be negative (got ${A.t0})`);
-    opts = { t0: A.t0 ?? 0, dur: 1, fps, w, h, card: !!A.card, mode: A.mode || 'none', flags, variant: choice };
+    opts = { t0: A.t0 ?? 0, dur: 1, fps, w, h, card: !!A.card, mode: A.mode || 'none', flags, variant: choice, ...looks };
   }
   // stills of an option asked for carry it in their names, so two options' stills never overwrite each other
   const tag = variantTag(variants, given), prefix = tag ? `${id}.${tag}` : id;
@@ -109,12 +115,19 @@ await main(async () => {
 
   const { file: html } = await buildForRun(piece, A.song, A.html, { photo: A.photo });
   fs.mkdirSync(outDir, { recursive: true });
-  const browser = await launch([], { kind: browserKind(A.browser, !!(piece.spec.render || {}).webgl) });
+  const kind = browserKind(A.browser, !!(piece.spec.render || {}).webgl);
+  const giveBack = kind === 'gpu' ? await gpuSlot(`${id}, stills`, { first: true, onWait: () => console.log(`${id}: waiting for the graphics chip`) }) : () => {};
+  onCleanup(giveBack);
+  let browser = await launch([], { kind });
   onCleanup(() => browser.close());
+  // a WebGL piece's still, drawn again when the system took the graphics chip back under it (a stateful piece's isn't:
+  // its history went with the page)
+  const again = (what, page, fn) => throughResets(async reset => { if (reset && !browser.isConnected()) browser = await launch([], { kind }); return await fn(reset); },
+    async e => kind !== 'canvas2d' && !drv.stateful && await chipLost(page(), drv.canvasSelector, e),
+    () => { console.warn(`warning: ${id}: the graphics chip was reset at ${what}: drawing it again on a fresh page`); page()?.close().catch(() => { /* gone with it */ }); });
 
   async function png(page, file, label) {
-    const d = await page.evaluate(sel => document.querySelector(sel).toDataURL('image/png'), drv.canvasSelector);
-    const bytes = Buffer.from(d.slice(d.indexOf(',') + 1), 'base64');
+    const bytes = await capture(page, drv.canvasSelector);
     fs.writeFileSync(file, bytes);
     if (A.sheet) sheet.push({ label, png: bytes });
     return file;
@@ -131,14 +144,17 @@ await main(async () => {
     for (const variant of covers) {
       const name = variant.name;
       const query = C.mode === 'cover' && drv.coverQuery ? drv.coverQuery({ size: cw }) : drv.query({ w: cw, h: ch, seed: A.seed });
-      const page = await openPiece(browser, html, query, { width: 1080, height: 1920 }, { allowPageErrors });
-      await guard(`cover "${name}"`, async () => {
-        await drv.init(page, pack, {});
-        const T = Date.now();
-        await drv.cover(page, name, variant, pack, variant);
-        assertPageOk(page, `${id}: cover "${name}"`);
-        const f = await png(page, path.join(outDir, `${id}_cover_${name}_${cw}.png`), name);
-        if (!A.sheet) console.log(`${path.relative(process.cwd(), f)}  ${Date.now() - T} ms`);
+      let page;
+      await again(`cover "${name}"`, () => page, async () => {
+        page = await openPiece(browser, html, query, { width: 1080, height: 1920 }, { allowPageErrors });
+        await guard(`cover "${name}"`, async () => {
+          await drv.init(page, pack, { ...looks });
+          const T = Date.now();
+          await drv.cover(page, name, variant, pack, variant, looks);
+          assertPageOk(page, `${id}: cover "${name}"`);
+          const f = await png(page, path.join(outDir, `${id}_cover_${name}_${cw}.png`), name);
+          if (!A.sheet) console.log(`${path.relative(process.cwd(), f)}  ${Date.now() - T} ms`);
+        });
       });
       await page.close();
     }
@@ -147,26 +163,31 @@ await main(async () => {
     const viewport = { width: Math.min(w, 1080), height: Math.min(h, 1920) };
     const open = async () => {
       const page = await openPiece(browser, html, query, viewport, { allowPageErrors });
-      await guard('init', () => drv.init(page, pack, opts));
-      assertPageOk(page, `${id}: init`);
+      try {
+        await guard('init', () => initPage(drv, page, pack, opts, kind !== 'canvas2d'));
+        assertPageOk(page, `${id}: init`);
+      } catch (e) { page.close().catch(() => { /* already gone */ }); throw e; }
       return page;
     };
     // stateless: one page draws every t. Stateful: a fresh page per t (see the header).
-    let page = drv.stateful ? null : await open();
+    let page = null;
     for (const t of times) {
-      let res;
-      if (drv.stateful) {
-        page = await open();
-        // a stateful piece has no "frame at t" without its history: warm up into it
-        const o = { ...opts, t0: t, dur: 0.05 };
-        if (drv.plan) drv.plan(pack, { ...o, snap: false });
-        const wn = Math.round((drv.warmup || 3) * o.fps);
-        for (let i = -wn; i <= 0; i++) res = await guard(`t ${t}`, () => drv.draw(page, withVariant(drv.frame(t + i / o.fps, pack, o), choice)));
-      } else {
-        res = await guard(`t ${t}`, () => drv.draw(page, withVariant(drv.frame(t, pack, opts), choice)));
-      }
-      assertPageOk(page, `${id}: t ${t}`);
-      const f = await png(page, path.join(outDir, `${A.prefix || prefix}_${t.toFixed(3)}.png`), `t ${t.toFixed(3)}`);
+      const [res, f] = await again(`t ${t}`, () => page, async reset => {
+        let drawn;
+        if (drv.stateful) {
+          page = await open();
+          // a stateful piece has no "frame at t" without its history: warm up into it
+          const o = { ...opts, t0: t, dur: 0.05 };
+          if (drv.plan) drv.plan(pack, { ...o, snap: false });
+          const wn = Math.round((drv.warmup || 3) * o.fps);
+          for (let i = -wn; i <= 0; i++) drawn = await guard(`t ${t}`, () => drv.draw(page, withVariant(drv.frame(t + i / o.fps, pack, o), choice)));
+        } else {
+          if (reset || !page) page = await open();
+          drawn = await guard(`t ${t}`, () => drv.draw(page, withVariant(drv.frame(t, pack, opts), choice)));
+        }
+        assertPageOk(page, `${id}: t ${t}`);
+        return [drawn, await png(page, path.join(outDir, `${A.prefix || prefix}_${t.toFixed(3)}.png`), `t ${t.toFixed(3)}`)];
+      });
       const qa = res && res.contacts ? res.contacts : null;
       if (!A.sheet || (A.qa && qa)) console.log(`${path.relative(process.cwd(), f)}${qa ? '  contacts ' + JSON.stringify(qa) : ''}`);
       if (drv.stateful) { await page.close(); page = null; }

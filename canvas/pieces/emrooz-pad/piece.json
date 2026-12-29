@@ -1,0 +1,90 @@
+{
+  "title": "EMROOZ",
+  "titleFa": "امروز",
+  "artist": "Sep The Concept",
+  "year": 2026,
+  "medium": "WebGL2 scene: a paper calendar on a wall, position-based paper, a sculpted head printed like a lithograph",
+  "rule": "A wall calendar on which every page is today. Tear one off and it is today again, tear the wall and behind it hangs another calendar, and it is today there too.",
+  "summary": "A tear-off calendar hangs on a wall, and every page says the same word: today. The song tears the pages, one on every hit, and the printed head turns a little on each, like a flip book, until it comes out of the paper and bursts into its own pigeons. Behind the hole is another wall with another calendar, and behind that one another; then the wall itself turns out to be a page. When the last page is gone, the word is on the bare plaster, a pigeon crosses, and something rips through from behind: the first picture. The paper is simulated once and played back, the head is a distance field drawn with an engraver's hatching.",
+  "template": "template.html",
+  "src": "src",
+  "fonts": [
+    {
+      "family": "Vazirmatn",
+      "weight": 900,
+      "file": "vazirmatn/fonts/webfonts/Vazirmatn-Black.woff2"
+    },
+    {
+      "family": "Barlow Condensed",
+      "weight": 600,
+      "file": "@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff2"
+    },
+    {
+      "family": "Space Mono",
+      "weight": 400,
+      "file": "@fontsource/space-mono/files/space-mono-latin-400-normal.woff2"
+    }
+  ],
+  "lib": [
+    "core",
+    "scene"
+  ],
+  "libVersion": "0.6.0",
+  "scene": {
+    "bar": 4,
+    "bars": 8
+  },
+  "grid": {
+    "bpm": 115.2,
+    "downbeat": 0.0,
+    "beatsPerBar": 4,
+    "dur": 37.5
+  },
+  "render": {
+    "webgl": true,
+    "fps": 30,
+    "w": 1080,
+    "h": 1920,
+    "crf": 15,
+    "tune": "film",
+    "workers": 3,
+    "samples": 60
+  },
+  "cuts": [
+    {
+      "name": "loop",
+      "bars": [
+        4,
+        12
+      ],
+      "note": "eight bars; the camera falls through the last wall into the first picture"
+    }
+  ],
+  "covers": {
+    "mode": "render",
+    "size": [
+      1080,
+      1920
+    ],
+    "variants": [
+      {
+        "name": "head",
+        "beat": 0.8
+      },
+      {
+        "name": "today",
+        "beat": 7
+      }
+    ]
+  },
+  "gallery": {
+    "order": 7,
+    "t0": 8.35,
+    "dur": 6,
+    "fps": 8,
+    "poster": 0.2,
+    "quality": 55,
+    "cover": "head",
+    "alt": "A tear-off wall calendar whose every page shows the same Persian word, today, and an engraved man's head with a moustache. The head bulges out of the page, turns, and bursts into paper pigeons; through the hole there is a green wall with the same calendar on it, and hands nobody sees tear page after page off."
+  }
+}

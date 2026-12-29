@@ -521,7 +521,11 @@ export function synthFor(id) {
   const pack = synthesize(JSON.parse(fs.readFileSync(specFile, 'utf8')));
   const f = songPath(id);
   fs.mkdirSync(path.dirname(f), { recursive: true });
-  fs.writeFileSync(f, JSON.stringify(pack));
+  // moved into place whole: two runs can make the same twin at once (the test files do), and neither may
+  // read half of the other's
+  const part = `${f}.${process.pid}`;
+  fs.writeFileSync(part, JSON.stringify(pack));
+  fs.renameSync(part, f);
   return f;
 }
 

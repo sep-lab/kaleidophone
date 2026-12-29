@@ -1,6 +1,6 @@
 ---
 name: kaleidophone-canvas-piece
-description: Make a new procedural canvas piece for a song (no footage; the picture is drawn by code), from the concept to QA stills, a keyframed silent render and covers. Use when the artist has a song but no footage or wants the picture drawn, when starting from canvas/pieces/template, or when a piece needs QA, a render, covers or a synthetic twin.
+description: Make a new procedural canvas piece for a song (no footage; the picture is drawn by code), from the concept to QA stills, a keyframed silent render and covers. Use when the artist has a song but no footage or wants the picture drawn, when starting from canvas/pieces/template (or template-scene, for a whole scene on the graphics chip), or when a piece needs QA, a render, covers or a synthetic twin.
 ---
 
 # kaleidophone: a canvas piece
@@ -176,6 +176,7 @@ harness with the release.
 | `rig.js` | there are people: two-bone IK, seated bodies built from the floor up with chairs built from the body, planted-feet walks (#33, #34) |
 | `recursion.js` | a droste or a kaleidoscope: recursion by redrawing, crisp at any depth (#38, #39) |
 | `viewfinder.js` | the film is someone looking through a camera: split-image focus, microprism, meter, counter, mirror slap (#44–#46) |
+| `scene.js` | the whole picture is a scene on the graphics chip: in `live.js`'s place, see [A scene](#a-scene-the-whole-picture-on-the-graphics-chip) |
 
 Everything else is in the shipped pieces, indexed in `docs/TECHNIQUES.md`
 ("Canvas: drawing", "Canvas: compositing", "Covers"): the paper cut-out (#28),
@@ -317,7 +318,7 @@ arithmetic, the cover family, the card as its own segment) ·
 `pieces/hamechi-manzor-dare` (the stateful one — read its driver before
 writing another). Their case studies are in `docs/case-studies/`.
 
-## Three starting points (0.5)
+## Four starting points
 
 Pick the template by what the picture is made of — and ask the artist before
 committing a week to one (WAKE ME UP v1's line-art was rejected outright; the
@@ -327,6 +328,7 @@ photograph he loved was the film):
 |---|---|---|
 | drawn: ink, figures, rooms, a world on paper | `pieces/template` | `core`, `live`, `ink`, `rig`, `recursion` |
 | a 3D world: raymarched, lit, a camera that flies | `pieces/template-shader` | `core`, `live`, `gl` (+ `ink` for type) |
+| a real material in real light: things that fall, break, are poured or woven, in a loop | `pieces/template-scene` | `core`, `scene` |
 | one photograph of his, printed a billion ways | `pieces/template-photo` | `core`, `live`, `photo` |
 
 **WebGL** (`"render": {"webgl": true}`): render on the Mac's GPU (`--browser gpu`,
@@ -345,3 +347,47 @@ what CI and the gallery use.
 
 **Loops** (a Canvas, an endless reel): make every clock periodic in the loop
 (TECHNIQUES #69) and check the file with `kaleidophone loop-check` (#70).
+
+## A scene: the whole picture on the graphics chip
+
+The five films of S(EP) are the examples (`docs/case-studies/s-ep.md`), the
+contract is in `canvas/README.md`, "Scene pieces", and `pieces/template-scene`
+is where to start. What a scene needs besides everything above:
+
+1. **Five lines before any code**, and none of them empty. The sentence: the
+   title taken literally, seen for the first time. The first second: what is
+   already happening in picture one. The rule: one simple thing every hit does;
+   the eye learns it in two hits and waits for the third. The turn: where the
+   rule breaks, on the strongest hit. The loop: why the last picture is the
+   first. Then one material, three or four colours, one kind of light.
+2. **Choose whole bars** (`"scene": {"bar", "bars"}`), 16 to 25 s with the
+   strongest passage in them, and write every cue on the grid of a round beat
+   (`beat`, #99). The song's own hits are in `song.kick` and the others, known
+   ahead: let things leave early enough to land on them.
+3. **Small stills first**, many of them, and look at every one:
+
+   ```bash
+   node tools/still.mjs <id> --song private/songpack.json --t 8.3,9.1,10.4,12 --w 540 --h 960 --samples 4 --sheet --cols 8 --out private/stills
+   ```
+
+   Then a small draft of the whole loop (`render.mjs --w 270 --h 480 --samples 4`).
+   Would a stranger stop for it? Where does the eye get bored? What looks like a
+   computer drew it? Five to ten rounds are normal.
+4. **What makes them look real:** materials that answer the light (glass that
+   bends it, wet floors, fibres), light brighter than white before the bloom and
+   the tone curve, haze with distance, something close to the lens, a camera that
+   never stands quite still and never jumps (#101). A hit is something physical
+   that lands or breaks, not a pulse on the brightness.
+5. **What goes wrong:** patterns smaller than a pixel sparkle (#109). `sin(dot())`
+   hashes make combs, so use whole-number hashing (the template's `pcg`). More
+   than three flashes a second are refused: `kaleidophone loop-check`, and `calm`
+   for the beats that do (#102). Text near the top or the bottom of a reel disappears
+   under the app's buttons (`kaleidophone platforms`).
+6. **Render with the tools, never with a loop of your own.** `render.mjs`, or
+   `film.mjs` for anything long: they wait their turn for the chip, notice when
+   the system has taken it back, and draw that picture again (#104). A picture
+   someone is waiting for: `KALEIDOPHONE_GPU_FIRST=1`. Without a GPU (the cloud,
+   CI) it is the same picture on software WebGL: small, `--samples 1` to `4`.
+7. **A second opening for nothing:** `node tools/doors.mjs film.mp4` measures
+   every bar line of the finished loop, `--open <beat>` writes the film from
+   there on, without a second encode (#103).

@@ -79,6 +79,10 @@ local/
 renders/
 *_out/
 .kaleidophone-cache/
+# canvas/tools/film.mjs keeps a film's parts beside it and, while it draws, the page it draws them from: built
+# with a real song's pack, that page holds a slice of it
+*.parts/
+*.parts-*/
 
 # generate_fixtures.py writes here on every local/CI demo run. The media
 # inside is already caught by the extensions above, but the *_fixtures/

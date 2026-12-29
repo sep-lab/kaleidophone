@@ -40,7 +40,7 @@ for (const id of pieces) {
     // and nothing personal: no home-directory paths
     assert.ok(!/\/Users\/[^/\s<]+\/|\/home\/[^/\s<]+\//.test(html), 'no absolute home paths');
     const spec = JSON.parse(fs.readFileSync(path.join(CANVAS, 'pieces', id, 'piece.json'), 'utf8'));
-    for (const f of spec.fonts || []) assert.ok(html.includes(`font-family:'${f.family}';font-weight:${f.weight};src:url(data:font/woff2;base64,`), `${f.family} ${f.weight} inlined`);
+    for (const f of spec.fonts || []) assert.ok(html.includes(`font-family:'${f.family}';font-weight:${f.weight};${f.style ? `font-style:${f.style};` : ''}src:url(data:font/woff2;base64,`), `${f.family} ${f.weight} inlined`);
     for (const name of Object.keys(spec.bake || {})) assert.ok(html.includes(`const ${name} = `), `${name} baked`);
   });
 
@@ -63,9 +63,12 @@ for (const id of pieces) {
     const spec = JSON.parse(fs.readFileSync(path.join(CANVAS, 'pieces', id, 'piece.json'), 'utf8'));
     const html = fs.readFileSync(buildPiece(id, { song: synthFor(id), out: path.join(tmp, `${id}.fonts.html`), quiet: true }), 'utf8');
     const credits = html.match(FONT_CREDIT) || [];
-    assert.equal(credits.length, (spec.fonts || []).length);
-    for (const f of spec.fonts || []) {
-      const c = credits.find(x => x.startsWith(`/*! font: ${f.family} ${f.weight} | `));
+    // a piece made of pieces ("uses") has theirs as well, each file once
+    const all = [spec, ...(spec.uses || []).map(u => JSON.parse(fs.readFileSync(path.join(CANVAS, 'pieces', u, 'piece.json'), 'utf8')))].flatMap(s => s.fonts || []);
+    const fonts = all.filter((f, i) => all.findIndex(g => g.file === f.file) === i);
+    assert.equal(credits.length, fonts.length);
+    for (const f of fonts) {
+      const c = credits.find(x => x.startsWith(`/*! font: ${f.family} ${f.weight}${f.style ? ` ${f.style}` : ''} | `));
       assert.ok(c, `${f.family} ${f.weight} credited`);
       assert.match(c, /\| (OFL-1\.1|Apache-2\.0) \| Copyright /, c);
     }
@@ -115,7 +118,7 @@ test('the lib loads in dependency order, or the build says which comes first', (
   assert.throws(() => build('missing', ['core', 'ink'], 'const a = 1;\n'), fails(/has ink without live -- ink\.js needs core\.js, live\.js/));
   assert.throws(() => build('twice', ['core', 'core'], 'const a = 1;\n'), fails(/lists core twice/));
   assert.throws(() => build('nolib', ['core', 'nope'], 'const a = 1;\n'), fails(/canvas\/lib\/nope\.js does not exist/));
-  assert.deepEqual(LIB_ORDER, ['core', 'live', 'ink', 'rig', 'recursion', 'viewfinder', 'gl', 'photo']);
+  assert.deepEqual(LIB_ORDER, ['core', 'live', 'ink', 'rig', 'recursion', 'viewfinder', 'gl', 'photo', 'scene']);
 });
 
 // ---------------------------------------------------------------- the lib pin
@@ -143,6 +146,33 @@ test('"libVersion": refused, in one line, when the build can\'t honour it', () =
   assert.throws(() => pinned('pin2', ['core'], '0.4'), fails(/^pin2: piece\.json "libVersion" must be a release such as "0\.4\.0" \(got "0\.4"\)$/));
   assert.throws(() => pinned('pin3', ['core', 'live', 'recursion'], '0.4.0'), fails(/^pin3: piece\.json asks for lib "recursion" at libVersion 0\.4\.0, but canvas\/lib\/versions\/0\.4\.0\/ has no recursion\.js \(pinned there: core, live, ink, rig\)$/));
   assert.throws(() => pinned('pin4', [], '0.4.0'), fails(/^pin4: piece\.json has "libVersion" "0\.4\.0" but no "lib": there is nothing to pin$/));
+});
+
+// ---------------------------------------------------------------- a piece made of pieces
+test('"uses": each piece goes in whole, closed in a function of its own, with its bars, its looks, its fonts and its envelopes', () => {
+  const html = fs.readFileSync(buildPiece('sep-mix', { song: synthFor('sep-mix'), out: path.join(tmp, 'uses.html'), quiet: true }), 'utf8');
+  const spec = JSON.parse(fs.readFileSync(path.join(CANVAS, 'pieces', 'sep-mix', 'piece.json'), 'utf8')), js = scripts(html)[0].js;
+  assert.equal((js.match(/const USES = \{\};/g) || []).length, 1);
+  for (const id of spec.uses) {
+    const own = JSON.parse(fs.readFileSync(path.join(CANVAS, 'pieces', id, 'piece.json'), 'utf8'));
+    assert.ok(js.includes(`USES["${id}"] = {"bars":${own.scene.bars},"samples":${own.render.samples}}`), id);
+    for (const f of fs.readdirSync(path.join(CANVAS, 'pieces', id, 'src'))) assert.ok(js.includes(fs.readFileSync(path.join(CANVAS, 'pieces', id, 'src', f), 'utf8')), `${id}/${f}, byte for byte`);
+    for (const f of own.fonts) assert.equal(html.split(`font-family:'${f.family}';font-weight:${f.weight};${f.style ? `font-style:${f.style};` : 'src:'}`).length, 2, `${f.family} ${f.weight} ${f.style || ''}, once`);
+  }
+  assert.ok(JSON.parse(/const SCENE = (\{.*\});/.exec(js)[1]).env.rms.length > 1000, 'FARDA reads the loudness: its envelope is baked in');
+});
+
+test('"uses": refused, in one line, for anything but scene pieces built with the same lib', () => {
+  const use = (name, over) => {
+    const dir = fixture(name, ['core', 'scene'], 'scene({ init() {}, frame() {} });\n'), f = path.join(dir, 'piece.json');
+    fs.writeFileSync(f, JSON.stringify({ ...JSON.parse(fs.readFileSync(f, 'utf8')), scene: { bar: 0, bars: 2 }, ...over }));
+    return () => buildPiece(name, { dir, song: synthFor('template-scene'), out: path.join(tmp, `${name}.html`), quiet: true });
+  };
+  assert.doesNotThrow(use('uses0', { uses: ['template-scene'] }));
+  assert.throws(use('uses1', { uses: [] }), fails(/^uses1: piece\.json "uses" is a scene piece's list of the scene pieces it is made of$/));
+  assert.throws(use('uses2', { uses: ['minus'] }), fails(/^uses2: "uses" lists minus, which is not a scene piece$/));
+  assert.throws(use('uses3', { uses: ['sep-mix'] }), fails(/^uses3: "uses" lists sep-mix, which is a join itself$/));
+  assert.throws(use('uses4', { uses: ['emrooz-pad'] }), fails(/^uses4: it is built with lib as it is now, and emrooz-pad, which it uses, with 0\.6\.0: one page has one lib$/));
 });
 
 test('a syntax error is reported in the piece\'s own file and line', () => {
@@ -202,6 +232,8 @@ test('every piece\'s covers are at least 3000 px a side: what Spotify and Apple 
   for (const id of pieces) {
     const spec = JSON.parse(fs.readFileSync(path.join(CANVAS, 'pieces', id, 'piece.json'), 'utf8'));
     if (!spec.covers) continue;
+    // a scene piece's covers are pictures of its film (the cover a reel is given), not release art: the film's own size
+    if (spec.scene) { assert.deepEqual(spec.covers.size, [spec.render.w, spec.render.h], id); continue; }
     assert.ok(Math.min(...spec.covers.size) >= 3000, `${id}: covers.size is ${spec.covers.size.join('x')}`);
   }
 });
