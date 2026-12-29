@@ -25,7 +25,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   CANVAS, UsageError, RunError, main, onCleanup, parseArgs, helpText, firstLine, loadPiece, loadDriver, loadSong,
-  launch, openPiece, assertPageOk, buildForRun, pieceVariants, resolveVariant, variantTag, withVariant, BROWSERS, browserKind, capture, chipLost, throughResets,
+  launch, openPiece, assertPageOk, buildForRun, pieceVariants, resolveVariant, variantTag, withVariant, BROWSERS, browserKind, capture, chipLost, throughResets, initPage,
 } from './lib/common.mjs';
 import { drawSheet } from './lib/sheet.mjs';
 import { gpuSlot } from './lib/gpu.mjs';
@@ -163,12 +163,14 @@ await main(async () => {
     const viewport = { width: Math.min(w, 1080), height: Math.min(h, 1920) };
     const open = async () => {
       const page = await openPiece(browser, html, query, viewport, { allowPageErrors });
-      await guard('init', () => drv.init(page, pack, opts));
-      assertPageOk(page, `${id}: init`);
+      try {
+        await guard('init', () => initPage(drv, page, pack, opts, kind !== 'canvas2d'));
+        assertPageOk(page, `${id}: init`);
+      } catch (e) { page.close().catch(() => { /* already gone */ }); throw e; }
       return page;
     };
     // stateless: one page draws every t. Stateful: a fresh page per t (see the header).
-    let page = drv.stateful ? null : await open();
+    let page = null;
     for (const t of times) {
       const [res, f] = await again(`t ${t}`, () => page, async reset => {
         let drawn;
@@ -180,7 +182,7 @@ await main(async () => {
           const wn = Math.round((drv.warmup || 3) * o.fps);
           for (let i = -wn; i <= 0; i++) drawn = await guard(`t ${t}`, () => drv.draw(page, withVariant(drv.frame(t + i / o.fps, pack, o), choice)));
         } else {
-          if (reset) page = await open();
+          if (reset || !page) page = await open();
           drawn = await guard(`t ${t}`, () => drv.draw(page, withVariant(drv.frame(t, pack, opts), choice)));
         }
         assertPageOk(page, `${id}: t ${t}`);

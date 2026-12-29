@@ -61,7 +61,7 @@ import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import {
   UsageError, RunError, main, onCleanup, parseArgs, helpText, firstLine, loadPiece, loadDriver, loadSong,
-  launch, openPiece, assertPageOk, buildForRun, requireFfmpeg, requireFfprobe, ffmpegSink, capture, chipLost, throughResets,
+  launch, openPiece, assertPageOk, buildForRun, requireFfmpeg, requireFfprobe, ffmpegSink, capture, chipLost, throughResets, initPage,
   RENDER_COLOR, COLOR_TAGS, colorProblems, hasFfprobe, BROWSERS, browserKind, rendererString,
   keyTimesToFrames, toolVersion, pieceVariants, resolveVariant, withVariant, planRender, concatList,
   ffmpegPath, ffmpegRecord, pinnedWorkers,
@@ -247,8 +247,10 @@ await main(async () => {
       try { d.plan(pack, { ...ro, snap: false }); } catch (e) { throw new RunError(`${id}: its driver could not plan the window from this song pack: ${firstLine(e.message)}`); }
     }
     const page = await openPiece(await theBrowser(), html, d.query({ w, h, seed: opts.seed }), { width: Math.min(w, 1080), height: Math.min(h, 1920) }, { allowPageErrors });
-    await d.init(page, pack, ro);
-    assertPageOk(page, `${id}: init`);
+    try {
+      await initPage(d, page, pack, ro, !!R.webgl);
+      assertPageOk(page, `${id}: init`);
+    } catch (e) { page.close().catch(() => { /* already gone */ }); throw e; }
     const draw = async i => {
       const t = t0 + i / fps;
       try { await d.draw(page, withVariant(d.frame(t, pack, ro), p.variant)); } catch (e) {
@@ -287,14 +289,14 @@ await main(async () => {
     let on = null; // the page that draws, and what it can do (openRun)
     // fn, and when the system took the graphics chip back under it, fn(true) on a fresh page
     const steady = (i, fn) => throughResets(async again => { if (again) on = await openRun(p); return await fn(again); },
-      async e => !!R.webgl && !drv.stateful && !failed && await chipLost(on.page, on.d.canvasSelector, e),
+      async e => !!R.webgl && !drv.stateful && !failed && await chipLost(on?.page, on?.d.canvasSelector, e),
       () => {
         resets++;
         console.warn(`warning: ${id}: the graphics chip was reset at frame ${i}: drawing it again on a fresh page`);
-        on.page.close().catch(() => { /* it went down with the chip */ });
+        on?.page.close().catch(() => { /* it went down with the chip */ });
       });
     try {
-      on = await openRun(p);
+      await steady(run.a, async again => { if (!again) on = await openRun(p); });
       const { d } = on;
       // a stateful piece has no frame N without the frames before it: replay them (from the warm-up,
       // or from the window's first frame) without writing, so a resumed window matches a whole one and

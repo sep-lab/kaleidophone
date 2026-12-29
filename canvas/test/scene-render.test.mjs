@@ -23,8 +23,9 @@ const framemd5 = file => spawnSync('ffmpeg', ['-v', 'error', '-i', file, '-f', '
 const side = file => JSON.parse(fs.readFileSync(`${file}.json`, 'utf8'));
 
 // ---------------------------------------------------------------- the chip is taken back
-// A piece of our own, in a folder of our own. Its driver loses the page's WebGL context just before frame 3, once,
-// the way a system that resets the GPU does (WEBGL_lose_context is made for this).
+// A piece of our own, in a folder of our own. Its driver loses the page's WebGL context once, just before frame 3 or
+// while the page is still building its world, the way a system that resets the GPU does (WEBGL_lose_context is made
+// for this).
 const pieces = path.join(tmp, 'pieces'), dir = path.join(pieces, 'lost');
 fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
 fs.writeFileSync(path.join(dir, 'piece.json'), JSON.stringify({
@@ -38,10 +39,16 @@ scene({
   frame(t, i) { gl.clearColor(t / 2, (i % 5) / 5, 0.5, 1); gl.clear(gl.COLOR_BUFFER_BIT); },
 });
 `);
-fs.writeFileSync(path.join(dir, 'driver.mjs'), `let lost = !process.env.KP_LOSE;
+fs.writeFileSync(path.join(dir, 'driver.mjs'), `const at = process.env.KP_LOSE;
+let lost = !at;
+const lose = async page => { lost = true; await page.evaluate(() => document.getElementById('c').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()); };
 export default {
+  async init(page, pack, opts) {
+    await page.evaluate(o => window.__init(o), { fps: opts.fps, samples: opts.samples });
+    if (at === 'init' && !lost) { await lose(page); throw new Error('a shader did not compile'); }
+  },
   async draw(page, p) {
-    if (p.i === 3 && !lost) { lost = true; await page.evaluate(() => document.getElementById('c').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()); }
+    if (at === 'frame' && p.i === 3 && !lost) await lose(page);
     await page.evaluate(q => window.__frame(q), p);
   },
 };
@@ -53,11 +60,16 @@ const args = out => ['lost', '--song', pack, '--crf', '0', '--browser', 'cpu', '
 test('a render whose graphics chip is reset draws that picture again and comes out the same', { skip }, () => {
   const a = path.join(tmp, 'whole.mp4'), b = path.join(tmp, 'reset.mp4');
   const calm = tool('render.mjs', args(a), { KALEIDOPHONE_PIECES: pieces }); assert.equal(calm.code, 0, calm.err);
-  const hit = tool('render.mjs', args(b), { KALEIDOPHONE_PIECES: pieces, KP_LOSE: '1' }); assert.equal(hit.code, 0, hit.err);
-  assert.match(hit.err, /the graphics chip was reset at frame 3: drawing it again on a fresh page/);
-  assert.equal(side(a).tools.resets, 0); assert.equal(side(b).tools.resets, 1);
   const want = framemd5(a); assert.equal(want.length, 24); assert.ok(new Set(want).size > 12, 'the frames differ from each other');
-  assert.deepEqual(framemd5(b), want);
+  assert.equal(side(a).tools.resets, 0);
+  for (const [when, said] of [['frame', /the graphics chip was reset at frame 3: drawing it again on a fresh page/], ['init', /the graphics chip was reset at frame \d+: drawing it again on a fresh page/]]) {
+    const hit = tool('render.mjs', args(b), { KALEIDOPHONE_PIECES: pieces, KP_LOSE: when }); assert.equal(hit.code, 0, hit.err);
+    assert.match(hit.err, said); assert.equal(side(b).tools.resets, 1, when);
+    assert.deepEqual(framemd5(b), want, when);
+  }
+  // a still too, whose page is lost before it has drawn anything
+  const still = tool('still.mjs', ['lost', '--song', pack, '--t', '0.5', '--browser', 'cpu', '--out', tmp], { KALEIDOPHONE_PIECES: pieces, KP_LOSE: 'init' }); assert.equal(still.code, 0, still.err);
+  assert.match(still.err, /the graphics chip was reset at t 0.5: drawing it again on a fresh page/); assert.ok(fs.existsSync(path.join(tmp, 'lost_0.500.png')));
 });
 
 test('a piece that is broken, not unlucky, still fails at once', { skip }, () => {

@@ -682,8 +682,19 @@ export async function chipLost(page, selector, error) {
   if (/the graphics chip was reset/.test(String(error && error.message))) return true;
   if (!page) return false;
   try {
-    return await page.evaluate(sel => { const c = document.querySelector(sel), gl = c && c.getContext('webgl2'); return !!gl && gl.isContextLost(); }, selector);
+    return await page.evaluate(sel => {
+      const c = document.querySelector(sel), gl = (c && c.getContext('webgl2')) || (typeof GLX !== 'undefined' && GLX.gl);
+      return !!gl && gl.isContextLost();
+    }, selector);
   } catch { return true; }
+}
+
+// A driver's init on a page just opened. A world that can't be built because the chip was taken back meanwhile
+// fails with whatever its shaders say about that, so ask, and give the real reason (chipLost knows it).
+export async function initPage(drv, page, pack, opts, webgl) {
+  try { await drv.init(page, pack, opts); } catch (e) {
+    throw webgl && await chipLost(page, drv.canvasSelector, e) ? new Error('the graphics chip was reset') : e;
+  }
 }
 
 // fn(false), and as long as `lost(error)` says the graphics chip was taken back under it, fn(true): the same

@@ -477,7 +477,8 @@ jobs:
     # (.github/actions/canvas-env) on one image. It stays green before any change to canvas/lib lands.
     name: Frozen pieces (pages byte for byte, golden frames pixel for pixel)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # about eight, six of them the scene pieces on software WebGL
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: canvas
@@ -512,7 +513,7 @@ jobs:
     name: Golden frames, re-recorded (on request)
     if: github.event_name == 'workflow_dispatch' && inputs.golden_update
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: canvas
