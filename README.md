@@ -171,7 +171,7 @@ The canvas engine lives in [`canvas/`](canvas/README.md) (Node 20+):
 cd canvas && npm ci && npx playwright-core install chromium
 node tools/build.mjs --all && open dist/should-i.html                     # play a piece live
 node tools/render.mjs same-as-you --song out/songs/same-as-you.songpack.json --t0 62.255 --dur 10 --out heart.mp4
-node tools/film.mjs naboodam-salt --song out/songs/naboodam-salt.songpack.json --out salt.mp4   # a scene, on the GPU on a Mac
+node tools/film.mjs naboodam-salt --song out/songs/naboodam-salt.songpack.json --out out/salt.mp4   # a scene, on the GPU on a Mac
 ```
 
 Or the footage pipeline end to end, with nothing of your own:

@@ -200,7 +200,7 @@ function page(items, { fonts, og }) {
   const works = items.filter(i => i.role !== 'template'), tpl = items.find(i => i.role === 'template');
   const title = `kaleidophone gallery — ${ARTIST.name}`;
   const description = `Song-driven canvas pieces by ${ARTIST.name}: each one plays live, renders its own music video deterministically, and draws its own covers.`;
-  const count = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'][works.length] ?? String(works.length);
+  const count = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'][works.length] ?? String(works.length);
   const years = [...new Set(works.map(w => w.year))].sort();
   const artist = `<a href="${ARTIST.url}">${ARTIST.name}</a>`;
   // the preview shows one poster per work: describe it with the first sentence of each alt
@@ -297,7 +297,7 @@ ${items.some(i => i.titleFa) ? `<link rel="preload" href="fonts/${path.basename(
 <header>
   <h1>KALEIDOPHONE<span>.</span></h1>
   <p>Music videos written as code. Each piece below is one HTML file that plays live (click it; the drawn ones take a track you drop on them),
-  renders its own film frame by frame, and draws its own covers.${works.length ? ` ${count} song${works.length === 1 ? '' : 's'} by ${artist}, ${years.join(', ')}.` : ''}</p>
+  renders its own film frame by frame, and draws its own covers.${works.length ? ` ${count} piece${works.length === 1 ? '' : 's'} by ${artist}, ${years.join(', ')}.` : ''}</p>
 </header>
 <main>
   <section class="grid" aria-label="Pieces">
