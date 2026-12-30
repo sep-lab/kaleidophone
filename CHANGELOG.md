@@ -5,6 +5,12 @@ follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed
+
+- **The gallery draws only what is new or has changed.** Everything else is taken over from the published site, checked by
+  its sha256 (`canvas/tools/lib/last.mjs`; `--last <folder|url>`, `--fresh`). A push that adds one piece takes minutes
+  instead of the better part of an hour, which was close to the job's limit.
+
 ## [0.7.0] — 2026-12-30
 
 **A piece that listens.** PAKHSH, the sixth song of S(EP), is a man whose head is a dandelion, and every word

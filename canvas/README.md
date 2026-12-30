@@ -276,6 +276,11 @@ shows of the piece: a clip rendered from its synthetic twin by `tools/gallery.mj
 
 The README's table of clips repeats each `alt`: change both together.
 
+A finished piece looks the same every time, so the gallery draws only what is new or has changed and takes the rest over from
+the site as it stands: `gallery/manifest.json` says what each piece's pictures were made from and their sha256. On your own
+machine `--last <folder|url>` names the gallery to take over from; `--fresh` draws everything. Raise `DRAW` in
+`tools/gallery.mjs` when a clip, a poster or a cover is to be made in another way.
+
 ## Song packs: real ones stay private
 
 A song pack is the analysed song as JSON: 100 Hz envelopes, the beat grid, and
