@@ -10,13 +10,14 @@ follows [Keep a Changelog](https://keepachangelog.com/).
 **A piece that listens.** PAKHSH, the sixth song of S(EP), is a man whose head is a dandelion, and every word
 takes seeds with it. The words are the hits of the song, or, on the live page, yours. With it come the parts it is
 made of, for any scene to use, and two checks on finished films. Techniques
-[#111–#118](docs/TECHNIQUES.md#111-hairs-exactly-as-wide-as-they-are).
+[#111–#119](docs/TECHNIQUES.md#111-hairs-exactly-as-wide-as-they-are).
 
 ### Added — a piece that listens (PAKHSH)
 
 - **`canvas/pieces/pakhsh-seeds`**, frozen, with an invented song as its twin: some twenty thousand hairs in soft
-  focus, a pigeon, and a word written across the sky, from right to left. `--flags word=…` writes any other word or
-  name, a Latin one from the left. [The case study](docs/case-studies/s-ep.md#the-sixth-song) has the sixth song.
+  focus, a pigeon, and a word written across the sky, from right to left. `--flags '{"word": "…", "hour": 21}'` writes any other word
+  or name, a Latin one from the left, in the light of any hour: dawn, gold, dusk, or a night with stars, a moon and lit
+  windows. [The case study](docs/case-studies/s-ep.md#the-sixth-song) has the sixth song.
 - **`canvas/lib/listen.js`** and **`hears: true`** in `lib/scene.js`: a scene that can be spoken to. Held, it speaks
   for you; with M, the microphone. The ear learns what is loud for this room and this voice and writes the words
   down as a song pack has its hits. Nothing is recorded and no request is made.

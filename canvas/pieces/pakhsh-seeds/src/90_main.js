@@ -5,7 +5,7 @@
 // The words are the hits of the song. Or they are yours: the piece listens (lib/listen.js), and then every word you
 // say is a hit, and a shout is the loudest one. Times are the piece's own, a beat takes 0.5 s here.
 const BEAT = 0.5, LOUDEST = 20 * BEAT, RETURN = 35 * BEAT, NEAR = [12 * BEAT, 16 * BEAT];
-let world, seeds, story, spoken, pictures, loopDur;
+let world, seeds, story, spoken, pictures, loopDur, hour;
 
 // a voice made of its words: how loud he is at time t
 const voiceOf = words => t => {
@@ -24,7 +24,7 @@ function heardStory(ear) {
 scene({
   beat: BEAT, idle: 5, live: 2, hears: true,
   async init({ canvas, song, dur, W, H, fps, set }) {
-    const word = String(set.word || 'پخش').slice(0, 40);
+    const word = String(set.word || 'پخش').slice(0, 40); hour = +(set.hour ?? 13);   // --flags '{"word": "...", "hour": 21}'
     await document.fonts.load('900 60px Vazirmatn', word);
     chipOpen(canvas); world = openWorld({ W, H, quality: H < 900 ? 0.6 : 1 }); await smallLines(world, 'PAKHSH', 'S(EP), Sep The Concept');
     seeds = wordFor(word); pictures = fps; loopDur = dur;
@@ -38,7 +38,7 @@ scene({
     world.begin();
     for (let k = 0; k < n; k++) {
       const u = t + (sceneLook(k, n).time - 0.5) * 0.55 * open / pictures;
-      world.look(camera(u), { t: u, seeds, now, voice, sway: tellingSway(u, voice, dur), drift: 34 * Math.sin(TAU * u / dur), wipe: tellingWipe(u, burst), back: settled(u, now.home - 0.2, ear ? over - 0.2 : dur), rise: ear ? 1 : smooth(-0.02, 0.5, u) });
+      world.look(camera(u), { t: u, seeds, now, voice, sway: tellingSway(u, voice, dur), drift: 34 * Math.sin(TAU * u / dur), wipe: tellingWipe(u, burst), back: settled(u, now.home - 0.2, ear ? over - 0.2 : dur), rise: ear ? 1 : smooth(-0.02, 0.5, u), hour });
     }
     world.develop(n, i, settled(t, burst + 2.65, burst + 3.35) * (1 - settled(t, now.home - 0.35, now.home + 0.1)));
     return ear ? t > over : false;

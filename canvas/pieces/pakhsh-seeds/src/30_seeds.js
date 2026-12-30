@@ -49,7 +49,7 @@ void main() {
   corner(c, from, to, s0, s1, w * (1.0 - 0.55 * k0), w * (1.0 - 0.55 * k1), colour);
 }`;
 
-const SEAT = 196, HEAD = [540, 700], MOUTH = [0.72, -0.12, 0.68], SUN = [-0.52, -0.60, -0.61], SUNLIGHT = [1.34, 1.16, 0.90], SKYLIGHT = [0.40, 0.52, 0.68];
+const SEAT = 196, HEAD = [540, 700], MOUTH = [0.72, -0.12, 0.68], SUN = [-0.52, -0.60, -0.61];
 const settle = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * x * (x * (6 * x - 15) + 10); };   // softer at both ends than the lib's ease
 const away = (d, m) => d[0] * m[0] + d[1] * m[1] + d[2] * m[2];
 const UP = 430;                                   // how far the camera looks up in the end

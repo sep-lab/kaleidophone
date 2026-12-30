@@ -52,7 +52,7 @@ const FROZEN = {
   'sep-mix': { release: '0.6.0', bytes: 791589, sha256: '16ca465440dc52dc98d10869bf9a90a9957d9df86dc67e275ff1093eea706b99' },
   // ---- end of S(EP)
   // PAKHSH (v0.7.0): the sixth song of S(EP), and the first piece that listens
-  'pakhsh-seeds': { release: '0.7.0', bytes: 233456, sha256: 'd38d57cd52a761b68d560528f0597e7b953127efb22626480dfd19d5a0a7971f' },
+  'pakhsh-seeds': { release: '0.7.0', bytes: 239432, sha256: '1325073641d41584796157b7dce2f2dda5314c2c4b08352d3317dded684b588d' },
 };
 
 // Each frozen piece's twin: its synthetic.json as committed, and the pack tools/synth.mjs makes from it
