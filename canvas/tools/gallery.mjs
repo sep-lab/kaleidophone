@@ -3,7 +3,11 @@
 // a poster and a cover, plus the live pieces themselves, as a static site.
 //
 //   node tools/gallery.mjs --out ../site [--only should-i,minus] [--w 360] [--fps 12]
-//                          [--site-url https://sep-lab.github.io/kaleidophone/] [--keep]
+//                          [--site-url https://sep-lab.github.io/kaleidophone/] [--last <folder|url>] [--fresh] [--keep]
+//
+// Only what is new or has changed is drawn. The rest is taken over from the last gallery (--last: a folder this tool wrote,
+// or a published site). On GitHub's runners that is the published site itself; elsewhere nothing, unless you say so.
+// --fresh draws everything.
 //
 // Nothing this writes is committed. CI runs it on every push to main and publishes the result
 // with GitHub Pages (.github/workflows/pages.yml), so the README can show the work while the
@@ -25,6 +29,7 @@ import { execFileSync } from 'node:child_process';
 import { CANVAS, DIST, parseArgs, die, listPieces, loadPiece } from './lib/common.mjs';
 import { buildPiece, retitle } from './build.mjs';
 import { synthFor } from './synth.mjs';
+import { keep, lastEntries, madeFrom, sha256 } from './lib/last.mjs';
 
 const A = parseArgs();
 const OUT = path.resolve(A.out || path.join(CANVAS, '..', 'site'));
@@ -36,6 +41,9 @@ const VAZIR = 'vazirmatn/fonts/webfonts/Vazirmatn-Regular.woff2';   // the page'
 const GW = +(A.w || 360), GH = Math.round(GW * 16 / 9), GFPS = +(A.fps || 12);
 const FIRST_ROW = 4;   // the grid's widest row (4 columns): those clips load eagerly, the rest lazily
 const only = A.only ? String(A.only).split(',') : null;
+const last = A.last === true || (!A.last && process.env.GITHUB_ACTIONS) ? SITE : A.last;
+const LAST = A.fresh || !last ? null : /^https?:/.test(last) ? last.replace(/\/*$/, '/') : path.resolve(last);
+const DRAW = 1;   // raise it when a clip, a poster or a cover is made in another way below: then all of them are drawn again
 const node = process.execPath;
 const run = (args, opts = {}) => execFileSync(node, args, { cwd: CANVAS, stdio: ['ignore', 'pipe', 'inherit'], ...opts }).toString();
 const ff = args => execFileSync('ffmpeg', ['-y', '-v', 'error', ...args], { stdio: ['ignore', 'inherit', 'inherit'] });
@@ -54,7 +62,8 @@ for (const d of ['gallery', 'pieces', 'fonts', 'licenses']) fs.mkdirSync(path.jo
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kp-gallery-'));   // private to this run, so two runs can't collide
 process.on('exit', () => { if (A.keep) console.log(`kept the intermediate renders in ${tmp}`); else fs.rmSync(tmp, { recursive: true, force: true }); });
 
-const manifest = [];
+const manifest = [], before = await lastEntries(LAST);
+if (LAST) console.log(before.size ? `the last gallery has ${before.size} pieces: ${LAST}` : `no last gallery at ${LAST}: everything is drawn`);
 for (const { id, s, g } of entries) {
   const song = synthFor(id);
   buildPiece(id, { song });
@@ -63,6 +72,26 @@ for (const { id, s, g } of entries) {
   if (!/<title>[\s\S]*?<\/title>/i.test(html)) console.warn(`${id}: the built page has no <title> to normalise`);
   fs.writeFileSync(path.join(OUT, 'pieces', `${id}.html`), retitle(html, s));
 
+  // as it is in the last gallery, if nothing it is made from has changed
+  const files = { clip: `gallery/${id}.webp`, poster: `gallery/${id}.jpg`, ...(g.cover ? { cover: `gallery/${id}-cover.jpg` } : {}) };
+  const { t0, dur, fps, poster, quality, samples, mode, card, cover } = g;   // its words, its link and its place may change without a new picture
+  const from = madeFrom({
+    draw: DRAW, size: [GW, GH], entry: { t0, dur, fps, poster, quality, samples, mode, card, cover }, spec: { ...s, gallery: null, summary: null },
+    page: fs.readFileSync(path.join(DIST, `${id}.html`)), song: fs.readFileSync(song),
+  });
+  if (await keep(LAST, before.get(id), from, files, OUT)) console.log(`${id}: taken over from the last gallery`);
+  else draw(id, s, g, song);
+  const own = Object.fromEntries(Object.entries(files).map(([k, f]) => [k, sha256(fs.readFileSync(path.join(OUT, f)))]));
+  manifest.push({
+    id, order: g.order ?? null, title: s.title, titleFa: s.titleFa || null, artist: s.artist, year: s.year, medium: s.medium,
+    summary: s.summary, alt: g.alt || s.title, role: g.role || 'piece',
+    clip: files.clip, poster: files.poster, posterAt: g.poster, cover: files.cover ?? null,
+    live: `pieces/${id}.html`, listen: g.listen || null, source: `${REPO}/tree/main/canvas/pieces/${id}`, from, sha256: own,
+  });
+}
+
+// ---------------------------------------------------------------- one piece's pictures
+function draw(id, s, g, song) {
   // the clip: rendered at the gallery size, silent, then an animated WebP and a poster frame
   const mp4 = path.join(tmp, `${id}.mp4`);
   const extra = [];
@@ -93,12 +122,6 @@ for (const { id, s, g } of entries) {
     ff(['-i', png, '-vf', 'scale=min(900\\,iw):-1:flags=lanczos', '-q:v', '3', cover]);
   }
   console.log(`${id}: webp ${kb(webp)} KB (q${g.quality}), poster ${kb(poster)} KB at ${g.poster} s${cover ? `, cover ${kb(cover)} KB` : ''}`);
-  manifest.push({
-    id, order: g.order ?? null, title: s.title, titleFa: s.titleFa || null, artist: s.artist, year: s.year, medium: s.medium,
-    summary: s.summary, alt: g.alt || s.title, role: g.role || 'piece',
-    clip: `gallery/${id}.webp`, poster: `gallery/${id}.jpg`, posterAt: g.poster, cover: cover ? `gallery/${id}-cover.jpg` : null,
-    live: `pieces/${id}.html`, listen: g.listen || null, source: `${REPO}/tree/main/canvas/pieces/${id}`,
-  });
 }
 
 const works = manifest.filter(i => i.role !== 'template');
