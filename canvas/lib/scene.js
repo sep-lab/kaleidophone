@@ -11,7 +11,8 @@
      scene({
        beat: 0.5,                     optional: the piece's own clock (below)
        async init({ canvas, song, dur, W, H, fps, samples, set, live }) { ... },
-       frame(t, i, n, open) { ... },  draw the picture of loop time t: frame number i, from n looks
+       frame(t, i, n, open, ear) { ... },  draw the picture of loop time t: frame number i, from n looks
+       hears: true,                   optional: the piece can listen (below)
      });
 
    - The film is a LOOP: a whole number of bars of the song, "scene": {"bar", "bars"} in
@@ -34,6 +35,12 @@
    - beat: the seconds one beat takes on the clock the piece was choreographed on. The stage
      stretches that clock onto the song's grid, so times written on the grid of a 0.5 s beat stay
      on the grid of any song (docs/TECHNIQUES.md, "a score clock"). Without it: loop seconds.
+
+   - hears: a piece that lists "listen" in its lib can be spoken to on its live page: hold it and
+     it speaks, or press M and speak into the microphone. frame then gets an Ear as well, and the
+     words heard so far instead of the song's hits; t is the seconds since it began to listen. It
+     is the same picture of the same score, only the score is being written. frame returns true
+     when its story is told: the ear forgets, and it begins again.
 
    Modes, off the URL, as every piece: live (click: the loop, with the song pack's drums played
    by a small synthesiser), ?render=1 (tools/render.mjs and still.mjs). A dropped track can't
@@ -117,6 +124,8 @@ function sceneOpen(piece, S, canvas, { W, H, fps, samples, set = {}, live = fals
       const gl = canvas.getContext('webgl2');
       if (gl && gl.isContextLost()) throw new Error('the graphics chip was reset');
     },
+    // the picture of what an ear has heard by now, t seconds since it began to listen
+    hear: (t, i, n, ear) => piece.frame(t, i, n, 1, ear),
   };
 }
 // A piece inside a piece: the join of several (piece.json "uses", pieces/sep-mix). The build puts each piece it
@@ -149,36 +158,62 @@ function scene(piece) {
     const t = wrap(p.beat !== undefined ? p.beat * SCENE.period : p.t - SCENE.t0);
     await stage.draw(t, p.i || 0, p.n);
   };
+  // the picture of what an ear has heard by now, t seconds since it began: what somebody said once can be drawn again, as big as a film
+  if (piece.hears) window.__hear = (t, i, n, ear) => stage.hear(t, i, n, ear);
   window.__ready = true;
 }
 
 // ---------------------------------------------------------------- live: the loop, and the drums it is drawn to
+/* global Ear, fingerVoice, openMicrophone */
 function scenePlay(piece, canvas) {
   const hint = document.getElementById('hint'), say = s => { if (hint) { hint.textContent = s; hint.classList.toggle('off', !s); } };
   const title = hint ? hint.textContent : '', h = Math.min(1280, Math.round(innerHeight * Math.min(2, devicePixelRatio || 1) / 2) * 2), w = Math.round(h * 9 / 32) * 2;
-  let stage = null, ac = null, start = 0, on = false, n = piece.live || 2, slow = 0, i = 0, next = 0, drums = null;
+  const hears = piece.hears && typeof Ear !== 'undefined', how = hears ? 'click to play, hold to speak for it, M to speak yourself' : 'click to play';
+  let stage = null, ac = null, start = 0, on = false, n = piece.live || 2, slow = 0, i = 0, next = 0, drums = null, ear = null, since = 0, held = -1, mic = null, hold = 0;
   canvas.style.height = '100vh'; canvas.style.width = 'auto';
+  const seconds = () => performance.now() / 1000;
   const boot = async () => {
     say(`${title}  drawing the scene…`);
     await new Promise(r => setTimeout(r, 30));
-    try { stage = sceneOpen(piece, SCENE, canvas, { W: w, H: h, fps: 30, samples: n, live: true }); await stage.init(); await stage.draw(((piece.idle || 0) * SCENE.period) % SCENE.dur, 0, 4); say(`${title}  click to play`); } catch (e) { say(`${title}  this browser could not draw it: ${e.message.slice(0, 120)}`); throw e; }
+    try { stage = sceneOpen(piece, SCENE, canvas, { W: w, H: h, fps: 30, samples: n, live: true }); await stage.init(); await stage.draw(((piece.idle || 0) * SCENE.period) % SCENE.dur, 0, 4); say(`${title}  ${how}`); } catch (e) { say(`${title}  this browser could not draw it: ${e.message.slice(0, 120)}`); throw e; }
   };
   const loop = async () => {
-    if (!on) return;
-    const now = ac.currentTime - (ac.outputLatency || 0) - start, t0 = performance.now();
-    while (next < now + 0.25) { drums(next, start); next += 0.05; }
-    await stage.draw(((now % SCENE.dur) + SCENE.dur) % SCENE.dur, i++, n);
+    if (!on && !ear) return;
+    const t0 = performance.now();
+    if (ear) {
+      const t = seconds() - since; ear.hear(t, mic ? mic.rms() : fingerVoice(held < 0 ? -1 : t - held));
+      if (await stage.hear(t, i++, n, ear)) { ear.forget(); since = seconds(); held = -1; }
+    } else {
+      const now = ac.currentTime - (ac.outputLatency || 0) - start;
+      while (next < now + 0.25) { drums(next, start); next += 0.05; }
+      await stage.draw(((now % SCENE.dur) + SCENE.dur) % SCENE.dur, i++, n);
+    }
     // as many looks as this machine draws in time
     slow = slow * 0.8 + (performance.now() - t0) * 0.2;
     if (slow > 34 && n > 1) { n--; slow = 24; } else if (slow < 12 && n < 12) { n++; slow = 20; }
     requestAnimationFrame(loop);
   };
-  addEventListener('click', () => {
+  const quiet = () => { if (ac && on) ac.suspend(); on = false; };
+  const hush = () => { ear = null; held = -1; if (mic) mic.close(); mic = null; };
+  const play = () => {
     if (!stage) return;
-    if (!ac) { ac = new AudioContext(); drums = sceneDrums(ac, SCENE); start = ac.currentTime + 0.12; next = 0; }
+    if (ear) { hush(); say(`${title}  ${how}`); return; }
+    if (!ac) ac = new AudioContext();
+    if (!drums) { drums = sceneDrums(ac, SCENE); start = ac.currentTime + 0.12; next = 0; }
     on = !on;
-    if (on) { ac.resume(); say(''); requestAnimationFrame(loop); } else { ac.suspend(); say(`${title}  click to play`); }
-  });
+    if (on) { ac.resume(); say(''); requestAnimationFrame(loop); } else { ac.suspend(); say(`${title}  ${how}`); }
+  };
+  // held: the piece begins to listen, to a finger; `mic` is a microphone that somebody has said yes to
+  const listen = () => { if (ear) return; quiet(); ear = new Ear(); since = seconds(); say(''); requestAnimationFrame(loop); };
+  if (!hears) addEventListener('click', play);
+  else {
+    addEventListener('pointerdown', () => { if (!stage) return; clearTimeout(hold); hold = setTimeout(() => { hold = 0; listen(); if (!mic) held = seconds() - since; }, 220); });
+    addEventListener('pointerup', () => { if (hold) { clearTimeout(hold); hold = 0; play(); } held = -1; });
+    addEventListener('keydown', async e => {
+      if (!stage || (e.key !== 'm' && e.key !== 'M') || mic) return;
+      try { ac ||= new AudioContext(); if (on) quiet(); await ac.resume(); const m = await openMicrophone(ac); listen(); mic = m; say('Say something. Nothing is kept, nothing is sent.'); setTimeout(() => mic === m && say(''), 4000); } catch { say(`${title}  no microphone: hold it instead`); }
+    });
+  }
   boot();
 }
 // the song pack's hits as sound: a sine that falls, filtered noise. For a page that has no song in it
