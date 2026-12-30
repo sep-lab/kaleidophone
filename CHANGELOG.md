@@ -28,6 +28,8 @@ made of, for any scene to use, and two checks on finished films. Techniques
 - **`canvas/lib/hairs.js`**: soft lines that cover exactly their share of a pixel, in any order.
 - **`canvas/lib/letters.js`**: any word, Persian or Latin, as evenly thrown points, and the end it begins at.
 - The lib is pinned as `lib/versions/0.7.0/`.
+- **`"waits"`** in a gallery entry: a piece can be here before its song's film is out, and be shown after it. PAKHSH
+  does that until its reel.
 
 ### Added — checks on a finished film
 
