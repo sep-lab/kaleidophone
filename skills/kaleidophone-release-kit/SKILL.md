@@ -41,6 +41,20 @@ the one for strangers where the film is at its strongest. For a scene piece
 `--open <beat> --out film_b.mp4` writes the second film losslessly; its sidecar's
 `sound` says which two stretches of the song go under it, in order (#103).
 
+**The song is never cut** (#116). Pictures may come from anywhere in the film;
+under every reel, trial and Short lies one uncut stretch of the song, whatever
+its length. Bars that jump, even on the bar line and without a click, are heard
+by everybody who knows it, the artist first. Prove it on the finished files:
+
+```bash
+kaleidophone one-piece *_reel.mp4 *_short.mp4 --song Song.wav     # exit 3 and the place, when one was cut
+```
+
+**Look at what a phone gets** (#117) before the artist does, for anything with
+grain, salt, rain, fur or stars in it: `kaleidophone phone-check reel.mp4 --sheet
+weak.jpg` presses it like a platform on a phone network and shows the weakest
+seconds beside the film. The number says where to look; the eye decides.
+
 **The signature card** (#16) is 1.6–2.4 s of title over the resting subject.
 Instagram takes a reel's first frame as its cover, so the card is the cover.
 Render it as its own short segment and let `deliver` put it in front of the

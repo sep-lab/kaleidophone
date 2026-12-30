@@ -1,9 +1,9 @@
 # Case study: S(EP)
 
-**EMROOZ** · **(NA)BOODAM** · **FARDA** · **SHAYAD** · **(NA)BASHAM** · Sep The Concept · December 2026 ·
-one vertical film for each song of an EP, some twenty seconds each, each a loop, and a mix of all five · WebGL2
+**EMROOZ** · **(NA)BOODAM** · **FARDA** · **SHAYAD** · **(NA)BASHAM** · **PAKHSH** · Sep The Concept · December 2026 ·
+one vertical film for each song of an EP, some twenty seconds each, each a loop, and a mix of the first five · WebGL2
 
-Five songs, five films, and one rule for the set: **no two share a material, a palette or a light.** A
+Five songs, five films, and then [a sixth](#the-sixth-song). One rule for the set: **no two share a material, a palette or a light.** A
 paper calendar in the sun. Salt on the skin of a drum. A carpet on its loom. A chat window full of balls.
 Light bulbs in an empty room. Each is one sentence that a stranger understands without sound: every page
 of the calendar is today; the only figure of him is the place without salt; the world ends at the last
@@ -55,6 +55,25 @@ and three of the pieces had versions of their own for it. Here one page holds al
 conductor of a hundred lines draws the joins from their pictures. It also shows what the score clock is for: five
 films made to five songs at five tempos play, untouched, to a sixth.
 
+## The sixth song
+
+**PAKHSH** came when the other five were done. The word means broadcast, and spread, and played. A man stands over
+the roofs with his back to us, and his head is a dandelion. He speaks, and every word takes seeds with it, from the
+side of his mouth. On the loudest one all of them go; for the length of a breath they are the pigeon from the first
+film, and the pigeon writes the word across the sky, from right to left. Then what he said comes back to him.
+
+The film for the release was drawn on processors by a small renderer of its own, in C, because a picture of twenty thousand
+hairs in soft focus had to be right before it could be fast. The piece here is that film carried over to the
+graphics chip: each hair a soft line that covers exactly its share of a pixel
+([#111](../TECHNIQUES.md#111-hairs-exactly-as-wide-as-they-are)), each flight a formula of the time since a seed let
+go ([#112](../TECHNIQUES.md#112-a-flight-is-a-formula)). The coat, the roofs and the clouds are painted by code when
+the page opens.
+
+And then it was obvious. If a word is only a time and a strength, it doesn't matter who says it. Press
+<kbd>M</kbd>, speak, and he says what you say; shout, and it is all in the air
+([#114](../TECHNIQUES.md#114-the-score-can-be-written-live)). The word doesn't have to be his either:
+`--flags word=…` takes any name, and the pigeon writes a Latin one from the left.
+
 ## The chip
 
 Several films were rendered on one Mac at the same time, and that taught more than any one of them. Too
@@ -88,6 +107,12 @@ being drawn on the same chip: upper bounds, not a benchmark.
 - **70 MB of preparation.** The salt's figures were computed in Python before the film was drawn. A piece
   is one file, so that became 24 KB of JavaScript that runs when the page opens: the Bessel sums, the wave
   equation, the silhouettes and the matching of the grains, in a few seconds.
+- **A sky that was mirrored.** On a wide screen PAKHSH's clouds repeated as in a mirror, and everybody saw it at once.
+  The noise they are made of now begins again after exactly one sky, so there is no edge to hide.
+- **Ribs in a coat.** Its cloth was shaded from heights kept in eight bits, and every step of them became a fold.
+  Distances are floats now and slopes are taken in the shader, never read from a picture of heights.
+- **One word, heard twice.** A long vowel was two words to the first ear. A word has to fall before the next one can
+  begin ([#115](../TECHNIQUES.md#115-loud-is-relative)).
 - **Doubled pictures at the hits.** A camera that jumped on a kick was in one open shutter twice
   ([#101](../TECHNIQUES.md#101-nothing-jumps-on-a-hit)).
 
@@ -96,3 +121,7 @@ being drawn on the same chip: upper bounds, not a benchmark.
 [#99](../TECHNIQUES.md#99-a-score-clock)–[#110](../TECHNIQUES.md#110-the-last-picture-is-the-first), and in the
 canvas engine: `lib/scene.js`, pieces made of pieces (`"uses"`), `template-scene`, `tools/film.mjs`, `tools/doors.mjs`, `tools/lib/gpu.mjs`, thumbs in
 `tools/golden.mjs`, and `--samples` on the render and still tools.
+
+PAKHSH and the minute-long reels: [#111](../TECHNIQUES.md#111-hairs-exactly-as-wide-as-they-are)–[#118](../TECHNIQUES.md#118-a-slow-push-where-nothing-moves),
+`lib/chip.js`, `lib/hairs.js`, `lib/letters.js`, `lib/listen.js`, `hears` in `lib/scene.js`, and the commands
+`kaleidophone one-piece` and `kaleidophone phone-check`.

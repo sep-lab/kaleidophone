@@ -5,6 +5,43 @@ follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-30
+
+**A piece that listens.** PAKHSH, the sixth song of S(EP), is a man whose head is a dandelion, and every word
+takes seeds with it. The words are the hits of the song, or, on the live page, yours. With it come the parts it is
+made of, for any scene to use, and two checks on finished films. Techniques
+[#111–#118](docs/TECHNIQUES.md#111-hairs-exactly-as-wide-as-they-are).
+
+### Added — a piece that listens (PAKHSH)
+
+- **`canvas/pieces/pakhsh-seeds`**, frozen, with an invented song as its twin: some twenty thousand hairs in soft
+  focus, a pigeon, and a word written across the sky, from right to left. `--flags word=…` writes any other word or
+  name, a Latin one from the left. [The case study](docs/case-studies/s-ep.md#the-sixth-song) has the sixth song.
+- **`canvas/lib/listen.js`** and **`hears: true`** in `lib/scene.js`: a scene that can be spoken to. Held, it speaks
+  for you; with M, the microphone. The ear learns what is loud for this room and this voice and writes the words
+  down as a song pack has its hits. Nothing is recorded and no request is made.
+  [canvas/README.md, "A piece that listens"](canvas/README.md#a-piece-that-listens). In render mode
+  `__hear(t, i, n, ear)` draws the same story again at any size.
+- **`canvas/lib/chip.js`**: the WebGL2 calls every scene needs, once: programs, textures, float targets, many small
+  things in one draw, a blur, and noise from whole-number hashing that is the same on every graphics chip.
+- **`canvas/lib/hairs.js`**: soft lines that cover exactly their share of a pixel, in any order.
+- **`canvas/lib/letters.js`**: any word, Persian or Latin, as evenly thrown points, and the end it begins at.
+- The lib is pinned as `lib/versions/0.7.0/`.
+
+### Added — checks on a finished film
+
+- **`kaleidophone one-piece FILM… --song SONG`**: is the song under a film one uncut piece of the song? Finds every
+  two seconds of its sound in the master and says where they stop lying one after the other. Exit code 3 on a cut.
+- **`kaleidophone phone-check FILM…`**: what is left of a film on a phone network. Presses it to a small rung, measures
+  every second against the original (VMAF, or SSIM where ffmpeg has no libvmaf) and names the weakest ones;
+  `--sheet` puts them beside the film.
+
+### Changed
+
+- The live page of a scene that listens starts and stops on the release of the button, so that holding it can mean
+  something else. Every other scene works as before.
+- The templates come after the works in the gallery again (order 14 to 17).
+
 ## [0.6.0] — 2026-12-29
 
 **Whole scenes, on the graphics chip.** The canvas engine gets a second stage: a piece can draw its whole

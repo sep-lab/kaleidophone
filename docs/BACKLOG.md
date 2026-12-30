@@ -212,6 +212,15 @@ What the review of [pull request 101](https://github.com/sep-lab/kaleidophone/pu
 - [ ] **P2** No command reads the `sound` list of a film opened at another door: `deliver` takes one `silent_start`.
 - [ ] **P2** `render.mjs --endings` draws its check pages without standing in line for the graphics chip.
 
+### A piece that listens (0.7.0)
+
+- [ ] **P1** What somebody said, as a film: keep the words an ear heard, not the sound, as a small file, and let `render.mjs` draw the piece from it at full size (`__hear` is the page's half of that).
+- [ ] **P2** A name as a film, from one command: the piece, `--flags word=…` and a stretch of the song, made and checked on the artist's machine.
+- [ ] **P2** `template-listen`: the smallest scene that hears, to start one from.
+- [ ] **P2** `pieces/sep-mix` joins five of the six films; the sixth has its own door (a pigeon is in all of them).
+- [ ] **P2** `phone-check` knows one rung of one kind of network; measure what a platform really sends and give each its own, dated like `kaleidophone platforms`.
+- [ ] **P3** The ear hears how loud, not how high: pitch as a second line of the live score.
+
 ## Rules a Persian lyric video must follow
 
 No lyric engine exists yet; these are what it will be checked against. Netflix

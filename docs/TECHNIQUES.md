@@ -40,6 +40,8 @@ Numbers are measured on the release named unless marked otherwise, per
 | Clips and lip-sync | [94](#94-lip-sync-on-headphones) · [95](#95-a-layer-compositor-for-clips) |
 | Covers that go to a distributor | [96](#96-a-cover-that-doesnt-wrap) · [97](#97-one-script-on-the-artwork) · [98](#98-no-provenance-manifest-in-delivered-media) |
 | Scenes on the graphics chip | [99](#99-a-score-clock) · [100](#100-one-loop-for-the-pixel-the-lens-the-lamp-and-the-shutter) · [101](#101-nothing-jumps-on-a-hit) · [102](#102-a-longer-shutter-where-it-flickers) · [103](#103-two-openings-from-one-loop) · [104](#104-a-line-for-the-graphics-chip) · [105](#105-thumbs-where-a-hash-cant-hold) · [106](#106-a-pattern-nobody-animates) · [107](#107-salt-without-a-simulation) · [108](#108-paper-that-was-simulated-yesterday) · [109](#109-wool-near-and-far) · [110](#110-the-last-picture-is-the-first) |
+| A scene that listens | [111](#111-hairs-exactly-as-wide-as-they-are) · [112](#112-a-flight-is-a-formula) · [113](#113-any-word-as-points) · [114](#114-the-score-can-be-written-live) · [115](#115-loud-is-relative) |
+| What reaches the listener | [116](#116-the-song-is-one-piece) · [117](#117-what-the-phone-gets) · [118](#118-a-slow-push-where-nothing-moves) |
 
 Three more came from the reference project before this numbering started —
 `scope_overlay`, `feedback_echo` and `punch_zoom` ([love.md](case-studies/love.md),
@@ -1127,3 +1129,82 @@ with the camera, or with the light, faster than the eye can say what it is seein
 out), and land on the bar line. What comes into view before its film has begun can be that film's own first beat,
 played backwards. The films stay as they are: their cues are on a score clock ([99](#99-a-score-clock)), so
 five films made to five songs play to a sixth.
+
+## A scene that listens (PAKHSH)
+
+The sixth song of the same EP, and the first piece here that somebody can speak to: a man whose head is a
+dandelion, and every word takes seeds with it. [canvas/README.md](../canvas/README.md#a-piece-that-listens) says
+how a scene of your own can listen.
+
+### 111. Hairs, exactly as wide as they are
+*From:* PAKHSH. *Where:* `canvas/lib/hairs.js`.
+A dandelion is some twenty thousand hairs, most of them thinner than a pixel. Drawn a pixel wide they are too
+dense, and they sparkle as they move. So every pixel gets the share of itself that the hair covers: its width
+times a bell curve across it and the integral of one along it. A hair a third of a pixel wide is then a third as
+dense, and one out of focus gets softer and not fatter. The hairs are added up as light and density, in any order,
+and laid over the picture with `exp(-density)` at the end: nothing has to be sorted, and what lies behind a thick
+cloud of them goes away as it does in fog.
+
+### 112. A flight is a formula
+*From:* PAKHSH; [30](#30-pure-function-of-time) for things that fly. *Where:* `canvas/pieces/pakhsh-seeds/src/30_seeds.js` (`seedsAt`), `canvas/test/listen.test.mjs`.
+Hundreds of seeds let go, drift, gather into a pigeon, fall into letters and come home, and no picture knows the
+one before. Each has the moment it let go, and its place is a formula of the time since then. The wind can be added
+up on paper, the bird is a shape that flaps along a line, a letter is a place, and home is where it all began;
+from one to the next each seed is blended with a weight that starts and ends at rest. The test walks through the
+story in sixtieths of a second and asks every seed whether it is still near where it was. In return any picture can
+be drawn alone, and the story can be told with other words.
+
+### 113. Any word, as points
+*From:* PAKHSH. *Where:* `canvas/lib/letters.js`.
+What gathers into a word needs places, evenly spread, whatever the word is. Write it on a 2D canvas, so the browser
+joins and turns the Persian letters, and throw darts at it: a point of the ink counts if none before it is nearer
+than `apart`. When no more fit, they lie evenly and not in rows. They come to 0.7 points for every `apart` by
+`apart` of ink (**measured**), so the distance can be chosen before the first throw: a long name gets no more points
+than there are seeds, a short one enough to be read. And a word has a side it begins at: the pigeon writes Persian
+from the right and Latin from the left.
+
+### 114. The score can be written live
+*From:* PAKHSH. *Where:* `canvas/lib/listen.js` (`Ear`), `hears` and `__hear` in `canvas/lib/scene.js`.
+A scene can't be driven by a track that is dropped on it, because a ball has to fall before the hit it lands on.
+But where every hit only *begins* something, nobody has to know it ahead. The ear writes down what a song pack
+holds, while it is being said: how loud it was at any moment, and a list of words, each with its time and its
+strength. The picture is drawn from that list as from a song's. It is still a function of a time and a score, so
+what was said once can be drawn again later, as big as a film. The sound itself is looked at and let go: nothing is
+kept, nothing leaves the page. And a finger can speak for whoever would rather not.
+
+### 115. Loud is relative
+*From:* PAKHSH. *Where:* `canvas/lib/listen.js` (`hear`), `canvas/test/listen.test.mjs`.
+No threshold fits a whisper beside a phone and a kitchen full of people. The ear learns two levels as it goes: what
+the room does most of the time, and how loud this voice is when it speaks. A word is a rise out of the quiet, and
+the next can only begin once the level has fallen again, or one long vowel counts twice (it did). A shout is well
+over how this voice has been speaking, for more than a tenth of a second, so a knock on the table isn't one.
+
+## What reaches the listener
+
+Three checks and a repair on finished films, from making minute-long reels of the same EP.
+
+### 116. The song is one piece
+*From:* the reels of S(EP). *Where:* `src/kaleidophone/audio/onepiece.py`, `kaleidophone one-piece FILM --song SONG`.
+The first reels jumped to the song's strongest bars, joined on the bar line and without a click, and the artist
+asked why his music was cut in such a strange way. Whoever knows a song hears what is missing. So the pictures may
+come from anywhere, and the song runs on underneath; the proof is made on the finished file. Every two seconds of
+its sound are looked for in the master with a normalised cross-correlation, and they must all lie the same distance
+from their place in the film. Twelve milliseconds are allowed. Another level, a limiter, a fade or AAC don't
+matter; one missing beat does, and the report says where.
+
+### 117. What the phone gets
+*From:* the reels of S(EP). *Where:* `src/kaleidophone/render/phone.py`, `kaleidophone phone-check FILM --sheet out.jpg`.
+Nobody watches the file that was uploaded: on a phone network a platform sends a small one of a megabit or two. Press
+the film the same way first (720x1280 at 1.6 Mbit/s), measure every second against the original and look at the
+weakest ones side by side. Grain, salt and rain cost the most. **Measured** on these reels (VMAF, mean over a film):
+97 for light bulbs in the dark, 58 to 85 for a drum covered with salt. The number says where to look, and the eye
+decides: all of the weakest seconds were still easy to read, and blurring or denoising the salt before the upload
+gained nothing, so no film was changed for it.
+
+### 118. A slow push where nothing moves
+*From:* the whole film of S(EP), all six songs in one. *Where:* *documented only*.
+A title that stands still for five seconds is a stopped film to whoever has a thumb on the screen, and drawing it
+again costs a night. Push in instead, so slowly that nobody sees it: 7 or 8 per cent in six seconds, towards what
+the eye is on already, eased at both ends and over by the next cut. Only those seconds are encoded again, from
+keyframe to keyframe, and the rest is copied. Then count the pictures before and after: they must be the same number,
+or the song has moved.

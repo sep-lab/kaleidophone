@@ -41,6 +41,7 @@ and one live-mode fix aside, below) plus a driver and a synthetic song.
 | [FARDA](pieces/farda-carpet/) | a scene: a carpet on its loom, every knot a loop of yarn; the man woven into it walks to the last row that has been tied, and one step further | [→](../docs/case-studies/s-ep.md) |
 | [SHAYAD](pieces/shayad-dots/) | a scene: somebody is typing. A ray tracer for thousands of balls inside a chat window; three dots are the kick, the snare and the hat | [→](../docs/case-studies/s-ep.md) |
 | [(NA)BASHAM](pieces/nabasham-bulbs/) | a scene: a real pendulum wave of light bulbs in an empty room, eighteen wires and seventeen bulbs | [→](../docs/case-studies/s-ep.md) |
+| [PAKHSH](pieces/pakhsh-seeds/) | a scene that [listens](#a-piece-that-listens): a man whose head is a dandelion. Every hit of the song, or every word you say to it, takes seeds with it, the loudest takes them all, and as a pigeon they write the word in the sky. Any other word: `--flags word=…` | [→](../docs/case-studies/s-ep.md) |
 | [S(EP), the mix](pieces/sep-mix/) | the five scenes above, whole and untouched, in one page: four joins where one thing turns out to be another, then the five words. All play to one invented song at one tempo, on their score clocks | [→](../docs/case-studies/s-ep.md) |
 | [template-scene](pieces/template-scene/) | **start here for a scene** (`lib/scene.js`): four balls, one for each beat of the bar, each in the air two and a half beats before the kick it lands on. A small ray tracer on the graphics chip; motion blur, smooth edges, depth of field and soft shadows out of one loop over the looks | — |
 | [template-shader](pieces/template-shader/) | **start here for WebGL** (`lib/gl.js`): a raymarched night street in two passes from one GLSL source — the world writes colour and hit distance (MRT), the effects pass reads both (snow the houses hide, grain, the tone curve); motion blur as sub-frames; windows dark on the downbeat, lamps on the snare, the street curling up every two bars. Endings `droste` (the ray remapped through the levels before it marches) and `lightsout`. `"render": {"webgl": true}`: rendered on the GPU (`--browser gpu`, the default on a Mac), on SwiftShader in CI | — |
@@ -195,6 +196,14 @@ closed in a function of its own. `scenePart(id, bar, size)` opens one on a canva
 That is how [`sep-mix`](pieces/sep-mix/src/90_main.js) joins five films
 ([#110](../docs/TECHNIQUES.md#110-the-last-picture-is-the-first)).
 
+**The calls every scene needs**, once, are in [`lib/chip.js`](lib/chip.js): a program, a texture, a float target,
+"draw this over the whole picture", "draw these many small things", a blur, noise that is the same on every chip.
+[`lib/hairs.js`](lib/hairs.js) draws soft lines thinner than a pixel
+([#111](../docs/TECHNIQUES.md#111-hairs-exactly-as-wide-as-they-are)), and [`lib/letters.js`](lib/letters.js) turns
+any word, Persian or Latin, into points for things to gather in
+([#113](../docs/TECHNIQUES.md#113-any-word-as-points)). List what a piece uses:
+`"lib": ["core", "scene", "chip", "hairs", "letters"]`.
+
 **On a Mac it renders on the GPU** (`--browser gpu`, the default there), and in CI and in the cloud on
 Chromium's software WebGL, slowly, with few looks and small pictures; both draw the same picture
 ([thumbs](#frozen-pieces)). Everybody who renders on one machine stands in one line for the chip, three
@@ -214,6 +223,35 @@ encoding it again:
 node tools/doors.mjs out/emrooz.mp4                                   # light, movement and change at every bar line
 node tools/doors.mjs out/emrooz.mp4 --open 16 --out out/emrooz_b.mp4    # the same pictures, from beat 16
 ```
+
+### A piece that listens
+
+A scene in which every hit only *begins* something can be played by whoever is in front of it. List `"listen"` in
+its lib and say so:
+
+```js
+scene({
+  hears: true,
+  async init({ song }) { story = tell(song.kick); },
+  frame(t, i, n, open, ear) {
+    const now = ear ? tell(ear.words) : story;      // [[time, strength], ...]: the song's hits, or what was said so far
+    /* ... draw the picture of t ... */
+    return ear ? t > now.over : false;              // true: the story is told, the ear forgets, it begins again
+  },
+});
+```
+
+On its live page a click still plays the loop. Held, it speaks for you, a word a quarter of a second, and after a
+while a shout; with <kbd>M</kbd> the browser asks for the microphone, and then it is you. `ear.words` grows while you
+speak, `ear.voice(t)` is how loud it was at `t` (0 to 1), `ear.shout` is the moment somebody shouted, or `Infinity`.
+What counts as loud is learned from the room and from the voice
+([#115](../docs/TECHNIQUES.md#115-loud-is-relative)). No sound is kept and the page makes no request: a piece
+never touches the network, and this one doesn't either.
+
+It is still a function of a time and a score, only the score is written live
+([#114](../docs/TECHNIQUES.md#114-the-score-can-be-written-live)). So what somebody said once can be drawn again,
+as big as a film: with `?render=1` such a piece has `__hear(t, i, n, ear)` beside `__frame`. PAKHSH is the example
+([`src/90_main.js`](pieces/pakhsh-seeds/src/90_main.js), `heardStory`).
 
 ### The gallery entry
 
@@ -432,14 +470,14 @@ script; give a function or `var` a lib function's name and it silently replaces
 the lib's, for the lib's own callers too. `tools/build.mjs` compiles the
 assembled script and refuses both, naming your file and line and the lib file
 that owns the name. It also holds `"lib"` to its load order, each file after
-what it needs (core → live → ink → rig → recursion → viewfinder; `scene` needs only core): listed as
+what it needs (core → live → ink → rig → recursion → viewfinder; `scene`, `chip`, `letters` and `listen` need only core, `hairs` needs `chip`): listed as
 `["ink", "core"]`, the lib would die on load with "Cannot access 'TAU' before
 initialization". The names, as `node tools/build.mjs --reserved` prints them
 (`npm test` fails when this list falls behind the lib):
 
 <!-- reserved names: generated by `node tools/build.mjs --reserved`; npm test checks this block -->
 ```text
-201 top-level names in canvas/lib, by file (a piece that lists the file in "lib" must not declare them):
+234 top-level names in canvas/lib, by file (a piece that lists the file in "lib" must not declare them):
 core.js (45): TAU rad clamp lerp invLerp remap fract ease easeIn easeOut easeInOut step smooth pulse kf hsh hash HS hash2 vnoise fbm mulberry32 makeGrid ENV envInit envAt envAvg evList evBisect evLast evNth evCount evSince evChord evPulse mkCanvas rrectPath curvePath rgba strokeScale SPR glowSprite drawSprite noiseTile overlayTile
 live.js (38): Q MODE QA cv ctx MAINCTX withCtx W H S PXW PXH setSize base coverCrop ENV_KEYS envFrom EV variantParse variantResolve SAFE_MARGINS SAFE_FRAME drawSafeFrame afterDraw boot LIVE_FPS LIVE_FFT LIVE_SMOOTH LIVE_GAIN_KEYS LIVE_VOC liveMeasure liveVocPower liveVocContrast livePercentile LIVE_FFT_TABLES liveFFT livePrescan liveMode
 ink.js (49): C seed amp ji J boilFrame heldEnv LW DRAWON revealU noDraw drawOn SKETCH DRY measure ink jit trace stroke poly circPts circ ellPts ell rectPts rect rrPts rrect flat arcPts capsulePts glow withAlpha INK_GRAINS paperGrain CONTACTS contact drawContacts contactReport E_ GLYPH GLYPH_TRACK GLYPH_SPACE GLYPH_NONE glyphSpan GLYPH_MISSING word wordW wordFit
@@ -449,6 +487,10 @@ viewfinder.js (8): VFCFG VFL vfLayers shootScene vfRectPath composeVF vfInfo vfT
 gl.js (15): GLX glStage GL_VS glProgram glTarget glUniforms glDraw glShutter glAccumulate glBlit glV glLookAt glSpline GLSL_LIB GLSL_DROSTE
 photo.js (13): PHX photoSynthetic photoLight photoCrop photoLightIn PHOTO_VERSIONS PHOTO_CURVE photoLut photoPrint photoVersion PHOTO_HEAT photoHeatInit photoHeat
 scene.js (15): outBack outCubic inOut outExpo hashOf rng sceneLook sceneSong sceneFind sceneShutter sceneOpen scenePart scene scenePlay sceneDrums
+chip.js (21): gl chipOpen CHIP_WHOLE chipProgram chipSet chipTarget chipMips chipPicture chipFloats chipFree chipUse chipNothing chipCorners chipDraw chipClear chipAdd chipRows CHIP_BLUR chipSoft chipBlur CHIP_NOISE
+hairs.js (4): HAIR_FRAGMENT HAIR_CORNER HAIR_LINES HAIR_OVER
+letters.js (5): letterLayout letterRtl throwDarts dartSpacing letterPoints
+listen.js (3): Ear fingerVoice openMicrophone
 ```
 
 ## Verified against what shipped

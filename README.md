@@ -57,6 +57,12 @@
     <td align="center"><sub><b>(NA)BASHAM</b><br>eighteen wires, seventeen bulbs</sub></td>
     <td align="center"><sub><b>S(EP)</b><br>five films, no cut</sub></td>
   </tr>
+  <tr>
+    <td align="center" colspan="4"><a href="https://sep-lab.github.io/kaleidophone/pieces/pakhsh-seeds.html"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://sep-lab.github.io/kaleidophone/gallery/pakhsh-seeds.jpg"><img src="https://sep-lab.github.io/kaleidophone/gallery/pakhsh-seeds.webp" width="225" height="400" alt="A man in an orange coat, seen from behind, over blue roofs with antennas. His head is a dandelion, half of it already blown away. All the seeds fly up at once, turn into a white pigeon, and the pigeon writes a Persian word across the empty sky, from right to left."></picture></a></td>
+  </tr>
+  <tr>
+    <td align="center" colspan="4"><sub><b>PAKHSH</b><br>it listens: open it, press M and speak, or hold him</sub></td>
+  </tr>
 </table>
 
 <p align="center">
@@ -333,7 +339,7 @@ are the evidence:
 | [→](docs/case-studies/wake-me-up.md) | WAKE ME UP BEFORE I CHANGE AGAIN | canvas (photo) | one photograph as the material: the strip, the melt, the window |
 | [→](docs/case-studies/covers-and-canvases.md) | NEMIKHAM KE NABASHI, NATHANIEL, BEMON, SEKANS-E BA'D | covers + Canvases | covers from a photograph; every Canvas checked before upload |
 | [→](docs/case-studies/dir-shode.md) | DIR SHODE | canvas (WebGL) | a raymarched world on the Mac's GPU; one source, two passes |
-| [→](docs/case-studies/s-ep.md) | S(EP), five songs and their mix | canvas (scenes) | whole scenes on the graphics chip: a score clock, many looks per picture, a line for the chip, films joined picture to picture |
+| [→](docs/case-studies/s-ep.md) | S(EP), six songs and a mix | canvas (scenes) | whole scenes on the graphics chip: a score clock, many looks per picture, a line for the chip, films joined picture to picture; and one that listens |
 
 The music: **[Sep The Concept on SoundCloud](https://soundcloud.com/septheconcept)**.
 The videos: **[The Analog Guys in Digital Worlds on YouTube](https://www.youtube.com/@theanalogguysindigitalworlds)**.
