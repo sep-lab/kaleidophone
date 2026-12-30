@@ -30,6 +30,7 @@
     ]
   },
   "gallery": {
+    "waits": "for the reel of the song",
     "order": 13,
     "t0": 15.6,
     "dur": 7,

@@ -57,12 +57,6 @@
     <td align="center"><sub><b>(NA)BASHAM</b><br>eighteen wires, seventeen bulbs</sub></td>
     <td align="center"><sub><b>S(EP)</b><br>five films, no cut</sub></td>
   </tr>
-  <tr>
-    <td align="center" colspan="4"><a href="https://sep-lab.github.io/kaleidophone/pieces/pakhsh-seeds.html"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://sep-lab.github.io/kaleidophone/gallery/pakhsh-seeds.jpg"><img src="https://sep-lab.github.io/kaleidophone/gallery/pakhsh-seeds.webp" width="225" height="400" alt="A man in an orange coat, seen from behind, over blue roofs with antennas. His head is a dandelion, half of it already blown away. All the seeds fly up at once, turn into a white pigeon, and the pigeon writes a Persian word across the empty sky, from right to left."></picture></a></td>
-  </tr>
-  <tr>
-    <td align="center" colspan="4"><sub><b>PAKHSH</b><br>it listens: open it, press M and speak, or hold him</sub></td>
-  </tr>
 </table>
 
 <p align="center">

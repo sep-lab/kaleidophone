@@ -42,7 +42,10 @@ const ff = args => execFileSync('ffmpeg', ['-y', '-v', 'error', ...args], { stdi
 const kb = f => Math.round(fs.statSync(f).size / 1024);
 
 // Check every entry before rendering anything, then work in page order: "order" first, then by folder.
-const entries = listPieces().filter(id => !only || only.includes(id)).map(id => {
+// a piece whose film isn't out yet waits ("gallery": {"waits": "for what"}): it is built and tested like every other, and shown when that line is gone
+const waits = id => (loadPiece(id).spec.gallery || {}).waits;
+for (const id of listPieces()) if (!only && waits(id)) console.log(`${id}: not in the gallery yet, it waits ${waits(id)}`);
+const entries = listPieces().filter(id => (only ? only.includes(id) : !waits(id))).map(id => {
   const { spec } = loadPiece(id);
   return spec.gallery ? { id, s: spec, g: checkEntry(id, spec) } : null;
 }).filter(Boolean).sort((a, b) => (a.g.order ?? Infinity) - (b.g.order ?? Infinity) || a.id.localeCompare(b.id));
@@ -120,7 +123,7 @@ console.log(`gallery: ${manifest.length} pieces -> ${rel.startsWith('..') ? OUT 
 function checkEntry(id, s) {
   const g = s.gallery;
   const bad = msg => die(`${id}: piece.json "gallery": ${msg}`);
-  const KNOWN = ['t0', 'dur', 'fps', 'mode', 'card', 'cover', 'role', 'poster', 'alt', 'quality', 'order', 'listen', 'samples'];
+  const KNOWN = ['t0', 'dur', 'fps', 'mode', 'card', 'cover', 'role', 'poster', 'alt', 'quality', 'order', 'listen', 'samples', 'waits'];
   for (const k of Object.keys(g)) if (!KNOWN.includes(k)) console.warn(`${id}: piece.json "gallery" has an unknown key "${k}" (known: ${KNOWN.join(', ')})`);
   const num = (k, lo, hi, dflt) => {
     const v = g[k] ?? dflt;
@@ -134,7 +137,7 @@ function checkEntry(id, s) {
   const quality = num('quality', 0, 100, 70), samples = s.scene ? num('samples', 1, 96, 4) : null;
   if (!s.scene && g.samples !== undefined) bad('"samples" is a scene piece\'s, and this isn\'t one');
   if (g.order !== undefined) num('order', -1e6, 1e6);
-  for (const k of ['alt', 'listen', 'cover', 'mode', 'role']) if (g[k] !== undefined && (typeof g[k] !== 'string' || !g[k].trim())) bad(`"${k}" must be a non-empty string`);
+  for (const k of ['alt', 'listen', 'cover', 'mode', 'role', 'waits']) if (g[k] !== undefined && (typeof g[k] !== 'string' || !g[k].trim())) bad(`"${k}" must be a non-empty string`);
   if (g.card !== undefined && typeof g.card !== 'boolean') bad('"card" must be true or false');
   if (g.role !== undefined && !['piece', 'template'].includes(g.role)) bad(`"role" is "piece" (the default) or "template", not "${g.role}"`);
   if (g.listen !== undefined && !/^https:\/\/[^\s"<>]+$/.test(g.listen)) bad(`"listen" must be an https:// URL (got ${JSON.stringify(g.listen)})`);

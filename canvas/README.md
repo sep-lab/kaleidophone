@@ -272,6 +272,7 @@ shows of the piece: a clip rendered from its synthetic twin by `tools/gallery.mj
 | `mode`, `card` | — | passed to `render.mjs` as `--mode` and `--card` |
 | `samples` | 4 | a scene piece: looks per picture in the clip (CI draws it on software WebGL) |
 | `role` | `piece` | `template` shows it under "Start a piece from this" instead of in the grid |
+| `waits` | — | for what: the piece is built, tested and frozen like every other, but neither the page nor the README shows it before the song's own film is out. `--only <id>` renders it anyway, to look at |
 
 The README's table of clips repeats each `alt`: change both together.
 

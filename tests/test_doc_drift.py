@@ -154,8 +154,10 @@ def pieces() -> dict[str, dict]:
 
 
 def works() -> dict[str, dict]:
-    """The pieces that are releases, not templates to start from."""
-    return {k: v for k, v in pieces().items() if (v.get("gallery") or {}).get("role", "piece") != "template"}
+    """The pieces that are releases, not templates to start from. One that
+    waits for its song's film ("waits" in its gallery entry) isn't shown yet."""
+    gallery = {k: v.get("gallery") or {} for k, v in pieces().items()}
+    return {k: v for k, v in pieces().items() if gallery[k].get("role", "piece") != "template" and not gallery[k].get("waits")}
 
 
 def section(text: str, heading: str) -> str:
