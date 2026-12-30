@@ -45,6 +45,10 @@ export const LIB_DEPS = {
   gl: ['core', 'live'],
   photo: ['core', 'live'],
   scene: ['core'],   // the other stage: in live's place, for a piece that draws on the graphics chip itself
+  chip: ['core'],
+  hairs: ['core', 'chip'],
+  letters: ['core'],
+  listen: ['core'],
 };
 export const LIB_ORDER = Object.keys(LIB_DEPS);
 const LIB_DIR = path.join(CANVAS, 'lib');
