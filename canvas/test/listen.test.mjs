@@ -95,6 +95,12 @@ test('every word takes seeds, the louder the more, and the loudest takes all tha
   const none = P.nothingSaid(); assert.ok(none.left.every(t => t === Infinity)); P.sayLoudest(S, none, 1); assert.ok(none.left.every(t => t < 1.4));
 });
 
+test('who flies first, and where to, is the same whatever a browser makes of the letters', () => {
+  const A = P.makeSeeds({ letters }), B = P.makeSeeds({ letters: letters.slice(3) }); assert.deepEqual([...A.queue], [...B.queue]);
+  const now = P.tellAll(A, [[1, 0.5], [2, 1]], 5), a = table(A, 3.5, now).by, b = table(B, 3.5, P.tellAll(B, [[1, 0.5], [2, 1]], 5)).by;
+  for (let i = 1; i <= P.SEAT; i++) assert.deepEqual([...a.get(i)], [...b.get(i)], `seed ${i}`);
+});
+
 test('a picture of the seeds needs no picture before it: the same time and the same words, the same rows', () => {
   const S = P.makeSeeds({ letters }), now = P.tellAll(S, [[0.5, 1], [1.5, 0.7]], 3, 10), a = [2.4, 4.1, 5.5, 8, 10.9].map(t => [...table(S, t, now).by.values()].flat());
   const T = P.makeSeeds({ letters }), b = [10.9, 8, 5.5, 4.1, 2.4].map(t => [...table(T, t, now).by.values()].flat()).reverse();
