@@ -3,13 +3,13 @@ name: "kaleidophone-release"
 description: "Use when the user wants a music video, reel, covers or a release kit for a song, or the kaleidophone repo updated and pushed."
 ---
 
-# kaleidophone 0.6.0: router
+# kaleidophone 0.7.0: router
 
 The repo (github.com/sep-lab/kaleidophone) is the manual: read it, not memory.
 
 1. The user's local clone of this repo, where git and `gh` work (a linked Mac: its MacOS-MCP Shell): `git pull --ff-only`. Releases: one folder per song, work files in its `_work/`.
 2. `kaleidophone status <release dir>`; `pack-info <pack>` instead of opening a pack.
-3. `AGENTS.md`, then one `skills/kaleidophone-*/SKILL.md` for the stage; `kaleidophone techniques [--kind K] [N]` (110 so far) before inventing.
+3. `AGENTS.md`, then one `skills/kaleidophone-*/SKILL.md` for the stage; `kaleidophone techniques [--kind K] [N]` (118 so far) before inventing.
 
 Contract: `envelope` → silent deterministic render → `deliver` (muxes, measures) → `master-check` for a new master. Add `--json`.
 

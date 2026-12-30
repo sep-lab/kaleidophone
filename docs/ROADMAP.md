@@ -215,7 +215,10 @@ and M12.
       the engines two releases built for themselves: `lib/gl.js` (shaders, on the
       GPU) and `lib/photo.js` (a photograph as the material), with a template each.
       v0.6.0 added the five scenes of S(EP) and the stage they share
-      (`lib/scene.js`, `template-scene`), which no piece here had planned.
+      (`lib/scene.js`, `template-scene`), and v0.7.0 the sixth, PAKHSH, which
+      listens (`lib/listen.js`), with the calls, the hairs and the letters it is
+      made of (`lib/chip.js`, `lib/hairs.js`, `lib/letters.js`); no piece here had
+      planned any of them.
       ⛈️ STORM waits for its release; the Lib Lab is next
       ([#75](https://github.com/sep-lab/kaleidophone/issues/75)). Lib Lab now
       starts with what `lib/gl.js` cannot do yet: image and 3D-LUT input,
@@ -236,14 +239,14 @@ and M12.
       Added: the house-look ban list includes the droste ending, and one
       template does without it. *Exit:* cards dealt away from the droste.
 - [ ] **M5 · Loops and editions** — Canvas loops, boards, seeded editions
-      (v0.7.0, [#78](https://github.com/sep-lab/kaleidophone/issues/78)). The
+      (planned as v0.7.0, [#78](https://github.com/sep-lab/kaleidophone/issues/78)). The
       check came first: `kaleidophone loop-check` (v0.5.0). Added: a Canvas loop
       render mode using loop windows from the song map (M13), Apple motion art
       from a cover draw with a first-frame check, and
       [#63](https://github.com/sep-lab/kaleidophone/issues/63). *Exit:* an
       8-second Canvas loop and a motion-art file that both pass `loop-check`.
 - [ ] **M6 · Never the same twice** — the style genome, the signature card,
-      new template families, the B-side (v0.7.0, [#79](https://github.com/sep-lab/kaleidophone/issues/79)).
+      new template families, the B-side (planned as v0.7.0, [#79](https://github.com/sep-lab/kaleidophone/issues/79)).
       Added: energy clocks and a declarative audio-to-parameter route table in
       `canvas/lib/`, a finite-memory feedback chain, and a `modulate:` block in
       the brief. *Exit:* two template renders that differ only by their routes.

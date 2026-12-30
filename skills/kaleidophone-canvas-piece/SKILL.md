@@ -328,7 +328,7 @@ photograph he loved was the film):
 |---|---|---|
 | drawn: ink, figures, rooms, a world on paper | `pieces/template` | `core`, `live`, `ink`, `rig`, `recursion` |
 | a 3D world: raymarched, lit, a camera that flies | `pieces/template-shader` | `core`, `live`, `gl` (+ `ink` for type) |
-| a real material in real light: things that fall, break, are poured or woven, in a loop | `pieces/template-scene` | `core`, `scene` |
+| a real material in real light: things that fall, break, are poured or woven, in a loop | `pieces/template-scene` | `core`, `scene` (+ `chip`, `hairs`, `letters`, `listen`) |
 | one photograph of his, printed a billion ways | `pieces/template-photo` | `core`, `live`, `photo` |
 
 **WebGL** (`"render": {"webgl": true}`): render on the Mac's GPU (`--browser gpu`,
@@ -350,7 +350,7 @@ what CI and the gallery use.
 
 ## A scene: the whole picture on the graphics chip
 
-The five films of S(EP) are the examples (`docs/case-studies/s-ep.md`), the
+The six films of S(EP) are the examples (`docs/case-studies/s-ep.md`), the
 contract is in `canvas/README.md`, "Scene pieces", and `pieces/template-scene`
 is where to start. What a scene needs besides everything above:
 
@@ -391,3 +391,12 @@ is where to start. What a scene needs besides everything above:
 7. **A second opening for nothing:** `node tools/doors.mjs film.mp4` measures
    every bar line of the finished loop, `--open <beat>` writes the film from
    there on, without a second encode (#103).
+8. **Don't write the plumbing again.** `lib/chip.js` has programs, targets,
+   textures, instances, a blur and a noise that is the same on every chip;
+   `lib/hairs.js` draws fluff, grass, rain or thread thinner than a pixel (#111);
+   `lib/letters.js` turns any word, Persian or Latin, into points (#113).
+9. **Could it listen?** If every hit only *begins* something, whoever is in front
+   of the piece can play it: `hears: true`, `"listen"` in the lib, and the story
+   told from a list of words instead of the song's hits (#114, `canvas/README.md`,
+   "A piece that listens"). `pieces/pakhsh-seeds` is the example. The microphone
+   is looked at and forgotten; a finger works too.
