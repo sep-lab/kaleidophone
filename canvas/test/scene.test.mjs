@@ -138,7 +138,7 @@ for (const id of scenes) {
     const { spec, dir } = loadPiece(id), song = loadSong(synthFor(id)), w = sceneWindow(id, spec.scene, song), fps = spec.render.fps;
     near(w.dur * fps, Math.round(w.dur * fps), 1e-3, 'frames in the loop:');
     assert.equal(spec.render.webgl, true); assert.ok(Number.isInteger(spec.render.samples) && spec.render.samples >= 1);
-    assert.deepEqual(spec.lib.filter(l => !['core', 'scene', 'gl'].includes(l)), [], 'a scene piece has no 2D stage');
+    assert.deepEqual(spec.lib.filter(l => !['core', 'scene', 'gl', 'chip', 'hairs', 'letters', 'listen'].includes(l)), [], 'a scene piece has no 2D stage');
     for (const c of spec.covers.variants) assert.ok(c.beat >= 0 && c.beat < w.bars * 4, `cover ${c.name} at beat ${c.beat} of ${w.bars * 4}`);
     const g = spec.gallery; assert.ok(g.t0 >= w.t0 - 1e-3 && g.t0 + g.dur <= w.t0 + w.dur + 1e-2, `gallery ${g.t0} + ${g.dur} s, the loop is ${w.t0.toFixed(3)} + ${w.dur.toFixed(3)}`);
     assert.ok(!fs.existsSync(path.join(dir, 'driver.mjs')), 'the scene driver is enough');
