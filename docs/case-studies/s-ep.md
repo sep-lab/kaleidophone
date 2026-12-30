@@ -72,7 +72,9 @@ the page opens.
 And then it was obvious. If a word is only a time and a strength, it doesn't matter who says it. Press
 <kbd>M</kbd>, speak, and he says what you say; shout, and it is all in the air
 ([#114](../TECHNIQUES.md#114-the-score-can-be-written-live)). The word doesn't have to be his either:
-`--flags word=…` takes any name, and the pigeon writes a Latin one from the left.
+`--flags '{"word": "…", "hour": 21}'` takes any name, and the pigeon writes a Latin one from the left. The hour is the
+light it is written in: eleven rows of numbers, from the colours of the sky to what falls on a hair, and everything
+between two rows is a mixture of them. After dusk there are stars, a moon, and somebody is at home over there.
 
 ## The chip
 
@@ -122,6 +124,6 @@ being drawn on the same chip: upper bounds, not a benchmark.
 canvas engine: `lib/scene.js`, pieces made of pieces (`"uses"`), `template-scene`, `tools/film.mjs`, `tools/doors.mjs`, `tools/lib/gpu.mjs`, thumbs in
 `tools/golden.mjs`, and `--samples` on the render and still tools.
 
-PAKHSH and the minute-long reels: [#111](../TECHNIQUES.md#111-hairs-exactly-as-wide-as-they-are)–[#118](../TECHNIQUES.md#118-a-slow-push-where-nothing-moves),
+PAKHSH and the minute-long reels: [#111](../TECHNIQUES.md#111-hairs-exactly-as-wide-as-they-are)–[#119](../TECHNIQUES.md#119-the-light-of-an-hour),
 `lib/chip.js`, `lib/hairs.js`, `lib/letters.js`, `lib/listen.js`, `hears` in `lib/scene.js`, and the commands
 `kaleidophone one-piece` and `kaleidophone phone-check`.

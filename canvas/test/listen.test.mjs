@@ -83,8 +83,8 @@ test('which end a word begins at', () => { for (const [t, rtl] of [['پخش', tr
 // ---------------------------------------------------------------- PAKHSH: a story is a list of words
 const src = f => fs.readFileSync(path.join(CANVAS, 'pieces', 'pakhsh-seeds', 'src', f), 'utf8');
 const ctx = vm.createContext({ Math, console, Float32Array });
-vm.runInContext(['core', 'scene', 'letters'].map(f => fs.readFileSync(path.join(CANVAS, 'lib', `${f}.js`), 'utf8')).join('\n') + '\nconst HAIR_CORNER = "";\nconst range = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));\n' + src('30_seeds.js') + '\n' + src('50_telling.js')
-  + '\n;globalThis.__p = { SEAT, SKYSPOT, UP, makeSeeds, seedsAt, tellAll, nothingSaid, sayWord, sayLoudest, tellingCamera, tellingSway, birdPasses };', ctx);
+vm.runInContext(['core', 'scene', 'letters'].map(f => fs.readFileSync(path.join(CANVAS, 'lib', `${f}.js`), 'utf8')).join('\n') + '\nconst HAIR_CORNER = "", HAIR_OVER = "";\nconst range = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));\n' + src('30_seeds.js') + '\n' + src('40_world.js') + '\n' + src('50_telling.js')
+  + '\n;globalThis.__p = { SEAT, SKYSPOT, UP, makeSeeds, seedsAt, tellAll, nothingSaid, sayWord, sayLoudest, tellingCamera, tellingSway, birdPasses, LIGHTS, lightAt };', ctx);
 const P = ctx.__p, letters = Array.from({ length: 700 }, (_, i) => [-390 + 780 * ((i * 0.618) % 1), -150 + 300 * ((i * 0.382) % 1)]);
 const table = (S, t, now, voice = () => 0) => { const n = P.seedsAt(S, t, now, voice, [0, 0, 0]); const by = new Map(); for (let k = 0; k < S.n; k++) { const r = S.rows.slice(k * 16, k * 16 + 16); by.set(r[11], r); } return { ...n, by }; };
 
@@ -122,4 +122,10 @@ test('the pigeon writes from the end the word is read from, and every seed ends 
 test('the camera is where it began when what he said has come back', () => {
   const T = { dur: 20, burst: 10, home: 17.5, near: [6, 8] }, a = P.tellingCamera(T, 0), b = P.tellingCamera(T, 20); a.forEach((x, i) => near(x, b[i], 1e-9));
   assert.ok(P.tellingCamera({ dur: 20, burst: Infinity, home: Infinity }, 5).every(Number.isFinite), 'nothing loud has been said yet');
+});
+
+test('any hour has its light: noon is the film, midnight has stars, and nothing jumps in a whole day', () => {
+  const flat = l => Object.values(l).flat(), noon = P.lightAt(13); assert.deepEqual([...noon.sun], [1.34, 1.16, 0.9]); assert.deepEqual([[...noon.coat], [...noon.roofs], noon.stars, noon.windows], [[1, 1, 1], [1, 1, 1], 0, 0]);
+  for (const row of P.LIGHTS) assert.equal(row.length, 36, `the row of ${row[0]} h`); assert.equal(P.lightAt(0).stars, 1); assert.deepEqual(flat(P.lightAt(27)), flat(P.lightAt(3)));
+  let was = flat(P.lightAt(0)); for (let h = 0.02; h < 24.01; h += 0.02) { const now = flat(P.lightAt(h)); now.forEach((x, i) => assert.ok(Math.abs(x - was[i]) < (i > 11 && i < 15 ? 25 : 0.03), `number ${i} jumps at ${h.toFixed(2)} h`)); was = now; }   // 12 to 14: where the glow is
 });

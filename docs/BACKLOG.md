@@ -215,7 +215,7 @@ What the review of [pull request 101](https://github.com/sep-lab/kaleidophone/pu
 ### A piece that listens (0.7.0)
 
 - [ ] **P1** What somebody said, as a film: keep the words an ear heard, not the sound, as a small file, and let `render.mjs` draw the piece from it at full size (`__hear` is the page's half of that).
-- [ ] **P2** A name as a film, from one command: the piece, `--flags word=…` and a stretch of the song, made and checked on the artist's machine.
+- [ ] **P2** A name as a film, from one command: the piece, a word and an hour in `--flags`, and a stretch of the song, made and checked on the artist's machine.
 - [ ] **P2** `template-listen`: the smallest scene that hears, to start one from.
 - [ ] **P2** `pieces/sep-mix` joins five of the six films; the sixth has its own door (a pigeon is in all of them).
 - [ ] **P2** `phone-check` knows one rung of one kind of network; measure what a platform really sends and give each its own, dated like `kaleidophone platforms`.

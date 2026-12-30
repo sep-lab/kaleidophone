@@ -40,7 +40,7 @@ Numbers are measured on the release named unless marked otherwise, per
 | Clips and lip-sync | [94](#94-lip-sync-on-headphones) · [95](#95-a-layer-compositor-for-clips) |
 | Covers that go to a distributor | [96](#96-a-cover-that-doesnt-wrap) · [97](#97-one-script-on-the-artwork) · [98](#98-no-provenance-manifest-in-delivered-media) |
 | Scenes on the graphics chip | [99](#99-a-score-clock) · [100](#100-one-loop-for-the-pixel-the-lens-the-lamp-and-the-shutter) · [101](#101-nothing-jumps-on-a-hit) · [102](#102-a-longer-shutter-where-it-flickers) · [103](#103-two-openings-from-one-loop) · [104](#104-a-line-for-the-graphics-chip) · [105](#105-thumbs-where-a-hash-cant-hold) · [106](#106-a-pattern-nobody-animates) · [107](#107-salt-without-a-simulation) · [108](#108-paper-that-was-simulated-yesterday) · [109](#109-wool-near-and-far) · [110](#110-the-last-picture-is-the-first) |
-| A scene that listens | [111](#111-hairs-exactly-as-wide-as-they-are) · [112](#112-a-flight-is-a-formula) · [113](#113-any-word-as-points) · [114](#114-the-score-can-be-written-live) · [115](#115-loud-is-relative) |
+| A scene that listens | [111](#111-hairs-exactly-as-wide-as-they-are) · [112](#112-a-flight-is-a-formula) · [113](#113-any-word-as-points) · [114](#114-the-score-can-be-written-live) · [115](#115-loud-is-relative) · [119](#119-the-light-of-an-hour) |
 | What reaches the listener | [116](#116-the-song-is-one-piece) · [117](#117-what-the-phone-gets) · [118](#118-a-slow-push-where-nothing-moves) |
 
 Three more came from the reference project before this numbering started —
@@ -1178,6 +1178,15 @@ No threshold fits a whisper beside a phone and a kitchen full of people. The ear
 the room does most of the time, and how loud this voice is when it speaks. A word is a rise out of the quiet, and
 the next can only begin once the level has fallen again, or one long vowel counts twice (it did). A shout is well
 over how this voice has been speaking, for more than a tenth of a second, so a knock on the table isn't one.
+
+### 119. The light of an hour
+*From:* PAKHSH. *Where:* `canvas/pieces/pakhsh-seeds/src/40_world.js` (`LIGHTS`, `lightAt`).
+A scene lit by one afternoon is one picture; lit by any hour it is a day. Keep everything the light decides out of the
+shaders, as one row of numbers for an hour: the sky in three colours, the glow of the sun and where it is, clouds in
+light and in shade, what falls on a hair from the sun and from the sky, what is left on wool and on walls, stars, lit
+windows. Eleven rows are enough, closer together where the light changes fast, and any moment is a mixture of two. What
+was painted once, like the coat, is only multiplied. Then one row can be the visitor's own hour, or a day can pass in a
+minute.
 
 ## What reaches the listener
 

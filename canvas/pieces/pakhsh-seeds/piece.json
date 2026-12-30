@@ -5,7 +5,7 @@
   "year": 2026,
   "medium": "WebGL2 scene: some twenty thousand hairs, each a soft line of its own width; a coat, roofs and clouds painted by the page; it listens",
   "rule": "Pakhsh means broadcast, and spread, and played. What he says is only there because it lands somewhere else: every word takes seeds off his head, and the loudest takes them all.",
-  "summary": "A man in an orange coat, seen from behind, over the roofs. His head is a dandelion. He speaks, and every word blows seeds off it, first from the side of his mouth; on the loudest one all of them fly, turn into a pigeon and write the word across the sky, from right to left. Then they come back and he is full again. The words are the hits of the song, or, on the live page, yours: hold him, or press M and speak. Any other word can be written with --flags word=...",
+  "summary": "A man in an orange coat, seen from behind, over the roofs. His head is a dandelion. He speaks, and every word blows seeds off it, first from the side of his mouth; on the loudest one all of them fly, turn into a pigeon and write the word across the sky, from right to left. Then they come back and he is full again. The words are the hits of the song, or, on the live page, yours: hold him, or press M and speak. Any other word can be written, at any hour of the day, with its sky, its stars and its lit windows: --flags '{\"word\": \"...\", \"hour\": 21}'",
   "template": "template.html",
   "src": "src",
   "fonts": [

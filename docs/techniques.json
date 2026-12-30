@@ -17,7 +17,7 @@
     "clips-and-lip-sync": {"name": "Clips and lip-sync", "numbers": [94, 95]},
     "covers-that-go-to-a-distributor": {"name": "Covers that go to a distributor", "numbers": [96, 97, 98]},
     "scenes-on-the-graphics-chip": {"name": "Scenes on the graphics chip", "numbers": [99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110]},
-    "a-scene-that-listens": {"name": "A scene that listens", "numbers": [111, 112, 113, 114, 115]},
+    "a-scene-that-listens": {"name": "A scene that listens", "numbers": [111, 112, 113, 114, 115, 119]},
     "what-reaches-the-listener": {"name": "What reaches the listener", "numbers": [116, 117, 118]}
   },
   "techniques": [
@@ -136,8 +136,9 @@
     {"n": 113, "title": "Any word, as points", "kinds": ["a-scene-that-listens"], "from": "PAKHSH", "where": "`canvas/lib/letters.js`", "lines": [1157, 1164]},
     {"n": 114, "title": "The score can be written live", "kinds": ["a-scene-that-listens"], "from": "PAKHSH", "where": "`canvas/lib/listen.js` (`Ear`), `hears` and `__hear` in `canvas/lib/scene.js`", "lines": [1166, 1173]},
     {"n": 115, "title": "Loud is relative", "kinds": ["a-scene-that-listens"], "from": "PAKHSH", "where": "`canvas/lib/listen.js` (`hear`), `canvas/test/listen.test.mjs`", "lines": [1175, 1180]},
-    {"n": 116, "title": "The song is one piece", "kinds": ["what-reaches-the-listener"], "from": "the reels of S(EP)", "where": "`src/kaleidophone/audio/onepiece.py`, `kaleidophone one-piece FILM --song SONG`", "lines": [1186, 1193]},
-    {"n": 117, "title": "What the phone gets", "kinds": ["what-reaches-the-listener"], "from": "the reels of S(EP)", "where": "`src/kaleidophone/render/phone.py`, `kaleidophone phone-check FILM --sheet out.jpg`", "lines": [1195, 1202]},
-    {"n": 118, "title": "A slow push where nothing moves", "kinds": ["what-reaches-the-listener"], "from": "the whole film of S(EP), all six songs in one", "where": "*documented only*", "lines": [1204, 1210]}
+    {"n": 116, "title": "The song is one piece", "kinds": ["what-reaches-the-listener"], "from": "the reels of S(EP)", "where": "`src/kaleidophone/audio/onepiece.py`, `kaleidophone one-piece FILM --song SONG`", "lines": [1195, 1202]},
+    {"n": 117, "title": "What the phone gets", "kinds": ["what-reaches-the-listener"], "from": "the reels of S(EP)", "where": "`src/kaleidophone/render/phone.py`, `kaleidophone phone-check FILM --sheet out.jpg`", "lines": [1204, 1211]},
+    {"n": 118, "title": "A slow push where nothing moves", "kinds": ["what-reaches-the-listener"], "from": "the whole film of S(EP), all six songs in one", "where": "*documented only*", "lines": [1213, 1219]},
+    {"n": 119, "title": "The light of an hour", "kinds": ["a-scene-that-listens"], "from": "PAKHSH", "where": "`canvas/pieces/pakhsh-seeds/src/40_world.js` (`LIGHTS`, `lightAt`)", "lines": [1182, 1189]}
   ]
 }
