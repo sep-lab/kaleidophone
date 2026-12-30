@@ -103,8 +103,8 @@ function makeSeeds({ letters, rtl = true, seed = 11, least = 640, wide = 1 }) {
     const near = r() < 0.10; s.hard = [(60 + 300 * bell()) * (near ? 1.6 : 1), -430 + 490 * r(), near ? 1000 + 650 * r() : -400 + 1020 * r()]; s.hardSpeed = 210 + 350 * r();   // taken by the loudest one
     s.late = 0.16 * r() + 0.10 * (1 - away(s.d, MOUTH)); s.bird = bird[i]; s.letter = i < order.length ? letters[order[i]] : null;
   });
-  // who goes first: the side of the mouth
-  const queue = at.slice(0, SEAT).map((s, i) => [-away(s.d, MOUTH) + 0.55 * shuffle(), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  // who goes first: the side of the mouth. Thrown apart from the letters: how many points a word has depends on how a browser draws a font
+  const first = rng(seed + 4), queue = at.slice(0, SEAT).map((s, i) => [-away(s.d, MOUTH) + 0.55 * first(), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
   return { at, n, queue, rtl, way: BIRD_WAY.map(([x, y]) => [540 + (rtl ? 1 : -1) * wide * (x - 540), y]), rows: new Float32Array(n * 16) };
 }
 // when the bird has passed over x, on its way out: the moment a seed may fall into its letter
