@@ -1,0 +1,43 @@
+{
+  "title": "PAKHSH",
+  "titleFa": "پخش",
+  "artist": "Sep The Concept",
+  "year": 2026,
+  "medium": "WebGL2 scene: some twenty thousand hairs, each a soft line of its own width; a coat, roofs and clouds painted by the page; it listens",
+  "rule": "Pakhsh means broadcast, and spread, and played. What he says is only there because it lands somewhere else: every word takes seeds off his head, and the loudest takes them all.",
+  "summary": "A man in an orange coat, seen from behind, over the roofs. His head is a dandelion. He speaks, and every word blows seeds off it, first from the side of his mouth; on the loudest one all of them fly, turn into a pigeon and write the word across the sky, from right to left. Then they come back and he is full again. The words are the hits of the song, or, on the live page, yours: hold him, or press M and speak. Any other word can be written with --flags word=...",
+  "template": "template.html",
+  "src": "src",
+  "fonts": [
+    {"family": "Vazirmatn", "weight": 900, "file": "vazirmatn/fonts/webfonts/Vazirmatn-Black.woff2"},
+    {"family": "Barlow Condensed", "weight": 700, "file": "@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2"},
+    {"family": "Barlow Condensed", "weight": 600, "file": "@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff2"}
+  ],
+  "lib": ["core", "scene", "chip", "hairs", "letters", "listen"],
+  "libVersion": "0.7.0",
+  "scene": {"bar": 2, "bars": 10},
+  "grid": {"bpm": 100, "downbeat": 0.0, "beatsPerBar": 4, "dur": 36.0},
+  "render": {"webgl": true, "fps": 30, "w": 1080, "h": 1920, "crf": 15, "tune": "film", "workers": 3, "samples": 8},
+  "cuts": [
+    {"name": "loop", "bars": [2, 12], "note": "ten bars: he speaks for five, the sixth is the loudest word, the pigeon writes, and what he said comes back to him"}
+  ],
+  "covers": {
+    "mode": "render",
+    "size": [1080, 1920],
+    "variants": [
+      {"name": "word", "beat": 32},
+      {"name": "speaks", "beat": 8.2}
+    ]
+  },
+  "gallery": {
+    "order": 13,
+    "t0": 15.6,
+    "dur": 7,
+    "fps": 10,
+    "samples": 2,
+    "poster": 0.4,
+    "quality": 60,
+    "cover": "word",
+    "alt": "A man in an orange coat, seen from behind, over blue roofs with antennas. His head is a dandelion, half of it already blown away. All the seeds fly up at once, turn into a white pigeon, and the pigeon writes a Persian word across the empty sky, from right to left."
+  }
+}

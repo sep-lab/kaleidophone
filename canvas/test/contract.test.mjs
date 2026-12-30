@@ -51,6 +51,8 @@ const FROZEN = {
   'nabasham-bulbs': { release: '0.6.0', bytes: 192633, sha256: 'fd6ba7004f73cc396c2664e82f43888478a8c0d62221731d9d123e28afcd13be' },
   'sep-mix': { release: '0.6.0', bytes: 791589, sha256: '16ca465440dc52dc98d10869bf9a90a9957d9df86dc67e275ff1093eea706b99' },
   // ---- end of S(EP)
+  // PAKHSH (v0.7.0): the sixth song of S(EP), and the first piece that listens
+  'pakhsh-seeds': { release: '0.7.0', bytes: 233456, sha256: 'd38d57cd52a761b68d560528f0597e7b953127efb22626480dfd19d5a0a7971f' },
 };
 
 // Each frozen piece's twin: its synthetic.json as committed, and the pack tools/synth.mjs makes from it
@@ -72,6 +74,7 @@ const TWINS = {
   'nabasham-bulbs': { spec: '83629ffbfb123a4f76a8d396b4c10b1b7d4129967ece8d4c35a4defa46934bbb', pack: '85f766906086932be4d4c482178fff3795d31405fcc832b8ddbcc0f0990fa603' },
   'sep-mix': { spec: 'cb2de31fc497e4becdd8a5b842f23f23deec8e93de276986432254131c137eba', pack: 'b167c5aab254c95c579e902f28f49c444ab208457a44f34b84409a30d0ecbd5d' },
   // ---- end of S(EP)
+  'pakhsh-seeds': { spec: 'c8a4c6941366fa4125548613dc4a24ef2a997e9f24ab811e8d3159cd9dd1ed95', pack: '30c1aae12998e687431631d3b340084e9082d95da39d594573e554c9456f9a2b' },
 };
 
 // The pinned lib (tools/build.mjs, "the lib pin"): byte copies of the lib as a release had it. A version
@@ -89,6 +92,15 @@ const PINNED = {
     // a scene piece's whole lib: the stage and what it stands on
     'core.js': 'c24b06d7f537cdd8d5a1a0d4c7c45f917ea2e5db113bc9138ad43a0ea48cd145',
     'scene.js': 'daf86f6df5e24639beaa3f75400b0e38be21363b1e9e8f31db2114a26cb84eae',
+  },
+  '0.7.0': {
+    // a scene piece that draws hairs, writes words and listens
+    'core.js': 'c24b06d7f537cdd8d5a1a0d4c7c45f917ea2e5db113bc9138ad43a0ea48cd145',
+    'scene.js': 'fc004d7c19cf03a7f8c796a421532b36739f7a8ca55e72c2ff4b2f3ad93b868d',
+    'chip.js': 'aff90c90befa1cf8aa29a39d33a6f5dfdafb9e9f36a6ed8b22d15ed0fd87d80c',
+    'hairs.js': '6a395747e7f838f56d65bb64ee768ec54a3b2856242d0c7fb43ba15e142603ed',
+    'letters.js': '7074cef979a5dda38223149662273e89110be3f0169533b866d805ac1c731c05',
+    'listen.js': '6801a06d33328b1ddcba826634b96582cf069b39bc542d8c197fdceb7109e79f',
   },
 };
 

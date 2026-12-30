@@ -116,3 +116,29 @@ test('a film drawn in parts is the film; stopped, it goes on; a loop opens at an
   assert.deepEqual(side(second).sound, [{ song_t: 8, dur: 4 }, { song_t: 4, dur: 4 }]);
   r = tool('doors.mjs', [whole, '--open', '5', '--out', second]); assert.equal(r.code, 2); assert.match(r.err, /frame 30, which is not a keyframe/);
 });
+
+// ---------------------------------------------------------------- a piece that listens
+test('PAKHSH hears: a voice takes the seeds off his head and silence leaves them; and his loop closes', { skip }, async () => {
+  const { launch, openPiece } = await import('../tools/lib/common.mjs'), { releasePage } = await import('../tools/golden.mjs');
+  const { file } = releasePage('pakhsh-seeds', path.join(tmp, 'pakhsh-seeds.html')), browser = await launch([], { kind: 'cpu' });
+  try {
+    const page = await openPiece(browser, file, 'render=1&w=216&h=384', { width: 216, height: 384 });
+    const got = await page.evaluate(async () => {
+      const cv = document.querySelector('canvas'), g = Object.assign(document.createElement('canvas'), { width: 54, height: 96 }).getContext('2d', { willReadFrequently: true });
+      const look = () => { g.drawImage(cv, 0, 0, 54, 96); return g.getImageData(0, 0, 54, 96).data; };
+      const apart = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; };
+      // how white a part of it is: under the word there is his head, or nothing but sky
+      const white = (d, x0, y0, x1, y1) => { let n = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y * 54 + x) * 4; if (d[i] > 165) n++; } return n / (x1 - x0) / (y1 - y0); };
+      await window.__init({ fps: 30, samples: 1 });
+      const at = async t => { await window.__frame({ t: piece.t0 + t, i: 0, n: 1 }); return look(); };
+      const first = await at(0), next = await at(1 / 30), last = await at(piece.dur - 1 / 30);
+      const hear = async (voice, t) => { const ear = new Ear(); for (let k = 0; k / 60 <= t; k++) ear.hear(k / 60, voice(k / 60)); const told = await window.__hear(t, 0, 1, ear), d = look(); return { said: ear.words.length, shout: ear.shout, head: white(d, 20, 44, 34, 48), told }; };
+      const speaks = t => fingerVoice(t < 0.5 ? -1 : t - 0.5);
+      return { step: apart(first, next), seam: apart(last, first), quiet: await hear(() => 0.0015, 6), spoken: await hear(speaks, 8), end: await hear(speaks, 16) };
+    });
+    assert.ok(got.step > 0.05 && got.seam < 1.6 * got.step + 0.1, `from the last picture to the first ${got.seam.toFixed(3)}, from the first to the second ${got.step.toFixed(3)}`);
+    assert.equal(got.quiet.said, 0); assert.ok(got.spoken.said >= 5 && got.spoken.shout < 4, JSON.stringify(got.spoken));
+    assert.ok(got.quiet.head > 0.8 && got.spoken.head < 0.2, `white where the head is: ${got.quiet.head.toFixed(2)} in silence, ${got.spoken.head.toFixed(2)} when everything has been said`);
+    assert.deepEqual([got.quiet.told, got.spoken.told, got.end.told], [false, false, true], 'the story ends when what he said has come back');
+  } finally { await browser.close(); }
+});
