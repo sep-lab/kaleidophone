@@ -21,6 +21,8 @@ kaleidophone's command-line entry point.
     kaleidophone deliver      <sheet.yaml>             -> every deliverable, cut from one silent render, audio muxed
     kaleidophone platforms    [ID]                     -> what each platform asks for, cited and dated
     kaleidophone loop-check   <file.mp4>...            -> a loop's seam, its flashes, and the platform's rules
+    kaleidophone one-piece    <film.mp4>... --song S   -> is the song under a film one uncut piece of the song?
+    kaleidophone phone-check  <file.mp4>...            -> what is left of a film on a phone network, second by second
     kaleidophone lipsync      --mouth take.csv ...     -> where a sung take sits in the song, from its mouth
     kaleidophone doctor                                -> is this machine ready to render (and to benchmark)?
 
@@ -44,7 +46,8 @@ usage (argparse's own exit code) or an error the command reported. 1 is
 kaleidophone run with no command at all. `doctor --bench-gate` exits 8 when
 the machine can't be benchmarked now: too busy, on battery, or a check failed.
 `loop-check` exits 3 when any file fails a check (a seam, a flash, or a rule
-the platform refuses on). `lyrics check` exits 3 when a line has a problem
+the platform refuses on). `one-piece` exits 3 when the song under any film was
+cut. `phone-check` measures and never fails. `lyrics check` exits 3 when a line has a problem
 that would show in the video.
 
 See docs/CONFIG-SCHEMA.md for the brief format and skills/ for the full
@@ -97,6 +100,7 @@ EXIT_OK = 0
 EXIT_USAGE = 1
 EXIT_ERROR = 2
 EXIT_LOOP_FAILED = 3  # loop-check: a file failed a check
+EXIT_CUT = 3  # one-piece: the song under a film is not one piece
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -452,6 +456,28 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--json", dest="as_json", action="store_true", help="One JSON object per file, one per line.")
     p.set_defaults(func=_cmd_loop_check)
+
+    p = sub.add_parser(
+        "one-piece",
+        help="Is the song under a film one uncut piece of the song? Finds every two seconds of the film's sound "
+        "in the song and says where they stop lying one after the other.",
+    )
+    p.add_argument("files", nargs="+", metavar="FILE", help="The finished films (anything ffmpeg can hear).")
+    p.add_argument("--song", required=True, metavar="WAV", help="The whole song, the master they were cut from.")
+    p.add_argument("--json", dest="as_json", action="store_true", help="One JSON object per file, one per line.")
+    p.set_defaults(func=_cmd_one_piece)
+
+    p = sub.add_parser(
+        "phone-check",
+        help="What is left of a film on a phone network: pressed to a small rung the way platforms do it, and "
+        "every second measured against the film. Names the seconds to look at.",
+    )
+    p.add_argument("files", nargs="+", metavar="FILE", help="The films (MP4).")
+    p.add_argument("--height", type=int, default=1280, metavar="PX", help="The rung's longer side (default 1280).")
+    p.add_argument("--kbps", type=int, default=1600, metavar="N", help="The rung's bitrate (default 1600).")
+    p.add_argument("--sheet", metavar="JPG", help="With one file: its weakest seconds as a picture, the film on the left.")
+    p.add_argument("--json", dest="as_json", action="store_true", help="One JSON object per file, one per line.")
+    p.set_defaults(func=_cmd_phone_check)
 
     p = sub.add_parser(
         "lipsync",
@@ -1181,6 +1207,32 @@ def _cmd_loop_check(args: argparse.Namespace) -> int:
         else:
             print(loop.format_report(os.path.basename(f), report))
     return EXIT_LOOP_FAILED if failed else EXIT_OK
+
+
+def _cmd_one_piece(args: argparse.Namespace) -> int:
+    from kaleidophone.audio import onepiece
+
+    song, cut = onepiece.mono(args.song), 0
+    for f in args.files:
+        report = onepiece.pieces(onepiece.mono(f), song)
+        cut += not report.ok
+        name = os.path.basename(f)
+        print(json.dumps({"file": name, **report.to_dict()}) if args.as_json else onepiece.format_one_piece(name, report), flush=True)
+    return EXIT_CUT if cut else EXIT_OK
+
+
+def _cmd_phone_check(args: argparse.Namespace) -> int:
+    from kaleidophone.render import phone
+
+    if args.sheet and len(args.files) > 1:
+        raise ValueError("--sheet is one file's picture: give one FILE with it")
+    if args.height < 240 or args.kbps < 100:
+        raise ValueError("--height is at least 240 pixels and --kbps at least 100")
+    for f in args.files:
+        report = phone.phone_check(f, height=args.height, kbps=args.kbps, sheet=args.sheet)
+        report.file = os.path.basename(f)
+        print(json.dumps(report.to_dict()) if args.as_json else phone.format_phone(report), flush=True)
+    return EXIT_OK
 
 
 def _cmd_lipsync(args: argparse.Namespace) -> int:
